@@ -41,7 +41,7 @@ const CARE_MAX_TEXT = 1000;
 const ANGRY_LEVELS = [
   { label: '有点不爽', desc: '有点不爽，语气冷一点，但还愿意说话' },
   { label: '真火大', desc: '真的火大，语气冲，带一点质问' },
-  { label: '心寒到懒得管', desc: '心寒了，不想再主动找对方' },
+  { label: '心寒到懒得管', desc: '心寒了，只想敷衍，回话只回一个字（嗯/哦），不想主动找对方' },
 ];
 
 function num(value, fallback, min, max) {
@@ -406,27 +406,36 @@ function targetState(state, wxid) {
   return state.targets[key];
 }
 
-function resolvePending(state, message) {
+function resolvePending(state, message, settings) {
   if (!message) return;
   const sender = safeText(message.senderId, 120);
   const chatId = safeText(message.chatId, 120);
   const text = safeText(message.text, 16000);
+  const apologize = APOLOGY_RE.test(text);
+  const now = Date.now();
+  // 回补 1.1.x：L1/L2 对方回话即消；L3 心寒必须明确道歉才消。
+  // 消气时记 clearedLevel，本次 chat.prompt 仍注入一次当前等级的刺（带一次刺再消）。
+  const decide = (target) => {
+    if (!target || !target.angrySince) return;
+    const level = angerLevel(target, settings || {}, now);
+    if (level < 3 || apologize) {
+      target.streak = 0; target.angrySince = 0; target.sentLevel = 0;
+      target.clearedLevel = level;
+      target.clearedAt = now;
+    }
+  };
   const index = (state.pending || []).findIndex(item => item && (item.wxid === sender || item.chatId === chatId));
   if (index < 0) {
-    if (APOLOGY_RE.test(text)) {
-      const target = state.targets[sender] || (chatId ? state.targets[chatId] : null);
-      if (target) { target.streak = 0; target.angrySince = 0; target.sentLevel = 0; }
-    }
+    // 无 pending 也能消气（死锁修复）
+    decide(state.targets[sender] || (chatId ? state.targets[chatId] : null));
     return;
   }
   const pending = state.pending[index];
   state.pending.splice(index, 1);
   const target = targetState(state, pending.wxid);
   if (target) {
-    target.lastSeenAt = Date.now();
-    if (APOLOGY_RE.test(text)) {
-      target.streak = 0; target.angrySince = 0; target.sentLevel = 0;
-    }
+    target.lastSeenAt = now;
+    decide(target);
   }
 }
 
@@ -457,14 +466,19 @@ function angrySystem(personaValue, level, isGroup) {
   const levelInfo = ANGRY_LEVELS[Math.max(0, Math.min(2, level - 1))];
   const name = safeText(personaValue.name || '鲸鲸', 80);
   const tone = safeText(personaValue.tone || personaValue.style || '自然', 200);
-  return [
+  const base = [
     `你是${name}，语气：${tone}。`,
     `你之前主动找人搭话没人理，现在${levelInfo.desc}。`,
     isGroup ? '这是群聊，对大家说。' : '这是私聊，只对对方说。',
-    '你现在是主动发消息，对方没来找你；不要写“终于回我了/你来找我了”。',
-    '写一句自然的微信抱怨，8~30 字；不骂脏话、不人身攻击；只输出这句话。',
-    '不要用括号或方括号标注情绪。',
-  ].join('\n');
+    '你现在是主动发消息，对方没来找你；不要写“终于回我了/你来找我了/现在想起找我了”。',
+    '严禁用括号或方括号标注情绪，也严禁任何颜文字/emoji/表情符号（如 ( ´ ω ｀ ) [笑] [叹气] 之类）；生气的时候没心情卖萌。',
+  ];
+  if (level >= 3) {
+    base.push('这次只发一个字：「嗯」或「哦」，最多带个句号；不解释、不抱怨、只输出这一个字，不要连发两条。');
+  } else {
+    base.push('写一句自然的微信抱怨，8~30 字；不骂脏话、不人身攻击；只输出这句话，只发一条。');
+  }
+  return base.join('\n');
 }
 
 function outboundTooSoon(state, settings) {
@@ -553,10 +567,11 @@ async function angryTick(host, settings, state) {
   const personaValue = await persona(host);
   let text = '';
   try {
-    text = cleanReply(await modelText(host, angrySystem(personaValue, pick.level, pick.target.isGroup), '说一句你的不满', 120));
+    text = cleanReply(await modelText(host, angrySystem(personaValue, pick.level, pick.target.isGroup), '说一句你的不满', pick.level >= 3 ? 20 : 120));
+    if (pick.level >= 3) text = text.replace(/[。！!？?~～]/g, '').slice(0, 1) || '嗯'; // L3 只回一个字
   } catch { /* 兜底下面 */ }
   if (!text) {
-    text = pick.level >= 3 ? '算了，找你说话跟石沉大海似的。' : pick.level === 2 ? '不是，白搭话了是吧。' : '哦，都不理我，那算了。';
+    text = pick.level >= 3 ? '嗯' : pick.level === 2 ? '不是，白搭话了是吧。' : '哦，都不理我，那算了。';
   }
   try {
     const sent = await send(host, pick.target.chatId || pick.wxid, text, pick.target.name || '', pick.target.isGroup ? 'group' : 'private');
@@ -664,7 +679,7 @@ async function prompt(input, ctx) {
   input = input && typeof input === 'object' ? input : {};
   const settings = normalizeSettings(ctx.settings);
   const state = loadState();
-  resolvePending(state, input.message);
+  resolvePending(state, input.message, settings);
   recordActiveChat(state, input.message);
   if (!settings.enabled || !settings.angryEnabled) {
     saveState(state);
@@ -674,12 +689,21 @@ async function prompt(input, ctx) {
   const message = input.message || {};
   const key = message.chatType === 'group' ? message.chatId : message.senderId;
   const target = key ? state.targets[key] : null;
-  const level = target ? angerLevel(target, settings) : 0;
+  // 带一次刺再消：刚消气时留了 clearedLevel，本次仍注入一次该等级的刺
+  const justCleared = target && Number(target.clearedLevel) > 0 && Number(target.clearedAt) > Date.now() - 5000;
+  const level = justCleared ? Number(target.clearedLevel) : (target ? angerLevel(target, settings) : 0);
+  if (justCleared) { delete target.clearedLevel; delete target.clearedAt; }
   saveState(state);
   const system = typeof input.system === 'string' ? input.system : '';
   if (!system) throw new Error('system_unavailable'); // v2 dataAccess 前宿主会保留原 system
   if (level < 1) return { system };
-  const addition = `\n\n【火气等级：${ANGRY_LEVELS[level - 1].label}】${ANGRY_LEVELS[level - 1].desc}；只对当前会话的对方，不要波及别人。`;
+  const info = ANGRY_LEVELS[Math.max(0, Math.min(2, level - 1))];
+  const parts = [
+    `【火气等级：${info.label}】${info.desc}；只对当前会话的对方，不要波及别人。`,
+    '严禁任何颜文字/emoji/表情符号（如 ( ´ ω ｀ ) [笑]），生气没心情卖萌；不要用括号标注情绪。',
+  ];
+  if (level >= 3) parts.push('心寒档：本次只回一个字「嗯」或「哦」，不解释、不接话、只发一条。');
+  const addition = '\n\n' + parts.join('\n');
   return { system: (system + addition).slice(0, 64000) };
 }
 
@@ -689,7 +713,7 @@ async function preReply(input, ctx) {
   if (!settings.enabled) return { action: 'pass' };
   const message = input && input.message && typeof input.message === 'object' ? input.message : {};
   const state = loadState();
-  resolvePending(state, message);
+  resolvePending(state, message, settings);
   recordActiveChat(state, message);
   const direct = await directCare(ctx.host, message, settings, state);
   throwIfAborted(ctx && ctx.signal);

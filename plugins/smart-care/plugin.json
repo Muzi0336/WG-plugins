@@ -4,9 +4,9 @@
   "id": "smart-care",
   "name": "智能搭话（新协议版）",
   "author": "Jy-Levent",
-  "version": "2.1.1",
+  "version": "2.2.1",
   "minAppVersion": "4.3.0",
-  "description": "保留点名搭话、搜索增强、定时主动搭话与被无视生气；继承宿主 care 的目标、时段、频率和白名单，并从完整人设投影恢复兴趣词，与 care-plus 共用发送去重账本。",
+  "description": "保留点名搭话与兴趣词自动提取；回补 L1/L2 回话即消、L3 需道歉且只回一个字、禁颜文字、带一次刺再消、无 pending 也能消气。继承宿主 care 配置，与 care-plus 共用发送去重账本。",
   "entry": "plugin.js",
   "runtime": "node-full",
   "provides": {
