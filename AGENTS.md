@@ -1,6 +1,6 @@
 # 鲸鲸插件投稿规范
 
-本文件面向投稿作者和编码代理。协议以宿主仓库的 [插件协议](https://github.com/Banan1cee/whale_girl/blob/main/docs/插件协议.md) 为准，市场只负责目录、安装包、校验与检测。
+本文件面向投稿作者和编码代理。协议以宿主仓库的 [插件协议](https://github.com/Muzi0336/whale_girl/blob/main/docs/插件协议.md) 为准，市场只负责目录、安装包、校验与检测。
 
 ## 1. 当前协议：whale-plugin/1
 

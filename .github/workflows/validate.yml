@@ -107,9 +107,9 @@ jobs:
           from pathlib import Path
           from urllib.request import Request, urlopen
 
-          HOST_REPO = 'https://github.com/Banan1cee/whale_girl'
+          HOST_REPO = 'https://github.com/Muzi0336/whale_girl'
           # The canonical _source identity stays Banan1cee; this public mirror contains the same immutable pinned commit.
-          HOST_RAW = 'https://raw.githubusercontent.com/Xiaokun2233/whale_girl'
+          HOST_RAW = 'https://raw.githubusercontent.com/Muzi0336/whale_girl'
           HOST_PATH = 'src/services/pluginProtocolRegistry.json'
 
 

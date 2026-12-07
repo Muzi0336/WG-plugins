@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          repository: Xiaokun2233/whale_girl
+          repository: Muzi0336/whale_girl
           ref: main
           path: kernel
           fetch-depth: 1

@@ -219,21 +219,21 @@ class ProtocolPolicyTests(unittest.TestCase):
     def test_task53_registry_wrapped_protocol_is_accepted(self):
         wrapped = {'_source': {'commit': 'a' * 40}, 'registry': dict(POLICY, format='whale-plugin/1')}
         with patch.object(gate, 'fetch', return_value=json.dumps(wrapped).encode()):
-            data = gate.trusted_protocol('Banan1cee/whale_girl', 'a' * 40)
+            data = gate.trusted_protocol('Muzi0336/whale_girl', 'a' * 40)
         self.assertEqual(sorted(data['levels']), ['0', '4'])
         self.assertIn('maxPackageBytes', data['limits'])
 
     def test_flat_protocol_is_still_accepted_and_foreign_format_rejected(self):
         with patch.object(gate, 'fetch', return_value=json.dumps(dict(POLICY, format='whale-plugin/1')).encode()):
-            self.assertIn('levels', gate.trusted_protocol('Banan1cee/whale_girl', 'a' * 40))
+            self.assertIn('levels', gate.trusted_protocol('Muzi0336/whale_girl', 'a' * 40))
         with patch.object(gate, 'fetch', return_value=json.dumps(dict(POLICY, format='whale-plugin/2')).encode()):
             with self.assertRaises(gate.GateError):
-                gate.trusted_protocol('Banan1cee/whale_girl', 'a' * 40)
+                gate.trusted_protocol('Muzi0336/whale_girl', 'a' * 40)
 
 
 class IsolationTests(unittest.TestCase):
     def pin(self, state='pending'):
-        return {'repository': 'Banan1cee/whale_girl', 'commit': 'a' * 40,
+        return {'repository': 'Muzi0336/whale_girl', 'commit': 'a' * 40,
                 'image': 'node:24-bookworm-slim@sha256:' + 'b' * 64,
                 'harness': {'state': state, 'reason': 'ADAPTER_NOT_VERIFIED'},
                 'files': {'package.json': 'c' * 64}}

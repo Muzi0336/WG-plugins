@@ -1,7 +1,7 @@
 {
   "format": "whale-plugin-runtime-pin/1",
   "purpose": "Pinned host runtime used only by the credential-less isolation job. Files are fetched read-only at this commit and verified by SHA-256 before use; the container adapter re-hashes them inside the image before running.",
-  "repository": "Xiaokun2233/whale_girl",
+  "repository": "Muzi0336/whale_girl",
   "branch": "main",
   "commit": "e91a7e4b37716266f2c17a02a74236f28f4e0a37",
   "commit_note": "Pinned host merge for restored plugin route, managed process, relay, voice, receipt, care context, identity projection and image delivery; fixed-image verification is run before flipping verified.",

@@ -26,7 +26,7 @@ function sync(root, hostRoot, { ref = 'HEAD', copiedAt = new Date().toISOString(
   const hostPackage = JSON.parse(readHost('package.json'));
   const canonical = json(registry);
   const source = {
-    repo: 'https://github.com/Banan1cee/whale_girl', commit,
+    repo: 'https://github.com/Muzi0336/whale_girl', commit,
     path: 'src/services/pluginProtocolRegistry.json', sha256: sha256(canonical), copiedAt,
     commitNote: '同步固定宿主提交的注册表、清单校验与受限 Wasm 实现；作者文档按当前市场规则维护。',
   };

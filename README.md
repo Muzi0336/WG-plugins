@@ -136,8 +136,8 @@ python validate.py                            # 校验工作区已有目录；�
 | --- | --- |
 | 市场内创作、适配和投稿 | [创作](docs/authoring.md) · [适配](docs/adaptation.md) · [投稿](docs/submission.md) |
 | 4 级 Node 调用与权限 | [Node 指南](docs/node-plugins.md) |
-| 宿主作者配方（Node/Wasm/主题） | [宿主仓库·插件作者入门](https://github.com/Banan1cee/whale_girl/blob/main/docs/插件作者入门.md) |
-| 协议细节、能力表与失败码 | [宿主仓库·插件协议](https://github.com/Banan1cee/whale_girl/blob/main/docs/插件协议.md) |
+| 宿主作者配方（Node/Wasm/主题） | [宿主仓库·插件作者入门](https://github.com/Muzi0336/whale_girl/blob/main/docs/插件作者入门.md) |
+| 协议细节、能力表与失败码 | [宿主仓库·插件协议](https://github.com/Muzi0336/whale_girl/blob/main/docs/插件协议.md) |
 | whale-plugin/1 最小示例 | [`examples/whale-plugin-v5/`](examples/whale-plugin-v5/) |
 | 检测、隔离与溯源 | [`security/README.md`](security/README.md) |
 | 投稿与设置规范 | [`AGENTS.md`](AGENTS.md) |
@@ -152,7 +152,7 @@ python validate.py                            # 校验工作区已有目录；�
 
 在适用法律允许的范围内，第三方插件按现状提供，鲸鲸项目及插件市场维护者不就其作额外保证，亦不承担超出法定或另行明确约定范围的责任。插件作者应对自己发布的内容和行为承担相应责任。本说明不排除依法不得免除的责任，也不剥夺用户法定权利，不能替代安全控制和必要审核。
 
-[完整免责声明](https://github.com/Banan1cee/whale_girl/blob/main/docs/插件免责声明.md)也可在含此说明的新版客户端「插件市场 → 免责声明」离线阅读。
+[完整免责声明](https://github.com/Muzi0336/whale_girl/blob/main/docs/插件免责声明.md)也可在含此说明的新版客户端「插件市场 → 免责声明」离线阅读。
 
 ## 插件评论
 

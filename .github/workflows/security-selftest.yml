@@ -34,7 +34,7 @@ jobs:
       - name: Checkout whale_girl host runtime
         uses: actions/checkout@v4
         with:
-          repository: Xiaokun2233/whale_girl
+          repository: Muzi0336/whale_girl
           ref: e91a7e4b37716266f2c17a02a74236f28f4e0a37
           path: host
           persist-credentials: false
