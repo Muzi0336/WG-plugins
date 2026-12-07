@@ -46,7 +46,7 @@ python <skill-installer>/scripts/install-skill-from-github.py --repo Muzi0336/WG
 
 1. 独立完成插件与行为测试。准备 plugins/<id>/ 下清单、入口、源码、README、可选 market.json/图片。
 2. 本地 skill market-check 只是预检。如需完整仓库投稿自检，可在**市场仓库**运行 `node scripts/submit.js plugins/<id>`；会打包、在临时副本生成目录并执行 Python 校验，不执行插件、不提交。不要先重复打同版本包。
-3. 经用户授权后，PR 仅提交 plugins/<id>/ 与 packages/<id>-<version>.zip，目标 Muzi0336/WG-plugins:main。不提交 index*.json、provenance 或作者签名；skill/工作流修改单独走维护 PR。
+3. 经用户授权后，按 [投稿指南的 PR 规范](submission.md#提交-pr) 提交；PR 仅包含 plugins/<id>/ 与 packages/<id>-<version>.zip，目标 Muzi0336/WG-plugins:main。不提交 index*.json、provenance 或作者签名；skill/工作流修改单独走维护 PR。
 4. 可信 pull_request_target 使用 base 检查器，将候选源码、构建脚本与自带测试作为数据，不直接执行它们。静态检查包含清单、实际 ZIP、大小、哈希、源码一致性、版本与不可变性。
 5. 1–4 级随后在固定镜像和固定宿主中执行候选**安装包入口**，合成输入、模拟宿主、无网络凭据、只读与资源限制；0 级不执行。不是“市场永不运行插件”，也不是“运行作者构建脚本”。
 6. CI 绿仍须维护者审核合并；不虚构审核时限、必需审批人数或分支保护。具体规则以当前仓库设置为准。

@@ -2,7 +2,7 @@
 name: whale-plugin-author
 description: 制作、测试、打包鲸鲸 whale-plugin/1 的 0–4 级插件与主题，低等级优先；提供独立作者工具、市场投稿流程及公开能力不足时的定向源码调查。用于插件创作，不用于未经授权修改宿主。
 metadata:
-  version: 1.1.1
+  version: 1.1.2
 ---
 
 # 鲸鲸插件作者
@@ -39,6 +39,12 @@ metadata:
 6. 交付等级、声明用途、数据/系统权限、构建命令、ZIP SHA-256、测试证据和未验证项。queued/submitted/confirmed:false 不是微信送达。需要路由组合时优先核对 route/pass，不把多个 replace 当成可串联。
 
 默认不安装启用插件、不真实发送、不投稿、不推送、不修改宿主。要求制作不等于授权这些行为。行为测试只运行已检查的本地作者代码，用合成数据和假 host.call；第三方插件测试先确认风险，不能把 Node vm 当沙箱。
+
+## PR 投稿
+
+只有用户明确要求投稿、推送或开 PR 时才操作远端。目标固定为 `Muzi0336/WG-plugins:main`；投稿 PR 只包含 `plugins/<id>/` 的源码与展示资料，以及 `packages/<id>-<version>.zip`。不要提交 `index*.json`、`provenance`、作者签名、检查器、工作流或市场通用文档；这些维护改动必须另开维护 PR。
+
+提交前运行 `node scripts/submit.js plugins/<id>`，检查 `git status` 和 `git diff --check`，确认只包含预期的插件目录与新版本 ZIP。同 ID 更新必须提高 `version`、保持 `author` 不变，并同步修改清单、入口、README 和测试；已发布的同版本包不能覆盖。PR 描述写清范围、等级、最低客户端、provides/calls、dataAccess、构建与测试命令、实际结果和未验证项。CI 未通过时继续在同一 PR 修复，`skipped`、`action_required` 或只有静态检查都不能当作通过。详细清单和模板见 [投稿指南](references/submission.md)。
 
 ## 4 级仍不足时
 

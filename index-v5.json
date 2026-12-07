@@ -583,8 +583,8 @@
     "display": {
       "readme": {
         "path": "plugins/context-notes/README.md",
-        "sha256": "d2b78e39b95c0e9c98b92a7919448131477b10b1de489673e15ca881607f7cc5",
-        "bytes": 2893
+        "sha256": "ac13d77c4e20f4623dd8dea086f0ae4aa97689bbfad2f2709bbfed079009e652",
+        "bytes": 4551
       },
       "updatedAt": "2026-12-04T22:55:48+08:00"
     },
@@ -1670,9 +1670,9 @@
       "id": "smart-care",
       "name": "智能搭话（新协议版）",
       "author": "Jy-Levent",
-      "version": "2.1.1",
+      "version": "2.2.1",
       "minAppVersion": "4.3.0",
-      "description": "保留点名搭话、搜索增强、定时主动搭话与被无视生气；继承宿主 care 的目标、时段、频率和白名单，并从完整人设投影恢复兴趣词，与 care-plus 共用发送去重账本。",
+      "description": "保留点名搭话与兴趣词自动提取；回补 L1/L2 回话即消、L3 需道歉且只回一个字、禁颜文字、带一次刺再消、无 pending 也能消气。继承宿主 care 配置，与 care-plus 共用发送去重账本。",
       "entry": "plugin.js",
       "runtime": "node-full",
       "provides": {
@@ -1790,20 +1790,20 @@
         "model.prompt"
       ]
     },
-    "manifestSha256": "508bfac9dcdab49efda76eb8b6a0ee0a7b0f1d2f1353147b22600f77532ce6ec",
+    "manifestSha256": "4eb61aecf99e893240a1cdd2f4017e73cc4fe15fd43864a39e84c90dcdee4c73",
     "package": {
-      "path": "packages/smart-care-2.1.1.zip",
-      "download": "https://raw.githubusercontent.com/Muzi0336/WG-plugins/main/packages/smart-care-2.1.1.zip",
-      "sha256": "a28bf26bf7899033dcf81583bdc4f4a9d08c2c8a24c865d71d7233f2ee74bca1",
-      "bytes": 35089
+      "path": "packages/smart-care-2.2.1.zip",
+      "download": "https://raw.githubusercontent.com/Muzi0336/WG-plugins/main/packages/smart-care-2.2.1.zip",
+      "sha256": "74d25037a6a6c4c8008c94eeafaaa04678d86a4f283f77909d6bfc49620c579c",
+      "bytes": 37623
     },
     "display": {
       "readme": {
         "path": "plugins/smart-care/README.md",
-        "sha256": "46cd72e00dcd867e364a15a18665af4fd49e788f42a854d607994cf7b0966b6b",
-        "bytes": 4179
+        "sha256": "8f9d2366c74be22e0cd40a9092b4811ec3da0edee7da78e14883702dc7dfbf54",
+        "bytes": 5057
       },
-      "updatedAt": "2026-12-04T22:55:48+08:00"
+      "updatedAt": "2026-12-06T20:03:42+08:00"
     },
     "DiscussionIssue": 43
   },

@@ -36,16 +36,67 @@ ZIP 根目录只能是清单和等级入口。可执行插件不需要另写 pro
 
 ## 提交 PR
 
-目标固定为 `Muzi0336/WG-plugins:main`。只提交 `plugins/<id>/` 内的源码、展示资料和 `packages/<id>-<version>.zip`。不要手改任何 `index*.json`，不要把检查器、工作流、市场通用文档与插件数据混在同一 PR。
+目标固定为 `Muzi0336/WG-plugins:main`。先取得用户对推送和开 PR 的明确授权；制作、自检或本地提交都不等于允许推送。
+
+### PR 边界
+
+- 投稿 PR 只提交 `plugins/<id>/` 内的源码、README、`market.json`、展示图片和 `packages/<id>-<version>.zip`。
+- 一个 PR 聚焦一个插件 ID；确需同时提交同一作者的关联插件时，在 PR 描述中逐个列出范围、版本和验证结果。
+- 不提交任何 `index*.json`、`provenance`、作者签名、检查器、工作流、安全策略或市场通用文档。目录条目、下载地址、哈希和签名由 CI 生成。
+- Skill、工作流、校验器、安全策略和市场文档修改走单独的维护 PR，不与插件投稿混在一起。
+- 同 ID 更新必须提高 `version`、保持 `author` 不变，并同步更新清单、入口、README、设置说明和行为测试。已发布的同版本 ZIP 不能覆盖或删除；修复必须发新版本。
+- 不提交本地路径、密钥、真实聊天记录、模型输出、测试缓存、`__pycache__`、临时报告或未列入 `market.json.images` 的图片。
+
+### 分支与提交
 
 ```bash
+git switch -c plugin/<id>-<version>
 git add plugins/<id> packages/<id>-<version>.zip
-git commit -m "新增 <插件名> <版本>"
+git diff --cached --check
+git commit -m "plugin(<id>): 新增 <插件名> <版本>"
 git push -u origin <你的分支>
 gh pr create --repo Muzi0336/WG-plugins --base main --head <你的分支>
 ```
 
-PR 写明最低客户端、等级、provides/calls、数据访问、构建步骤、设置示例、实际测试和未验证部分。缺正式客户端时不能写已完成试装；没有账号时可交付源码及 ZIP，请愿意代交的协作者投稿。
+更新已有插件用 `plugin(<id>): 更新 <插件名> <version>`。推送前再核对 `git status`、`git diff --cached --stat` 和 `git diff --cached --check`，确认暂存区没有目录文件或无关改动。没有账号时可交付源码及 ZIP，请愿意代交的协作者投稿。
+
+### PR 描述模板
+
+```markdown
+## 插件
+- ID：
+- 版本：
+- 等级与 runtime：
+- 最低客户端：
+
+## 范围
+- 新增 / 更新：
+- 主要行为：
+- 设置字段与默认值：
+
+## 能力与数据
+- provides：
+- calls：
+- dataAccess：
+- 外部网络 / 文件 / 进程：
+
+## 自检
+- `node scripts/submit.js plugins/<id>`：
+- 行为测试：
+- 客户端试装：
+- 其他检查：
+
+## 未验证
+- ...
+```
+
+写实际结果，不写预期结果。缺正式客户端时明确写“未做客户端试装”，不能把静态校验、`trial`、构建成功或 CI 通过写成已经试装；真实模型、外部服务和微信送达也要单独标明验证范围。
+
+### CI 与合并
+
+推送后跟进 `validate-market`、`index`、`security-selftest`、`kernel-verify` 和 `market-security` 的实际状态。失败就在同一 PR 修复，不能通过改门禁、手改目录、覆盖同版本包或跳过检查来换取通过。`skipped`、`action_required`、仍在运行的检查和只有静态检查都不是成功结论。
+
+CI 全绿仍不等于维护者已审核或已合并。main 合并后才生成最终目录、下载资产和正式 attestation；PR 里的候选结果不能当作已上架。
 
 ## CI 和上架
 

@@ -1,5 +1,5 @@
 {
-  "version": "1.1.1",
+  "version": "1.1.2",
   "host": {
     "repo": "https://github.com/Muzi0336/whale_girl",
     "commit": "15082ec94f75c1615835b4aaaf0f1308d6118aae",
@@ -86,7 +86,7 @@
   ],
   "contentHashes": {
     "LICENSE": "7859fd3e0031dae28e146820427050c1976843048b4f43c7cb6ee0b241c8791c",
-    "SKILL.md": "a675acd3c27205ef610a82f0bbc827e1902b741bd56b282d2cf22078779c366b",
+    "SKILL.md": "6d4e65a4751a229cd251c3d4d47deba910d6d0823ef399b049dc467c839ba669",
     "agents/openai.yaml": "d4b9011e6a30222b9413afb927a268e3f7c2296890e3a46d54c5108ad7446829",
     "assets/templates/0/README.md": "cfed38f66bbe8c7219945f6bacc0b9f691de6b590e010e1638541b55a5a87056",
     "assets/templates/0/market.json": "28e568e1f8914bfafdf4a86cf682a18ee759f5b433643182059a96c2d55126c0",
@@ -143,11 +143,11 @@
     "references/agent-tools.md": "aa8eadb6124352e506b6afc3edb7ce69e8d89d15c253538fda593680bb28447d",
     "references/authoring.md": "3fe45aebcd9d1ff32dbb4403b36f35f60dcf650dac619db73c2eaf3b614c893d",
     "references/host-capabilities.md": "b6fdcfc5207b5798870f328a48d2820410ae0f1299f5bedf3a058a3be69d30db",
-    "references/market.md": "775cb7781b1fefb8cb4ecf1be327b83b22eea1554c2d8cea4cf015a3cd90d791",
+    "references/market.md": "4498ab1fb339206ef36ffe23dd63f8acaa688c28acd4a48d73ddbb32af0a6bd9",
     "references/node-plugins.md": "424a0d0602270e22cf283d28d52049b004c910440b8dd39e3dc422cebe6216e3",
     "references/plugin-parity.md": "edd69fba1147d145bd3097ea16406a947fc2b1b758f384f4490c0aa1046d6f19",
     "references/protocol.md": "3b82389e4586763cd2cb1f63061bd36c1a326a89017bcac4cfec1c4e17e8387c",
-    "references/submission.md": "f077ff82c375e5e943e3253ef87ea7ff0de724aa344e249fbb6a385cc30fee3f",
+    "references/submission.md": "83f552d92f8adea4f755ce00368e5a88427361b5ccc831296c6a5a1ce07075b2",
     "references/workflow.md": "1bef6c4b23c24ec4afd34cb6fd27a60142efd04eaaf5c8a5055142c2e8c1524f",
     "scripts/author.js": "4d2e1dfeefe999c1ae0eb5a59f0e6fa7372dada32fe9577846e3e7f89befb08a",
     "scripts/install.py": "d8b408536ac0b52f537185fc5a36e7ccf76416240654614983f130571517defd",
