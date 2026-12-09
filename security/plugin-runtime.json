@@ -62,7 +62,7 @@
     "src/services/pluginProcessManager.js": "1cf0640076d557e5020d6d14c48cdd8e44c8e2d645df02b41f64e88349c2ce04"
   },
   "harness": {
-    "state": "pending",
+    "state": "verified",
     "adapter": "security/harness/run.cjs",
     "adapter_sha256": "525b6676dee3953ffb539e17545d3c7c4c11c027c37a08356b2047e49a0ea320",
     "required_files": [
@@ -77,15 +77,17 @@
       "src/services/unifiedWasm.js",
       "src/services/unifiedWasmWorker.js"
     ],
-    "reason": "The host commit is accessible, but unifiedCapabilityDispatcher.js and package.json differ from the 2026-12-02 verified snapshot. Fixed-image verification must be rerun before this pin can be marked verified."
+    "reason": "Fixed-image runtime verification passed for all current executable market entries.",
+    "verified_at": "2026-12-09T05:04:47.951704Z",
+    "verified_by": "GitHub Actions runtime-verify"
   },
   "verification": {
     "file_hashes": "sha256 of blob bytes at candidate host commit 75e0b3996e005c6bcd9352a1e8cf6f6fe6486ded, read with git show; no runtime code was executed to produce the file hashes.",
     "image_digest": "fixed OCI digest; the gate refuses tag-only images and runs with --pull=never so it never downloads an unpinned image.",
-    "image_status": "Pending re-verification for the refreshed host commit; the old 2026-12-02 image result cannot be reused.",
+    "image_status": "Verified by GitHub Actions against all current executable market entries.",
     "source_binding": "75e0b3996e005c6bcd9352a1e8cf6f6fe6486ded. The pinned registry is generated from the public host plugin runtime and must match the current market protocol snapshot.",
     "harness_result_binding": "One stdout line is HMAC-signed with a per-run stdin secret known to isolated.py and the adapter; the worker environment is a fixed minimal set. This binds output to one run and detects tampering/mixups, but it is not a complete adversarial isolation claim: candidate and adapter run under the same non-root uid. The host independently rechecks package/runtime hashes and revalidates every provider output schema (outputJson + outputSha256) from the pinned registry.",
     "does_not_prove": "A pass means the declared providers ran inside the constrained container with the pinned runtime. It is not an antivirus result and does not prove the plugin harmless.",
-    "bootstrap_record": "security/verification/2026-12-02-fixed-image-e91a7e4.json"
+    "bootstrap_record": "security/verification/2026-12-09-runtime-75e0b39.json"
   }
 }

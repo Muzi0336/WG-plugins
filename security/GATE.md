@@ -17,7 +17,7 @@
 ## 固定运行时与镜像
 
 <!-- runtime-pin-status:start -->
-`plugin-runtime.json` 固定宿主提交 `75e0b3996e005c6bcd9352a1e8cf6f6fe6486ded`、依赖文件哈希、适配器 SHA-256 及容器镜像摘要。当前 `harness.state` 为 `pending`。固定镜像全部重跑通过前不能标记 `verified`；旧验证记录见[2026-12-02-fixed-image-e91a7e4.json](verification/2026-12-02-fixed-image-e91a7e4.json)，只属于旧提交，不能复用。
+`plugin-runtime.json` 固定宿主提交 `75e0b3996e005c6bcd9352a1e8cf6f6fe6486ded`、依赖文件哈希、适配器 SHA-256 及容器镜像摘要。当前 `harness.state` 为 `verified`。2026-12-09T05:04:47.951704Z 已在固定镜像验证当前市场全部可执行条目，记录见[运行验证记录](verification/2026-12-09-runtime-75e0b39.json)。
 <!-- runtime-pin-status:end -->
 
 维护者在 Actions 手动运行 `runtime-verify`。验证 job 只消费可信输入且无仓库 token；记录 job 不执行插件，只在验证成功后更新 pin、证据与状态说明。自动路径触发只验证，不提交。

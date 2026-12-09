@@ -100,7 +100,9 @@ class RuntimeVerifyTests(unittest.TestCase):
         self.assertEqual(pin['harness']['state'], 'verified')
         record = self.root / pin['verification']['bootstrap_record']
         self.assertTrue(record.is_file())
-        self.assertIn('`verified`', (self.root / 'security/README.md').read_text(encoding='utf-8'))
+        readme = (self.root / 'security/README.md').read_text(encoding='utf-8')
+        self.assertIn('`verified`', readme)
+        self.assertIn('(verification/', readme)
 
     def test_record_rejects_pin_changed_after_verification(self):
         output = self.root / 'output'

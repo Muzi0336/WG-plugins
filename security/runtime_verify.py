@@ -192,7 +192,7 @@ def record(root, report_path):
     pin['verification']['image_status'] = 'Verified by GitHub Actions against all current executable market entries.'
     pin['verification']['bootstrap_record'] = record_rel
     write_json(pin_path, pin)
-    paragraph = render_status(pin, record_rel)
+    paragraph = render_status(pin, record_rel.removeprefix('security/'))
     for relative in ('security/README.md', 'security/GATE.md'):
         path = root / relative
         text = path.read_text(encoding='utf-8')
