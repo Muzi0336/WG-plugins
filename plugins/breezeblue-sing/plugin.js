@@ -19,7 +19,8 @@ const path = require('node:path');
 
 // 宿主的 Node worker 以插件 data 目录为 cwd；这里不碰安装目录，卸载时可整体清理。
 const STATE_DIR = process.cwd();
-const WAV_ATTACHMENT = false;
+const declaredCalls = readJson(path.join(__dirname, 'plugin.json'), {}).calls;
+const WAV_ATTACHMENT = Array.isArray(declaredCalls) && declaredCalls.includes('message.sendCoverFile@1');
 const VOICE_SECONDS = 54;
 const VOICE_PREVIEW = 'breezeblue-voice-preview';
 const AUTO_STATE = path.join(STATE_DIR, 'auto-state.json');
@@ -41,7 +42,7 @@ const SING_RE = /^(?:唱|唱一个|唱一首|来一段|发歌|发一下|听歌|�
 const ORDER_RE = new RegExp('^(?:' + PREFIXES.join('|') + ')[\\s:：,，]*(.*)$', 'i');
 
 // 微信 UIA 发送会把换行压成空格，菜单必须写成一行，用「；」分隔。
-const MENU_TEXT = '点歌：点歌 歌名；指定原唱：点歌 歌名 - 歌手；自动下载并做 54 秒 breezeblue 音色翻唱并发语音；看队列：点歌单；撤单：取消点歌 歌名';
+const MENU_TEXT = '点歌：点歌 歌名；指定原唱：点歌 歌名 - 歌手；自动找原曲，制作整首翻唱，长曲分段发语音；看队列：点歌单；撤单：取消点歌 歌名';
 
 const STALE_MS = 15 * 60 * 1000;
 const IDLE_STALL_MS = 6 * 60 * 1000;
@@ -90,6 +91,7 @@ function normalizeSettings(raw) {
     ffmpeg: typeof value.ffmpeg === 'string' ? value.ffmpeg.trim() : '',
     engine,
     maxSeconds,
+    neteaseCookies: String(value.neteaseCookies || '').trim(),
     onlyGroup: value.onlyGroup !== false,
     autoRender: value.autoRender !== false,
   };
@@ -232,10 +234,9 @@ async function sendText(host, chatId, text, options = {}) {
   return host.call('message.send@1', payload);
 }
 
-async function sendCover(host, chatId, coverId, options = {}, settings) {
+async function sendCover(host, chatId, coverId, options = {}) {
   if (!host || typeof host.call !== 'function') throw error('host_unavailable');
-  const id = WAV_ATTACHMENT ? coverId : await voiceCoverId(settings, coverId);
-  const payload = { chatId: String(chatId || ''), coverId: String(id || '') };
+  const payload = { chatId: String(chatId || ''), coverId: String(coverId || '') };
   if (options.name) payload.name = String(options.name).slice(0, 80);
   if (options.chatType) payload.chatType = options.chatType;
   if (WAV_ATTACHMENT && options.part !== undefined) payload.part = options.part;
@@ -324,7 +325,7 @@ function startRender(settings, order, source) {
   let fd = 'ignore';
   try { fd = fs.openSync(AUTO_LOG, 'a'); } catch { /* 日志开不了也不影响渲染 */ }
   const args = [cliPath(settings), 'render', order.id, '--engine', settings.engine, '--json'];
-  if (WAV_ATTACHMENT) args.push('--full');
+  args.push('--full');
   if (source) args.push('--source', source);
   const child = spawn(process.execPath, args, {
     detached: true,
@@ -360,6 +361,7 @@ function startPrep(settings, order) {
       BREEZE_CACHE: path.join(repo, '.tmp', 'breeze-cache'),
       BREEZE_SECONDS: String(settings.maxSeconds),
       BREEZE_FULL_SONG: '1',
+      ...(settings.neteaseCookies && path.isAbsolute(settings.neteaseCookies) ? { BREEZE_COOKIES: settings.neteaseCookies } : {}),
       BREEZE_LOG: PREP_LOG,
     },
   });
@@ -404,10 +406,9 @@ async function offerLongFormat(host, order, target) {
   }
   choices[order.id] = { status:'offered', at:Date.now() };
   replaceState(LONG_CHOICES, choices);
-  const count = Array.isArray(order.audioParts) ? order.audioParts.length : 0;
   await sendText(host, target.id,
     '《' + order.song + '》全长 ' + Math.round(order.durationSec) + ' 秒。请回「点歌格式 '
-    + order.id + ' WAV」' + (count ? '，或「点歌格式 ' + order.id + ' 语音」（' + count + ' 段）。' : '接收整首文件。'),
+    + order.id + ' WAV」接收整首文件，或回复「点歌格式 ' + order.id + ' 语音」接收分段语音。',
     target);
   return true;
 }
@@ -437,15 +438,20 @@ async function selectLongFormat(host, message, settings, id, mode) {
       return;
     }
     const wav = mode.toLowerCase() === 'wav';
-    const count = Array.isArray(order.audioParts) ? order.audioParts.length : 0;
-    if (!wav && (!count || count > 25)) {
-      await reply(host, message, '这首的分段资料不完整，请选 WAV。');
+    if (!wav) {
+      choices[id] = { ...choice, status:'unconfirmed' };
+      replaceState(LONG_CHOICES, choices);
+      const queued = await startManualDelivery(host, settings, target, order, message.senderId);
+      if (queued) {
+        choices[id].status = 'done';
+        replaceState(LONG_CHOICES, choices);
+      }
       return;
     }
-    choices[id] = { ...choice, status:wav ? 'wav' : 'voice', next:1, deliveryId:'' };
+    choices[id] = { ...choice, status:'wav', next:1, deliveryId:'' };
     replaceState(LONG_CHOICES, choices);
     try {
-      const receipt = await sendCover(host, target.id, id, { ...target, ...(wav ? { wav:true } : { part:1 }) });
+      const receipt = await sendCover(host, target.id, id, { ...target, wav:true });
       if (receipt?.id) choices[id].deliveryId = receipt.id;
       else choices[id].status = 'unconfirmed';
       replaceState(LONG_CHOICES, choices);
@@ -508,7 +514,7 @@ async function deliverReady(host, settings, order, state) {
     if (WAV_ATTACHMENT && longTrack(rendered)) {
       return await offerLongFormat(host, rendered, target);
     }
-    await sendCover(host, target.id, order.id, { name: target.name, chatType: target.chatType }, settings);
+    if (!(await startManualDelivery(host, settings, target, rendered, rendered.wxid || ''))) return false;
   } catch { return false; }
   state.sent = state.sent || {};
   state.sent[order.id] = Date.now();
@@ -924,10 +930,9 @@ async function handleSing(host, message, settings, wanted) {
     }
   }
   try {
-    await sendCover(host, chatFor(message), target.id, {
-      name: nameFor(message),
-      chatType: message.chatType === 'group' ? 'group' : 'private',
-    }, settings);
+    if (!(await startManualDelivery(host, settings, {
+      id: chatFor(message), name: nameFor(message), chatType: message.chatType === 'group' ? 'group' : 'private',
+    }, order, message.senderId))) throw error('cover_delivery_not_queued');
     await reply(host, message, `来了～《${target.song}》`);
   } catch {
     await reply(host, message, '这段没发出去，等会儿再试。');
@@ -947,6 +952,17 @@ async function handlePreReply(input, ctx) {
   if (format) {
     if (input.localWechat !== true || message.platform !== 'wechat') return { action:'pass' };
     await selectLongFormat(host, message, settings, format[1], format[2]);
+    return { action:'skip' };
+  }
+
+  const resume = CONTINUE_COVER.exec(text);
+  if (resume && input.localWechat === true && message.platform === 'wechat') {
+    if (!acquireTickLock()) return { action:'skip' };
+    try {
+      if (!(await continuePausedDelivery(host, settings, message, resume[1]))) {
+        await reply(host, message, '没有找到可由你继续发送的翻唱段。');
+      }
+    } finally { releaseTickLock(); }
     return { action:'skip' };
   }
 
@@ -990,6 +1006,7 @@ async function runAutoTick(host, settings) {
   if (!acquireTickLock()) return;
   try {
     await advanceLongFormats(host, settings);
+    await advanceManualDeliveries(host, settings);
     await autoTick(host, settings);
   } catch (failure) {
     try { fs.appendFileSync(AUTO_LOG, `[${new Date().toISOString()}] task.tick: ${failure && failure.message || failure}\n`); } catch { /* ignore */ }
@@ -1168,7 +1185,7 @@ function waveDuration(file) {
   } finally { fs.closeSync(fd); }
 }
 
-async function voiceCoverId(settings, id) {
+function coverSource(settings, id) {
   const order = runtimeOrder(settings, id);
   if (!order || !['ready', 'delivered'].includes(order.status) || order.hasAudio === false) {
     throw error('cover_order_not_ready');
@@ -1184,43 +1201,202 @@ async function voiceCoverId(settings, id) {
     || stat.size < 44 || stat.size > 64 * 1024 * 1024) throw error('cover_artifact_invalid');
   const duration = waveDuration(file);
   if (!(duration > 0)) throw error('cover_artifact_invalid');
-  if (duration <= VOICE_SECONDS) return id;
+  return { root, file, duration, order };
+}
 
-  // 原版宿主只接收整条语音订单。为长曲另存一段短成品，原订单继续可由 WAV 宿主使用。
-  const { createHash, randomUUID } = require('node:crypto');
-  const audioHash = createHash('sha256').update(fs.readFileSync(file)).digest('hex');
-  const voiceId = 'voice-' + createHash('sha256').update(id + ':' + audioHash).digest('hex').slice(0, 24);
-  const work = path.join(root, 'work', voiceId);
+async function voiceCoverParts(settings, source) {
+  const { root, file, duration, order } = source;
+  if (duration <= VOICE_SECONDS) return [order.id];
+  const count = Math.ceil(duration / VOICE_SECONDS);
+  if (count > 25) throw error('cover_voice_too_many_parts');
+  const { createHash } = require('node:crypto');
+  const assetHash = createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+  const base = 'voice-parts-' + createHash('sha256').update(order.id + ':' + assetHash).digest('hex').slice(0, 24);
+  const workRoot = path.join(root, 'work');
   const orders = path.join(root, 'orders');
-  fs.mkdirSync(work, { recursive:true });
-  if (path.relative(root, fs.realpathSync(work)) !== path.join('work', voiceId)
-    || path.relative(root, fs.realpathSync(orders)) !== 'orders') throw error('cover_artifact_unsafe');
-  const output = path.join(work, 'cover.wav');
-  const metadata = path.join(orders, voiceId + '.json');
+  if (fs.realpathSync(workRoot) !== workRoot || fs.realpathSync(orders) !== orders) {
+    throw error('cover_artifact_unsafe');
+  }
+  const output = path.join(workRoot, base);
+  const parts = Array.from({ length: count }, (_, index) => ({
+    file: String(index).padStart(2, '0') + '.wav', id: base + '-' + (index + 1),
+  }));
+
+  function validateParts(dir) {
+    if (fs.realpathSync(dir) !== dir) throw error('cover_artifact_unsafe');
+    let total = 0;
+    for (const part of parts) {
+      const filename = path.join(dir, part.file);
+      const stat = fs.lstatSync(filename);
+      if (stat.isSymbolicLink() || !stat.isFile() || fs.realpathSync(filename) !== filename) {
+        throw error('cover_artifact_unsafe');
+      }
+      const seconds = waveDuration(filename);
+      if (!(seconds > 0 && seconds <= VOICE_SECONDS)) throw error('cover_voice_part_invalid');
+      total += seconds;
+    }
+    if (Math.abs(total - duration) > 0.05) throw error('cover_voice_parts_incomplete');
+  }
+
   if (!fs.existsSync(output)) {
+    const staging = fs.mkdtempSync(path.join(workRoot, base + '-'));
     const repo = path.dirname(path.dirname(cliPath(settings)));
-    const ffmpeg = path.join(settings.ffmpeg || path.join(repo, 'tools', 'ffmpeg'), 'ffmpeg.exe');
-    const temp = path.join(work, randomUUID() + '.wav');
+    const bundled = path.join(repo, 'tools', 'ffmpeg', 'ffmpeg.exe');
+    const ffmpeg = settings.ffmpeg ? path.join(settings.ffmpeg, 'ffmpeg.exe')
+      : fs.existsSync(bundled) ? bundled : 'ffmpeg.exe';
     try {
       await new Promise((resolve, reject) => {
-        execFile(ffmpeg, ['-nostdin', '-n', '-i', file, '-t', String(VOICE_SECONDS), '-vn', '-c:a', 'pcm_s16le', temp],
-          { timeout:25000, windowsHide:true }, err => err ? reject(error('cover_voice_preview_failed')) : resolve());
+        execFile(ffmpeg, ['-nostdin', '-n', '-i', file, '-vn', '-af', 'aresample=48000,asetnsamples=n=4800:p=0',
+          '-ac', '1', '-c:a', 'pcm_s16le', '-f', 'segment', '-segment_time', String(VOICE_SECONDS),
+          '-reset_timestamps', '1', path.join(staging, '%02d.wav')],
+        { timeout: 30000, windowsHide: true }, err => err ? reject(error('cover_voice_split_failed')) : resolve());
       });
-      const seconds = waveDuration(temp);
-      if (!(seconds > 0 && seconds <= VOICE_SECONDS)) throw error('cover_voice_preview_failed');
-      fs.renameSync(temp, output);
+      validateParts(staging);
+      fs.renameSync(staging, output);
     } finally {
-      fs.rmSync(temp, { force:true });
+      fs.rmSync(staging, { recursive: true, force: true });
     }
   }
-  if (fs.lstatSync(output).isSymbolicLink() || !fs.existsSync(output)
-    || !(waveDuration(output) > 0 && waveDuration(output) <= VOICE_SECONDS)) throw error('cover_voice_preview_failed');
-  if (!fs.existsSync(metadata)) replaceState(metadata, {
-    id:voiceId, song:order.song, status:'ready', hasAudio:true, chatType:order.chatType,
-    group:order.group, via:VOICE_PREVIEW, durationSec:waveDuration(output),
-    audioPath:'work/' + voiceId + '/cover.wav',
-  });
-  return voiceId;
+  validateParts(output);
+  for (const part of parts) {
+    const metadata = path.join(orders, part.id + '.json');
+    const audioPath = 'work/' + base + '/' + part.file;
+    if (fs.existsSync(metadata)) {
+      const saved = runtimeOrder(settings, part.id);
+      if (saved?.via !== VOICE_PREVIEW || saved.audioPath !== audioPath) throw error('cover_voice_part_metadata_mismatch');
+      continue;
+    }
+    replaceState(metadata, {
+      id: part.id, song: order.song, status: 'ready', hasAudio: true, chatType: order.chatType,
+      group: order.group, via: VOICE_PREVIEW, durationSec: waveDuration(path.join(output, part.file)), audioPath,
+    });
+  }
+  return parts.map(part => part.id);
+}
+
+async function planCover(settings, coverId, preferWav) {
+  const source = coverSource(settings, coverId);
+  if (WAV_ATTACHMENT && preferWav && source.duration > 120 && longTrack(source.order)) {
+    return { coverId, wav: true, parts: [] };
+  }
+  return { coverId, wav: false, parts: await voiceCoverParts(settings, source) };
+}
+
+async function submitCoverPart(host, target, item, settings, save) {
+  try {
+    const receipt = await sendCover(host, target.id, item.wav ? item.coverId : item.parts[item.index], {
+      ...target, wav: item.wav,
+    });
+    return receipt?.id || '';
+  } catch (failure) {
+    const code = failure?.code || failure?.message;
+    // 只有明确没有接口授权的结果能证明这次 WAV 没有提交。
+    if (!item.wav || !['host_capability_not_declared', 'host_capability_disabled'].includes(code)) return '';
+    item.wav = false;
+    item.parts = await voiceCoverParts(settings, coverSource(settings, item.coverId));
+    save();
+    const receipt = await sendCover(host, target.id, item.parts[0], target);
+    return receipt?.id || '';
+  }
+}
+
+async function advanceCoverDelivery(host, target, item, settings, save, now = Date.now()) {
+  if (!item.id) return 'failed';
+  const receipt = await host.call('message.status@1', { id: item.id });
+  if (receipt?.status === 'unknown') return now - item.startedAt >= 600000 ? 'failed' : 'pending';
+  if (['queued', 'sending'].includes(receipt?.status)) return 'pending';
+  if (receipt?.status === 'unconfirmed') {
+    item.awaiting = true;
+    save();
+    return 'paused';
+  }
+  if (receipt?.status !== 'done' || receipt.confirmed !== true) return 'failed';
+  if (item.wav || item.index + 1 >= item.parts.length) return 'done';
+  return enqueueNextPart(host, target, item, settings, save);
+}
+
+async function enqueueNextPart(host, target, item, settings, save) {
+  item.index += 1;
+  item.id = '';
+  item.awaiting = false;
+  item.startedAt = Date.now();
+  save();
+  item.id = await submitCoverPart(host, target, item, settings, save);
+  save();
+  return item.id ? 'pending' : 'failed';
+}
+
+function continuePrompt(item) {
+  return '如果已收到这一段，可回复「继续翻唱 ' + item.coverId + '」发送下一段。';
+}
+
+const MANUAL_DELIVERIES = path.join(STATE_DIR, 'voice-deliveries-v2.json');
+const CONTINUE_COVER = /^继续翻唱(?:\s+([a-z0-9][a-z0-9_-]{0,79}))?$/i;
+
+async function startManualDelivery(host, settings, target, order, senderId) {
+  const plan = await planCover(settings, order.id, false);
+  if (plan.parts.length === 1) {
+    const receipt = await sendCover(host, target.id, plan.parts[0], target);
+    return Boolean(receipt?.id);
+  }
+  const rows = readJson(MANUAL_DELIVERIES, {});
+  const key = JSON.stringify([target.id, order.id]);
+  if (Object.hasOwn(rows, key)) return true;
+  if (Object.keys(rows).length >= 50) throw error('cover_voice_queue_full');
+  const item = { ...plan, target, senderId, index: 0, id: '', startedAt: Date.now() };
+  rows[key] = item;
+  const save = () => replaceState(MANUAL_DELIVERIES, rows);
+  save();
+  item.id = await submitCoverPart(host, target, item, settings, save);
+  save();
+  return Boolean(item.id);
+}
+
+async function advanceManualDeliveries(host, settings) {
+  const rows = readJson(MANUAL_DELIVERIES, {});
+  const save = () => replaceState(MANUAL_DELIVERIES, rows);
+  for (const [key, item] of Object.entries(rows)) {
+    if (item.awaiting && Date.now() - item.startedAt < 86400000) continue;
+    let result;
+    try { result = item.awaiting ? 'failed' : await advanceCoverDelivery(host, item.target, item, settings, save); }
+    catch { continue; }
+    if (result === 'paused' && item.index + 1 < item.parts.length) {
+      try { await sendText(host, item.target.id, continuePrompt(item), item.target); }
+      catch { /* 不重复发送提示。 */ }
+      continue;
+    }
+    if (result !== 'pending') {
+      delete rows[key];
+      save();
+    }
+  }
+}
+
+async function continuePausedDelivery(host, settings, message, requested) {
+  const target = { id: chatFor(message), name: nameFor(message), chatType: message.chatType };
+  if (!message.senderId) return false;
+  const rows = readJson(MANUAL_DELIVERIES, {});
+  const candidates = Object.entries(rows).filter(([, row]) => row.awaiting && row.target.id === target.id
+    && row.target.chatType === target.chatType && row.senderId === message.senderId && (!requested || row.coverId === requested));
+  const state = readProactiveState();
+  const active = state.pending;
+  const matchesProactive = Boolean(active?.plan?.awaiting && active.target === target.id && active.chatType === target.chatType
+    && (!requested || active.coverId === requested));
+  if (candidates.length + Number(matchesProactive) !== 1) return false;
+  if (matchesProactive) {
+    const master = await host.call('persona.read@1', {});
+    if (!master?.master?.wxids?.includes(message.senderId)) return false;
+    active.plan.continueRequested = true;
+    replaceState(PROACTIVE_STATE, state);
+    return true;
+  }
+  const [key, row] = candidates[0];
+  if (Date.now() - row.startedAt >= 86400000 || row.index + 1 >= row.parts.length) return false;
+  const save = () => replaceState(MANUAL_DELIVERIES, rows);
+  if (await enqueueNextPart(host, row.target, row, settings, save) === 'pending') return true;
+  delete rows[key];
+  save();
+  return false;
 }
 
 function stageLibraryCover(settings, entry, target) {
@@ -1231,7 +1407,7 @@ function stageLibraryCover(settings, entry, target) {
   fs.copyFileSync(entry.file, path.join(work, 'cover.wav'), fs.constants.COPYFILE_EXCL);
   const durationSec = waveDuration(path.join(work,'cover.wav'));
   const order = { id, status:'ready', hasAudio:true, song:entry.title,
-    ...(durationSec > 120 ? { fullTrack:true, durationSec } : {}),
+    fullTrack: durationSec > 120, durationSec,
     audioPath:'work/' + id + '/cover.wav', chatType:target.chatType,
     group:{ id:target.id }, via:'breezeblue-proactive-v2', engine:'seedvc', createdAt:new Date().toISOString() };
   const orders = path.join(root, 'orders');
@@ -1318,6 +1494,51 @@ async function runProactiveCover(host, settings, opts, now = Date.now(),
   }
   if (state.pending) {
     const active = state.pending;
+    const target = targets.find(row => row.id === active.target);
+    if (active.plan) {
+      if (!target) {
+        state.pending = null;
+        replaceState(PROACTIVE_STATE, state);
+        return;
+      }
+      if (opts.proactiveDryRun === true) return;
+      const plan = active.plan;
+      const save = () => replaceState(PROACTIVE_STATE, state);
+      if (plan.awaiting) {
+        if (now - plan.startedAt >= 86400000) {
+          state.pending = null;
+          save();
+          return;
+        }
+        if (!plan.continueRequested || plan.index + 1 >= plan.parts.length) return;
+        delete plan.continueRequested;
+        try { await enqueueNextPart(host, target, plan, settings, save); }
+        catch { /* 不尝试再次投递同一段。 */ }
+        return;
+      }
+      let result;
+      try { result = await advanceCoverDelivery(host, target, plan, settings, save, now); }
+      catch { return; }
+      if (result === 'pending') return;
+      if (result === 'paused' && !plan.wav && plan.index + 1 < plan.parts.length) {
+        try { await sendText(host, target.id, continuePrompt(plan), target); }
+        catch { /* 不重发提示。 */ }
+        return;
+      }
+      state.pending = null;
+      save();
+      if (['done', 'paused'].includes(result) && opts.proactiveFollowup !== false) {
+        const configuredTitle = (opts.proactiveRecipientTitles || []).find(row => row?.id === target.id)?.title;
+        const nickname = target.chatType === 'group' ? '大家'
+          : String(configuredTitle || master?.ownerName || '主人').trim().slice(0, 30) || '主人';
+        const song = '《' + String(active.title || '刚才那首歌').slice(0, 100) + '》';
+        const followup = result === 'done' ? '我唱了' + song + '，' + nickname + '觉得好听吗？'
+          : '我刚试着唱了' + song + '，' + nickname + '听到了吗？';
+        try { await sendText(host, target.id, followup, target); } catch { /* 不重发搭话。 */ }
+      }
+      return;
+    }
+
     if (!active.id || !targets.some(target => target.id === active.target)) {
       state.pending = null;
       replaceState(PROACTIVE_STATE, state);
@@ -1349,8 +1570,6 @@ async function runProactiveCover(host, settings, opts, now = Date.now(),
   for (const target of targets) {
     let recent;
     const recentInput = { chatId:target.id, chatType:target.chatType, limit:1 };
-    // 原版只接收这些字段；定制版可以要求宿主只返回时间戳。
-    if (WAV_ATTACHMENT) recentInput.timestampsOnly = true;
     try { recent = await host.call('memory.recent@1', recentInput); }
     catch { continue; }
     const activity = Number(recent?.messages?.at(-1)?.ts);
@@ -1395,13 +1614,15 @@ async function runProactiveCover(host, settings, opts, now = Date.now(),
     state.lastTarget = target.id;
     replaceState(PROACTIVE_STATE, state);
     try {
-      const rendered = runtimeOrder(settings, song.id) || song;
-      const receipt = await sendCover(host, target.id, song.id, { ...target, wav:longTrack(rendered) }, settings);
-      if (receipt?.id) state.pending.id = receipt.id;
+      const plan = { ...(await planCover(settings, song.id, true)), index: 0, id: '', startedAt: now };
+      state.pending.plan = plan;
+      const save = () => replaceState(PROACTIVE_STATE, state);
+      save();
+      plan.id = await submitCoverPart(host, target, plan, settings, save);
     } catch {
-      // 宿主未给出可信单号：保留额度、防重与冷却，等待下一次合格歌曲轮询。
+      // 未获回执时保留已经消耗的额度和防重记录。
     }
-    if (!state.pending.id) state.pending = null;
+    if (!state.pending.plan?.id) state.pending = null;
     replaceState(PROACTIVE_STATE, state);
     return;
   }

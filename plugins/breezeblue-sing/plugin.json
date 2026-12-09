@@ -6,7 +6,7 @@
   "author": "RacOrange",
   "version": "2.3.2",
   "minAppVersion": "4.3.0",
-  "description": "支持点歌和闲时自动翻唱，通过微信发送语音。",
+  "description": "使用安装器打包安装依赖，支持用户点歌与主动翻唱，默认整首曲子，长曲切分后（最多54秒）发送",
   "entry": "plugin.js",
   "runtime": "node-full",
   "provides": {
@@ -75,7 +75,7 @@
         "minimum": 10,
         "maximum": 180,
         "title": "副歌秒数",
-        "description": "截取并翻唱的副歌长度，默认 54 秒。"
+        "description": "副歌或短样例的长度，默认 54 秒。普通微信语音每段最多 54 秒。"
       },
       "onlyGroup": {
         "type": "boolean",
@@ -148,7 +148,7 @@
       "proactiveFollowup": {
         "type": "boolean",
         "title": "送达后追问",
-        "description": "确认音频送达后，再发一条文字询问。默认关闭。"
+        "description": "默认开启。闲时翻唱结束后询问听感，未确认时只询问是否收到。"
       },
       "proactiveGroupIds": {
         "type": "array",
@@ -181,6 +181,28 @@
         "maxLength": 1000,
         "title": "网易云 Cookie 文件路径",
         "description": "仅留在本机。"
+      },
+      "proactiveRecipientTitles": {
+        "type": "array",
+        "maxItems": 4,
+        "title": "主人称呼（可选）",
+        "description": "按主人账号 ID 配置搭话称呼。未填写时用宿主主人称呼。",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "maxLength": 120,
+              "title": "主人账号 ID"
+            },
+            "title": {
+              "type": "string",
+              "maxLength": 30,
+              "title": "称呼"
+            }
+          },
+          "additionalProperties": false
+        }
       }
     },
     "additionalProperties": false

@@ -2,7 +2,9 @@
 
 **[下载 Breezeblue 翻唱运行时安装器 v1.0.18（Windows）](https://github.com/RacOrange/breezeblue-sing-installer/releases/tag/v1.0.18)**
 
-适用于 WhaleGirl 4.3.0 及以上版本。支持聊天点歌、查询和取消订单、重唱已完成作品，以及在空闲时向指定会话自动发送翻唱。市场版通过微信发送语音，默认副歌 54 秒。遇到已完成的长音频时，生成约 54 秒的语音预览，保留原文件。
+适用于 WhaleGirl 4.3.0 及以上版本。支持聊天点歌、查询和取消订单、重唱已完成作品，以及在空闲时向指定会话自动发送翻唱。普通点歌默认制作整首，长曲切分后通过微信发送，每段最多 54 秒。
+
+使用安装器打包安装依赖，支持用户点歌与主动翻唱，默认整首曲子，长曲切分后（最多54秒）发送
 
 ## 安装
 
@@ -34,13 +36,23 @@
 3. 在市场已安装插件的「设置」里，将 `neteaseCookies` 填为该文件的绝对路径。要从收藏自动选曲，再开启 `proactiveLiked`，同时按上节开启并限制闲时翻唱的会话范围。收藏选曲在没有符合条件的本地成品或已完成订单时才会尝试。
 4. 保存后可用一首有权播放的收藏曲目核对。Cookie 过期后，重新登录并导出覆写原文件即可。请将文件留在本机，避免把内容贴到聊天、问题反馈、截图或 Git 仓库。
 
-## 整首 WAV 文件（可选）
+## 整首与分段发送
 
-**宿主能力名为 `message.sendCoverFile@1`。** 如需整首 WAV 附件，可在 DSH 中请它按这个能力名检查鲸鲸宿主，并协助安装提供该能力的宿主适配及配套的 Breezeblue WAV 版。可把这条请求交给 DSH。
+普通点歌默认制作整首翻唱，并保留完整成品。按成品实际时长选择发送方式。
 
-> 请检查我的 WhaleGirl 宿主是否提供 `message.sendCoverFile@1`。若缺少，请协助安装支持该能力的宿主适配和配套 Breezeblue WAV 版，并核对插件对该能力的授权及曲库目录 `cover.dataRoot`。
+| 成品长度 | 市场版（原版 WhaleGirl 4.3.0） | 本机已安装 WAV 接口并给本插件授权 |
+|---|---|---|
+| 54 秒以内 | 一条微信语音 | 一条微信语音 |
+| 超过 54 秒、最多 120 秒 | 按播放顺序分段，每段最多 54 秒 | 同样分段 |
+| 超过 120 秒 | 按播放顺序分段，每段最多 54 秒 | 闲时翻唱优先发整首 WAV。手动点歌或重唱按宿主提示选择 WAV 或分段语音。 |
 
-市场版使用 `message.sendCover@1`，在原版 4.3.0 发送普通微信语音，长曲发送约 54 秒的预览。整首 WAV 附件需要宿主与配套插件同时支持，市场版设置页没有这一切换项。两种版本使用相同插件 ID，切换前保留曲库和状态。
+宿主确认上一段后才会自动发下一段。若宿主只返回未确认，确认聊天里已经收到该段后，按提示回复「继续翻唱 订单号」。插件会发下一段，保留上一段的防重记录。显式失败则停止。不确定或确认失败时可以先核对微信。
+
+**需要整首 WAV 时，可把这句话交给 DSH。**
+
+> 帮我给鲸鲸装 WAV 接口 `message.sendCoverFile@1`，并为我当前安装的 Breezeblue 翻唱启用这项能力，按安装流程重新确认权限。
+
+使用同一个 Breezeblue 市场包即可。默认使用原版已有的 `message.sendCover@1`，整首可按语音分段发送。DSH 需要在本机同时确认宿主接口和 Breezeblue 的能力声明及授权；只注册宿主接口后，插件仍会走分段语音。曲库继续使用宿主授权的 `cover.dataRoot`。
 
 ## 设置示例
 
@@ -64,7 +76,8 @@
   "proactiveCooldownMinutes": 360,
   "proactiveQuietStart": "22:30",
   "proactiveQuietEnd": "09:00",
-  "proactiveFollowup": false
+  "proactiveFollowup": true,
+  "proactiveRecipientTitles": [{"id":"example-owner-id","title":"主人"}]
 }
 ```
 
@@ -78,7 +91,8 @@
 | `proactivePrivateEnabled`、`proactiveRecipientIds`、`proactiveGroupIds` | 私聊开关、主人账号列表和群 ID 列表。两份名单默认均为空。 |
 | `proactiveIdleMinutes`、`proactiveDailyMax`、`proactiveCooldownMinutes` | 最少空闲时间、每日最多尝试次数、两次尝试间隔。每日设 0 可暂停。 |
 | `proactiveQuietStart`、`proactiveQuietEnd` | 按宿主时区使用 24 小时制。默认 22:30 至次日 09:00。 |
-| `proactiveFollowup` | 确认送达后追加一条文字，需显式开启。 |
+| `proactiveFollowup` | 默认开启。闲时翻唱结束后带一句搭话。已保存的关闭设置继续有效。 |
+| `proactiveRecipientTitles` | 可选，为不同私聊主人填写搭话称呼。 |
 | `proactiveLibrary`、`synthLibraryDir` | 可选本地成品曲库。提供绝对目录，并将授权范围限制到需要的目录。 |
 | `proactiveLiked`、`neteaseCookies` | 可选从网易云收藏选曲。需要自行配置本机 Cookie 文件，默认关闭。 |
 
@@ -90,5 +104,5 @@
 
 - 扩展点为 `chat.pre_reply@1`（处理点歌命令）、`task.tick@1`（定时任务）和 `tool.run@1`（手动管理工具）。
 - 发送能力为 `message.send@1`、`message.sendCover@1`、`message.status@1`。时间、身份、白名单和冲突检查使用 `persona.read@1`、`memory.recent@1`、`care.context@1`、`wechat.status@1`、`contacts.list@1`、`plugins.status@1`。
-- 源码为 `plugin.js`，无需编译。使用 `node test.js <原版4.3.0源码目录> <FFmpeg所在目录>` 运行离线行为测试。该测试使用合成订单、模拟发送和真实 FFmpeg，覆盖权限名单、演练、手动重唱、自动选曲、语音预览与投递去重。客户端安装和真实微信送达需另行验证。
+- 源码为 `plugin.js`，无需编译。使用 `node test.js <原版4.3.0源码目录> <FFmpeg所在目录>` 运行离线行为测试。该测试使用合成订单、模拟发送和真实 FFmpeg，覆盖权限名单、演练、手动重唱、自动选曲、整曲语音分段与投递去重。客户端安装和真实微信送达需另行验证。
 - 安装包含 `plugin.json` 与 `plugin.js`。市场生成目录时会记录版本包的 SHA-256。
