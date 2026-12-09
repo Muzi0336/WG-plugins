@@ -37,6 +37,7 @@ FROZEN_CATALOGS = {'index.json', 'index-v2.json', 'index-v3.json', 'index-v4.jso
 PACKAGE_NAME = re.compile(r'([a-z][a-z0-9-]{0,47})-(\d+\.\d+\.\d+(?:\.\d+)?)\.zip', re.ASCII)
 PACKAGE_PATH = re.compile(r'packages/([a-z][a-z0-9-]{0,47})-(\d+\.\d+\.\d+(?:\.\d+)?)\.zip', re.ASCII)
 ALLOWED_DATA = re.compile(r'(plugins/[a-z][a-z0-9-]{0,47}/|packages/|provenance/|discussion-issues\.json$|index-v5\.json$)', re.ASCII)
+GENERATED_CATALOG = re.compile(r'(discussion-issues\.json$|index-v5\.json$)', re.ASCII)
 MAINTENANCE = re.compile(r'(security/|\.github/|docs/|scripts/|tests/|examples/|\.gitignore$|\.gitattributes$|README\.md$|AGENTS\.md$|validate\.py$|test_validate\.py$|protocol\.json$|index[^/]*\.json$)', re.ASCII)
 MAX_FILES = 500
 LEVELS = {0: 'static', 1: 'wasm', 2: 'wasm', 3: 'wasm', 4: 'javascript'}
@@ -183,9 +184,10 @@ def _deletion_objection(path, referenced, root):
 def classify(paths, root=None):
     if paths is None:
         return 'maintenance'
-    data = [path for path, _ in paths if ALLOWED_DATA.search(path)]
+    data = [path for path, _ in paths if ALLOWED_DATA.search(path) and not GENERATED_CATALOG.search(path)]
     maintenance = [path for path, _ in paths if MAINTENANCE.search(path) and not ALLOWED_DATA.search(path)]
-    unknown = [path for path, _ in paths if path not in data and path not in maintenance]
+    generated = [path for path, _ in paths if GENERATED_CATALOG.search(path)]
+    unknown = [path for path, _ in paths if path not in data and path not in maintenance and path not in generated]
     if unknown:
         raise GateError('outside_allowed_scope', 'changed path outside submission scope: ' + unknown[0])
     if data and maintenance:

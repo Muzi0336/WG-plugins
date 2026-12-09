@@ -104,6 +104,14 @@ class GateTests(unittest.TestCase):
 
     def test_maintenance_change_has_no_plugin_scope(self):
         self.assertEqual(gate.classify([('security/gate.py', 'added')]), 'maintenance')
+        self.assertEqual(gate.classify([('security/gate.py', 'added'),
+                                        ('discussion-issues.json', 'modified'),
+                                        ('index-v5.json', 'modified')]), 'maintenance')
+
+    def test_generated_catalogs_remain_submission_data_when_plugins_change(self):
+        self.assertEqual(gate.classify([('packages/a-1.0.0.zip', 'added'),
+                                        ('discussion-issues.json', 'modified'),
+                                        ('index-v5.json', 'modified')]), 'submission')
 
     def test_checkout_attributes_are_maintenance_and_cannot_mix_with_submission(self):
         self.assertEqual(gate.classify([('.gitattributes', 'added')]), 'maintenance')
