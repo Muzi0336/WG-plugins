@@ -89,6 +89,9 @@ def main():
     record_job = runtime_verify.split('record:', 1)[-1]
     if "if: github.event_name == 'workflow_dispatch'" not in record_job:
         fail('runtime pin updates must only run from an explicit manual verification')
+    checkouts = runtime_verify.count('uses: actions/checkout@v4')
+    if checkouts != runtime_verify.count('GIT_DEFAULT_HASH: sha256'):
+        fail('every runtime-verify checkout must use the repository SHA-256 object format')
 
     for name in ('validate.yml', 'index.yml'):
         body = text(name)
