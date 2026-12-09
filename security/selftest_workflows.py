@@ -77,6 +77,19 @@ def main():
     if f"repository: {pin.get('repository')}" not in selftest:
         fail('selftest host checkout must use the pinned public mirror')
 
+    runtime_verify = text('runtime-verify.yml')
+    verify_job = runtime_verify.split('verify:', 1)[-1].split('record:', 1)[0]
+    if 'permissions: {}' not in verify_job:
+        fail('runtime verification must execute without repository permissions')
+    for forbidden in ('secrets.', 'github.token', 'GH_TOKEN', 'GH_READ_TOKEN'):
+        if forbidden in verify_job:
+            fail('runtime verification job must not receive ' + forbidden)
+    if 'actions/checkout' in verify_job:
+        fail('runtime verification job must consume prepared data, not checkout a branch')
+    record_job = runtime_verify.split('record:', 1)[-1]
+    if "if: github.event_name == 'workflow_dispatch'" not in record_job:
+        fail('runtime pin updates must only run from an explicit manual verification')
+
     for name in ('validate.yml', 'index.yml'):
         body = text(name)
         if 'pull_request' in body and not re.search(r'github\.event\.pull_request\.base\.ref', body):

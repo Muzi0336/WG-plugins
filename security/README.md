@@ -20,7 +20,11 @@ PR 目标为 `Muzi0336/WG-plugins:main`，只提交插件源码目录和固定�
 
 ## 已验证的固定运行时
 
-`plugin-runtime.json` 固定当前可访问宿主提交 `75e0b3996e005c6bcd9352a1e8cf6f6fe6486ded`、依赖文件哈希、适配器 SHA-256 及容器镜像摘要，并包含 4 级 `agent.tool@1` 的逐工具直调和 `message.sendImage@1` 覆盖。当前 `harness.state` 为 `pending`：新提交里的 `unifiedCapabilityDispatcher.js` 与 `package.json` 已变化，2026-12-02 的[验证记录](verification/2026-12-02-fixed-image-e91a7e4.json)不能复用，必须在固定镜像中重跑全部可执行条目后才能恢复 `verified`。
+<!-- runtime-pin-status:start -->
+`plugin-runtime.json` 固定宿主提交 `75e0b3996e005c6bcd9352a1e8cf6f6fe6486ded`、依赖文件哈希、适配器 SHA-256 及容器镜像摘要。当前 `harness.state` 为 `pending`。固定镜像全部重跑通过前不能标记 `verified`；旧验证记录见[2026-12-02-fixed-image-e91a7e4.json](verification/2026-12-02-fixed-image-e91a7e4.json)，只属于旧提交，不能复用。
+<!-- runtime-pin-status:end -->
+
+维护者在 Actions 手动运行 `runtime-verify` 可重验当前 pin 和全部已发布可执行插件。Docker 执行 job 无仓库 token；只有手动触发且验证成功时，后续无插件执行的记录 job 才更新 pin、证据和状态说明。
 
 检测覆盖 schema、超时、取消、授权撤销及状态等合成用例，不连接真实微信、模型或外部 CLI。4 级在用户机器上仍有完整系统权限；有限输入、同 UID 的候选与适配器及容器边界不能证明代码无害，认证输出也不等于完整的敌对进程隔离。详细架构见 [GATE.md](GATE.md)。
 

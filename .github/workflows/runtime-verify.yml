@@ -1,0 +1,124 @@
+name: runtime-verify
+
+# Verify the pinned host runtime without publishing or attesting plugin packages.
+# The Docker execution job has no repository token. Only a successful manual run
+# may record the new evidence; automatic path-triggered runs never commit.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/runtime-verify.yml'
+      - 'security/runtime_verify.py'
+      - 'security/isolated.py'
+      - 'security/plugin-runtime.json'
+      - 'security/harness/**'
+      - 'index-v5.json'
+      - 'packages/**'
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    name: 准备可信输入
+    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[skip runtime-verify]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: 收集当前市场与固定运行时验证器
+        run: |
+          set -euo pipefail
+          mkdir -p runtime-input/security
+          cp -a index-v5.json packages runtime-input/
+          cp -a security/runtime_verify.py security/isolated.py security/plugin-runtime.json runtime-input/security/
+          cp -a security/harness runtime-input/security/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runtime-input-${{ github.run_id }}
+          path: runtime-input/
+          if-no-files-found: error
+          retention-days: 7
+
+  verify:
+    name: 固定镜像验证当前可执行插件
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: runtime-input-${{ github.run_id }}
+          path: runtime-input
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 准备固定 OCI 镜像
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python - <<'PY'
+          import json, subprocess
+          pin = json.load(open('runtime-input/security/plugin-runtime.json', encoding='utf-8'))
+          subprocess.run(['docker', 'pull', '--platform', 'linux/amd64', pin['image']], check=True, timeout=300)
+          PY
+      - name: 验证全部当前可执行市场条目
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python runtime-input/security/runtime_verify.py verify \
+            --root runtime-input \
+            --output runtime-output \
+            --fetch-runtime runtime-host
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: runtime-verification-${{ github.run_id }}
+          path: runtime-output/
+          if-no-files-found: error
+          retention-days: 90
+
+  record:
+    name: 记录已验证运行时
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' && needs.verify.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: runtime-verification-${{ github.run_id }}
+          path: runtime-verification
+      - name: 更新 pin、证据和状态说明
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          python security/runtime_verify.py record \
+            --root . \
+            --report runtime-verification/runtime-verification.json
+      - name: 提交验证结果
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- security/plugin-runtime.json security/verification security/README.md security/GATE.md; then
+            echo '运行时验证记录已同步'
+            exit 0
+          fi
+          git config user.name 'market-bot'
+          git config user.email 'market-bot@users.noreply.github.com'
+          git add security/plugin-runtime.json security/verification security/README.md security/GATE.md
+          git commit -m 'chore: record runtime verification [skip runtime-verify]'
+          git push

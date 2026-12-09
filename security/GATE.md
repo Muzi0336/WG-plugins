@@ -16,7 +16,11 @@
 
 ## 固定运行时与镜像
 
-`plugin-runtime.json` 固定当前可访问宿主提交 `75e0b3996e005c6bcd9352a1e8cf6f6fe6486ded`、依赖闭包、适配器 SHA-256 和 OCI 镜像摘要，并加入 4 级 `agent.tool@1` 的宿主调用组合与 `message.sendImage@1`。宿主文件下载后逐一核验，容器内再次核验。当前 pin 为 `pending`：该提交的 `unifiedCapabilityDispatcher.js` 与 `package.json` 已相对旧快照变化，[2026-12-02 固定镜像记录](verification/2026-12-02-fixed-image-e91a7e4.json)只属于旧提交，不能复用；固定镜像全部重跑前不能标记 `verified`。
+<!-- runtime-pin-status:start -->
+`plugin-runtime.json` 固定宿主提交 `75e0b3996e005c6bcd9352a1e8cf6f6fe6486ded`、依赖文件哈希、适配器 SHA-256 及容器镜像摘要。当前 `harness.state` 为 `pending`。固定镜像全部重跑通过前不能标记 `verified`；旧验证记录见[2026-12-02-fixed-image-e91a7e4.json](verification/2026-12-02-fixed-image-e91a7e4.json)，只属于旧提交，不能复用。
+<!-- runtime-pin-status:end -->
+
+维护者在 Actions 手动运行 `runtime-verify`。验证 job 只消费可信输入且无仓库 token；记录 job 不执行插件，只在验证成功后更新 pin、证据与状态说明。自动路径触发只验证，不提交。
 
 镜像由隔离任务按可信 pin 的 digest 预拉取；随后 `docker run --pull=never`，运行时不联网。容器采用非 root、只读根、只读包与宿主挂载、受限 tmpfs、CPU/内存/进程数限制及超时清理。pin 无效、镜像不可用或任务失败时 fail closed。0 级静态主题不依赖可执行运行时 pin。
 
