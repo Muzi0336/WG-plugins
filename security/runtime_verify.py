@@ -117,16 +117,20 @@ def verify(root, output, runtime=None, fetch_runtime=None,
         # hash verification still uses the original file, commit and image.
         runtime_pin = json.loads(json.dumps(pin))
         runtime_pin.setdefault('harness', {})['state'] = 'verified'
-        with tempfile.TemporaryDirectory(prefix='runtime-verify-packages-') as directory:
-            package_dir = Path(directory)
-            for entry in entries:
-                shutil.copyfile(root / entry['package'], package_dir / Path(entry['package']).name)
-            runtime_path = runtime
-            if runtime_path is None:
-                if fetch_runtime is None:
-                    raise ValueError('runtime directory or fetch destination is required')
-                runtime_path = fetch_fn(pin, fetch_runtime)
-            result = isolate_fn(entries, package_dir, runtime_path, runtime_pin, docker=docker_fn)
+        pin_path.write_text(json.dumps(runtime_pin, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+        try:
+            with tempfile.TemporaryDirectory(prefix='runtime-verify-packages-') as directory:
+                package_dir = Path(directory)
+                for entry in entries:
+                    shutil.copyfile(root / entry['package'], package_dir / Path(entry['package']).name)
+                runtime_path = runtime
+                if runtime_path is None:
+                    if fetch_runtime is None:
+                        raise ValueError('runtime directory or fetch destination is required')
+                    runtime_path = fetch_fn(pin, fetch_runtime)
+                result = isolate_fn(entries, package_dir, runtime_path, runtime_pin, docker=docker_fn)
+        finally:
+            pin_path.write_bytes(pin_bytes)
         if result.get('status') != 'passed':
             raise ValueError('isolation did not return passed')
         report['result'] = result

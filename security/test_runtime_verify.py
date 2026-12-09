@@ -64,6 +64,8 @@ class RuntimeVerifyTests(unittest.TestCase):
         def fake_isolate(entries, packages, runtime, pin, docker):
             self.assertTrue(docker())
             self.assertEqual(pin['harness']['state'], 'verified')
+            mounted = json.loads((self.root / 'security/plugin-runtime.json').read_text(encoding='utf-8'))
+            self.assertEqual(mounted['harness']['state'], 'verified')
             self.assertEqual(entries[0]['id'], 'sample')
             self.assertEqual((packages / 'sample-1.0.0.zip').read_bytes(), b'package bytes')
             return {
@@ -89,6 +91,8 @@ class RuntimeVerifyTests(unittest.TestCase):
         )
         self.assertEqual(code, 0)
         self.assertEqual(report['result']['status'], 'passed')
+        restored = json.loads((self.root / 'security/plugin-runtime.json').read_text(encoding='utf-8'))
+        self.assertEqual(restored['harness']['state'], 'pending')
         runtime_verify.record(self.root, output / 'runtime-verification.json')
         pin = json.loads((self.root / 'security/plugin-runtime.json').read_text(encoding='utf-8'))
         self.assertEqual(pin['harness']['state'], 'verified')
