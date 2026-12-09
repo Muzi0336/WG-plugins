@@ -13,10 +13,10 @@
 已有 Node.js 22.20.0+ 和 Git 时，复制下面一条命令安装到 Codex（全局可用）：
 
 ```bash
-npx skills add Muzi0336/WG-plugins --skill whale-plugin-author --agent codex --global
+npx skills@1.10.1 add Muzi0336/WG-plugins --skill whale-plugin-author --agent codex --global
 ```
 
-这里的 `skills` 是现成的 npm 安装器，skill 内容来自上面的官方 GitHub 仓库，不需要另装鲸鲸 npm 包。已有同名 skill 时先备份；通用安装器可能覆盖它，不要用 `--yes` 绕过确认。只想用于当前项目可去掉 `--global`。skill 自带作者工具仍只需 Node.js 18+。
+`whale-plugin-author` 不是 npm 包，`npm install whale-plugin-author` 会返回 404；npm 上安装的是通用 `skills` 安装器，skill 内容来自上面的官方 GitHub 仓库。已有同名 skill 时先备份；通用安装器可能覆盖它，不要用 `--yes` 绕过确认。只想用于当前项目可去掉 `--global`。skill 自带作者工具仍只需 Node.js 18+。
 
 没有新版 Node.js，也可对 Codex 说：
 

@@ -11,12 +11,12 @@
 已有 Node.js 22.20.0+ 和 Git 时，用通用 [skills 安装器](https://github.com/vercel-labs/skills) 安装到 Codex：
 
 ```bash
-npx skills add Muzi0336/WG-plugins --skill whale-plugin-author --agent codex --global
+npx skills@1.10.1 add Muzi0336/WG-plugins --skill whale-plugin-author --agent codex --global
 ```
 
 - `--agent codex` 只选 Codex，`--global` 跨项目可用；去掉后安装到当前项目。CLI 提供复制/链接选择，在 Windows 不便建链接时选 copy，或加 `--copy`。
-- 安装器截至 2026-12-03 的已核实版本为 skills 1.10.0，要求 Node.js 22.20.0+；如需固定安装器，使用 `npx skills@1.10.0 add ...`。这不是鲸鲸运行时要求，skill 自带作者工具仍只需 Node.js 18+。
-- npm 提供的是通用安装器，skill 从 GitHub 下载；没有单独发布名为 whale-plugin-author 的 npm 包，也不会安装或启用鲸鲸插件。
+- 安装器当前核实版本为 skills 1.10.1，要求 Node.js 22.20.0+；固定版本可避免 `npx` 解析到未验证的新版本。这不是鲸鲸运行时要求，skill 自带作者工具仍只需 Node.js 18+。
+- npm 提供的是通用安装器，skill 从 GitHub 下载；`whale-plugin-author` 不是 npm 包，不能执行 `npm install whale-plugin-author`，那样会得到 404。该命令也不会安装或启用鲸鲸插件。
 - 首次安装先查看来源与文件。已有同名 skill 时先备份，通用安装器可能覆盖它；不要对未知来源加 `--yes`。需要“不覆盖已有目录”保证时改用下面的 Codex/Python 安装器。
 - `main` 会变化；需要复现时把源换为 `https://github.com/Muzi0336/WG-plugins/tree/<完整提交SHA>/scripts/skills/whale-plugin-author`，保留安装器锁文件并核对其中的来源/commit。只有已合并到 main 的修改才包含在默认安装里。
 

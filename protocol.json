@@ -1,10 +1,10 @@
 {
   "_source": {
     "repo": "https://github.com/Muzi0336/whale_girl",
-    "commit": "15082ec94f75c1615835b4aaaf0f1308d6118aae",
+    "commit": "75e0b3996e005c6bcd9352a1e8cf6f6fe6486ded",
     "path": "src/services/pluginProtocolRegistry.json",
     "sha256": "719cf32a60071cd180c95e1253ed6fd53e415c9ab15a007f78507a88a2603f30",
-    "copiedAt": "2026-12-03",
+    "copiedAt": "2026-12-09",
     "commitNote": "同步固定宿主提交的注册表、清单校验与受限 Wasm 实现；作者文档按当前市场规则维护。"
   },
   "registry": {

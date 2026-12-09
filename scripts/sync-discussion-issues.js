@@ -6,18 +6,26 @@ const path = require('node:path');
 const { collect } = require('./build-index');
 
 const REPOSITORY = 'Muzi0336/WG-plugins';
+const AUTHORIZED_LOGINS = new Set(['github-actions[bot]', REPOSITORY.split('/')[0].toLowerCase()]);
 const ID = /^[a-z][a-z0-9-]{0,47}$/;
 const MARKER = /^<!-- whale-market-discussion:([a-z][a-z0-9-]{0,47}) -->\r?$/m;
 const issueNumber = (value) => Number.isInteger(value) && value > 0 && value <= 2147483647;
 
 function syncDiscussions(catalog, current, issues, createIssue) {
-  const mapping = { ...current };
-  const used = new Set(Object.values(mapping));
+  const mapping = {};
+  const used = new Set();
   const createdById = new Map();
+  const idByNumber = new Map();
+  const currentIdByNumber = new Map();
+  for (const [id, number] of Object.entries(current)) {
+    if (issueNumber(number)) currentIdByNumber.set(number, id);
+  }
   for (const issue of issues) {
-    if (issue.pull_request || issue.user?.login !== 'github-actions[bot]' || !issueNumber(issue.number)) continue;
+    const login = String(issue.user?.login || '').toLowerCase();
+    if (issue.pull_request || !AUTHORIZED_LOGINS.has(login) || !issueNumber(issue.number)) continue;
     const id = MARKER.exec(issue.body || '')?.[1];
     if (!id) continue;
+    idByNumber.set(issue.number, id);
     const numbers = createdById.get(id) || [];
     numbers.push(issue.number);
     createdById.set(id, numbers);
@@ -27,12 +35,26 @@ function syncDiscussions(catalog, current, issues, createIssue) {
     const id = plugin.manifest?.id ?? plugin.Id;
     if (!ID.test(id)) throw new Error('目录包含无效的插件 ID');
     if (Object.hasOwn(mapping, id)) continue;
+
+    // 旧仓库迁移或 Issue 删除后，映射文件里的编号可能已经失效。
+    // 只有当前仓库仍存在同标记的自动讨论帖时才复用，否则重新创建。
+    const currentNumber = current[id];
+    if (issueNumber(currentNumber) && idByNumber.get(currentNumber) === id && !used.has(currentNumber)) {
+      mapping[id] = currentNumber;
+      used.add(currentNumber);
+      continue;
+    }
+
     const existing = createdById.get(id) || [];
     if (existing.length > 1) throw new Error('插件 ' + id + ' 有多个自动讨论帖，请先核对对应关系');
+    const mappedOwner = existing[0] === undefined ? undefined : currentIdByNumber.get(existing[0]);
+    if (mappedOwner !== undefined && mappedOwner !== id) {
+      throw new Error('插件 ' + id + ' 的讨论帖编号无效或已被使用');
+    }
 
     // Issue 建好但目录提交失败时，可以按标记找回编号，继续上次同步。
     const name = String(plugin.manifest?.name || plugin.Name || id).replace(/[\x00-\x1f\x7f]/g, ' ').trim().slice(0, 120) || id;
-    const number = existing[0] ?? createIssue({
+    const number = existing.find(value => !used.has(value)) ?? createIssue({
       title: '插件讨论｜' + name,
       body: [
         '<!-- whale-market-discussion:' + id + ' -->',
@@ -61,7 +83,7 @@ function main() {
   const mappingFile = path.join(root, 'discussion-issues.json');
   const catalog = Object.values(collect(root)).flat();
   const current = fs.existsSync(mappingFile) ? JSON.parse(fs.readFileSync(mappingFile, 'utf8').replace(/^\uFEFF/, '')) : {};
-  if (catalog.every((plugin) => Object.hasOwn(current, plugin.manifest?.id ?? plugin.Id))) return;
+  if (!catalog.length) return;
   const resource = 'repos/' + REPOSITORY + '/issues';
   const issues = ghApi(['--paginate', '--slurp', resource + '?state=all&per_page=100']).flat();
   const mapping = syncDiscussions(catalog, current, issues, ({ title, body }) =>

@@ -1,10 +1,10 @@
 {
-  "date": "2026-12-03",
+  "date": "2026-12-09",
   "platform": "Windows",
   "node": "v24.18.1",
-  "status": "local maintenance and official GitHub skill installation verified; documentation follow-up pending PR merge",
-  "hostCommit": "15082ec94f75c1615835b4aaaf0f1308d6118aae",
-  "marketBaseCommit": "733e6d8860d2d6f6b4f6c8120ec711458cea3c48",
+  "status": "host protocol refresh and local maintenance checks passed; fixed-image isolation pending for the refreshed host commit",
+  "hostCommit": "75e0b3996e005c6bcd9352a1e8cf6f6fe6486ded",
+  "marketBaseCommit": "becbfdf9e5a150a9d47e98d65cc2d0255e02a1619506a2f02fb5094b9d8f5e0c",
   "checks": {
     "standaloneAuthorRegression": {
       "passed": true,
@@ -102,7 +102,7 @@
     "C/clang alternative: clang and wasm-ld unavailable; Node Wasm source-build path passed",
     "Node 18 / Ubuntu maintenance CI not executed locally",
     "independent AI evaluation not run; no delegation authorization",
-    "fixed-image Docker isolation not rerun for this documentation/tool sync",
+    "fixed-image Docker isolation not rerun for host 75e0b3996e005c6bcd9352a1e8cf6f6fe6486ded; Docker daemon unavailable",
     "real client install/enable/send not run",
     "post-merge main installation of this documentation follow-up not run"
   ],
@@ -111,6 +111,6 @@
     "realMessagesSent": false,
     "hostModified": false,
     "marketIndexModified": false,
-    "securityGateModified": false
+    "securityGateModified": true
   }
 }
