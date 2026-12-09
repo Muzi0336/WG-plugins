@@ -1457,7 +1457,8 @@ async function queueLiked(settings, opts, target, signal) {
 
 async function runProactiveCover(host, settings, opts, now = Date.now(),
   listReady = () => runCover(settings, ['list', '--status', 'ready,delivered', '--limit', '500'], 10000), signal) {
-  if (opts.proactiveEnabled !== true || settings.autoRender === false) return;
+  // 主动翻唱默认开启；只有用户显式保存 false 才关闭。没有收件名单时后面不会外发。
+  if (opts.proactiveEnabled === false || settings.autoRender === false) return;
   const state = readProactiveState();
   if (state.migrationBlocked) return;
   const idleTime = (opts.proactiveIdleMinutes ?? 120) * 60000;
@@ -1552,7 +1553,7 @@ async function runProactiveCover(host, settings, opts, now = Date.now(),
     state.pending = null;
     // 未确认的投递也消耗目标+作品记录，避免下次把同一首再发一遍。
     replaceState(PROACTIVE_STATE, state);
-    if (status.confirmed === true && opts.proactiveFollowup === true) {
+    if (status.confirmed === true && opts.proactiveFollowup !== false) {
       try { await host.call('message.send@1', { chatId:active.target, chatType:active.chatType, name:active.name,
         text:active.title ? '刚才唱的《' + active.title + '》你喜欢吗？' : '刚才那首唱得还行吗？' }); } catch { /* 主动唱歌结果仍保留 */ }
     }

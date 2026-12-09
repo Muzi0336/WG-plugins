@@ -90,7 +90,7 @@ async function exercise() {
   write(coverCli, 'console.log(' + JSON.stringify(JSON.stringify({ ok: true, orders: [order] })) + ');\n');
   const settings = { dataDir, coverCli, ffmpeg: path.resolve(ffmpegDir), autoRender: true };
   const opts = {
-    proactiveEnabled: true, proactiveRecipientIds: [owner], proactiveLibrary: false, proactiveLiked: false,
+    proactiveRecipientIds: [owner], proactiveLibrary: false, proactiveLiked: false,
     proactiveIdleMinutes: 5, proactiveDailyMax: 2, proactiveCooldownMinutes: 30,
     proactiveQuietStart: '00:00', proactiveQuietEnd: '00:01',
   };
@@ -128,6 +128,9 @@ async function exercise() {
   assert.ok(calls.some(call => call.name === 'memory.recent@1'));
   assert.equal(sentAudio().length, 0);
   assert.equal(fs.existsSync(path.join(process.cwd(), 'proactive-v2.json')), false);
+
+  await plugin.runProactiveCover(host, settings, { ...opts, proactiveEnabled: false }, clock, list);
+  assert.equal(sentAudio().length, 0, '显式关闭仍应停用闲时翻唱');
 
   const inbound = {
     text: '唱 Synthetic', chatId: owner, chatType: 'private', senderId: owner,

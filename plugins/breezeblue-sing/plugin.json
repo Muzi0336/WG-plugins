@@ -6,7 +6,7 @@
   "author": "RacOrange",
   "version": "2.3.2",
   "minAppVersion": "4.3.0",
-  "description": "使用安装器打包安装依赖，支持用户点歌与主动翻唱，默认整首曲子，长曲切分后（最多54秒）发送",
+  "description": "使用安装器（见详情页）安装依赖，支持用户点歌与主动翻唱，默认整首曲子，长曲切分后（最多54秒）发送",
   "entry": "plugin.js",
   "runtime": "node-full",
   "provides": {
@@ -90,7 +90,7 @@
       "proactiveEnabled": {
         "type": "boolean",
         "title": "启用闲时翻唱",
-        "description": "默认关闭。开启后在获准会话空闲时选曲。"
+        "description": "默认开启。在获准会话空闲时选曲；未填写收件名单时不会外发。"
       },
       "proactiveDryRun": {
         "type": "boolean",
