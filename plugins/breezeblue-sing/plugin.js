@@ -12,14 +12,16 @@
  *   - 没有 state 注入：去重、auto-state、锁都写插件自己的 data 目录（process.cwd()）。
  */
 
-const { execFile } = require('node:child_process');
-const crypto = require('node:crypto');
+const { execFile, spawn } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
 // 宿主的 Node worker 以插件 data 目录为 cwd；这里不碰安装目录，卸载时可整体清理。
 const STATE_DIR = process.cwd();
+const WAV_ATTACHMENT = false;
+const VOICE_SECONDS = 54;
+const VOICE_PREVIEW = 'breezeblue-voice-preview';
 const AUTO_STATE = path.join(STATE_DIR, 'auto-state.json');
 const AUTO_LOG = path.join(STATE_DIR, 'auto-render.log');
 const PREP_LOG = path.join(STATE_DIR, 'breeze-prep.log');
@@ -115,11 +117,18 @@ function runCover(settings, args, timeoutMs) {
       timeout: timeoutMs,
       windowsHide: true,
       maxBuffer: 4 * 1024 * 1024,
-      env: { ...process.env, WHALE_COVER_DATA_DIR: dataRoot(settings) },
+      env: { ...process.env, WHALE_COVER_DATA_DIR:dataRoot(settings) },
     }, (failure, stdout, stderr) => {
       const text = String(stdout || '').trim();
       if (text) {
-        try { resolve(JSON.parse(text)); return; } catch { /* 落到下面统一报错 */ }
+        try {
+          const result = JSON.parse(text);
+          if (args[0] === 'list' && Array.isArray(result.orders)) {
+            result.orders = result.orders.filter(order => order.via !== VOICE_PREVIEW);
+          }
+          resolve(result);
+          return;
+        } catch { /* 落到下面统一报错 */ }
       }
       resolve({ ok: false, error: (failure && failure.message) || String(stderr || '').trim() || 'cover CLI 没有输出' });
     });
@@ -223,18 +232,20 @@ async function sendText(host, chatId, text, options = {}) {
   return host.call('message.send@1', payload);
 }
 
-async function sendCover(host, chatId, coverId, options = {}) {
+async function sendCover(host, chatId, coverId, options = {}, settings) {
   if (!host || typeof host.call !== 'function') throw error('host_unavailable');
-  const payload = { chatId: String(chatId || ''), coverId: String(coverId || '') };
+  const id = WAV_ATTACHMENT ? coverId : await voiceCoverId(settings, coverId);
+  const payload = { chatId: String(chatId || ''), coverId: String(id || '') };
   if (options.name) payload.name = String(options.name).slice(0, 80);
   if (options.chatType) payload.chatType = options.chatType;
-  return host.call('message.sendCover@1', payload);
+  if (WAV_ATTACHMENT && options.part !== undefined) payload.part = options.part;
+  return host.call(WAV_ATTACHMENT && options.wav === true ? 'message.sendCoverFile@1' : 'message.sendCover@1', payload);
 }
 
 function groupTarget(order) {
   const id = String(order && order.group && order.group.id || '');
   if (!id) return null;
-  return { id, name: String(order.group.name || id), chatType: 'group' };
+  return { id, name: String(order.group.name || id), chatType: /@chatroom$/i.test(id) ? 'group' : 'private' };
 }
 
 function fillGroupNames(orders) {
@@ -251,7 +262,8 @@ function fillGroupNames(orders) {
 }
 
 function isOurs(order) {
-  if (!order || order.engine !== 'seedvc' || !(order.group && order.group.id)) return false;
+  if (!order || order.engine !== 'seedvc' || !(order.group && order.group.id)
+    || /^(?:proactive|breezeblue-proactive(?:-v2)?)$/.test(order.via || '')) return false;
   if (order.status === 'pending') return true;
   return Boolean(order.source && /\.wav$/i.test(String(order.source)));
 }
@@ -260,7 +272,7 @@ async function notifyGroup(host, order, text) {
   const target = groupTarget(order);
   if (!host || !target) return;
   try {
-    await sendText(host, target.id, text, { name: target.name, chatType: 'group' });
+    await sendText(host, target.id, text, { name: target.name, chatType: target.chatType });
   } catch { /* 桥没起时静默，别把插件挂掉 */ }
 }
 
@@ -308,225 +320,207 @@ function resolveSource(order, settings) {
   return loose;
 }
 
-async function startRender(host, settings, order, source) {
+function startRender(settings, order, source) {
+  let fd = 'ignore';
+  try { fd = fs.openSync(AUTO_LOG, 'a'); } catch { /* 日志开不了也不影响渲染 */ }
   const args = [cliPath(settings), 'render', order.id, '--engine', settings.engine, '--json'];
+  if (WAV_ATTACHMENT) args.push('--full');
   if (source) args.push('--source', source);
-  return host.call('process.start@1', { command: process.execPath, args,
-    env: { WHALE_COVER_DATA_DIR: dataRoot(settings) },
-    requestKey: 'render:' + order.id, timeoutMs: STALE_MS, logFile: 'auto-render.log' });
+  const child = spawn(process.execPath, args, {
+    detached: true,
+    windowsHide: true,
+    stdio: ['ignore', fd, fd],
+    env: { ...process.env, WHALE_COVER_DATA_DIR:dataRoot(settings) },
+  });
+  if (fd !== 'ignore') { try { fs.closeSync(fd); } catch { /* ignore */ } }
+  child.unref();
+  return child.pid || 0;
 }
 
-async function startPrep(host, settings, order) {
+function startPrep(settings, order) {
   const prep = prepScriptPath(settings);
   if (!fs.existsSync(prep)) throw new Error('缺少 breeze-prep.mjs：' + prep);
   const python = settings.python || path.join(os.homedir(), '.dsh', 'whale-cover', 'engine', 'venv', 'Scripts', 'python.exe');
   const repo = path.dirname(path.dirname(cliPath(settings)));
   const repoFfmpeg = path.join(repo, 'tools', 'ffmpeg');
   const ffmpegDir = settings.ffmpeg || (fs.existsSync(path.join(repoFfmpeg, 'ffmpeg.exe')) ? repoFfmpeg : path.join(path.dirname(repo), 'tools', 'ffmpeg'));
-  return host.call('process.start@1', { command: process.execPath, args: [prep, order.id, order.song, order.artist || ''],
-    requestKey: 'prep:' + order.id, timeoutMs: STALE_MS, logFile: 'breeze-prep.log', env: {
-      BREEZE_CLI: cliPath(settings), BREEZE_PYTHON: python, BREEZE_DATA: dataRoot(settings),
-      BREEZE_ENGINE: settings.engine, BREEZE_FFMPEG_DIR: ffmpegDir,
-      BREEZE_CACHE: path.join(repo, '.tmp', 'breeze-cache'), BREEZE_SECONDS: String(settings.maxSeconds), BREEZE_LOG: PREP_LOG,
-    } });
+  let fd = 'ignore';
+  try { fd = fs.openSync(PREP_LOG, 'a'); } catch { /* ignore */ }
+  const child = spawn(process.execPath, [prep, order.id, order.song, order.artist || ''], {
+    detached: true,
+    windowsHide: true,
+    stdio: ['ignore', fd, fd],
+    env: {
+      ...process.env,
+      BREEZE_CLI: cliPath(settings),
+      BREEZE_PYTHON: python,
+      BREEZE_DATA: dataRoot(settings),
+      BREEZE_ENGINE: settings.engine,
+      BREEZE_FFMPEG_DIR: ffmpegDir,
+      BREEZE_CACHE: path.join(repo, '.tmp', 'breeze-cache'),
+      BREEZE_SECONDS: String(settings.maxSeconds),
+      BREEZE_FULL_SONG: '1',
+      BREEZE_LOG: PREP_LOG,
+    },
+  });
+  if (fd !== 'ignore') { try { fs.closeSync(fd); } catch { /* ignore */ } }
+  child.unref();
+  return child.pid || 0;
+}
+
+const LONG_CHOICES = path.join(STATE_DIR, 'long-formats.json');
+const FORMAT = /^点歌格式\s+([a-z0-9][a-z0-9_-]{0,79})\s+(WAV|语音)$/i;
+
+function runtimeOrder(settings, id) {
+  if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(id)) return null;
+  const file = path.join(dataRoot(settings), 'orders', id + '.json');
+  try {
+    const stat = fs.lstatSync(file);
+    if (!stat.isFile() || stat.isSymbolicLink() || stat.size > 1024 * 1024) return null;
+    const order = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
+    return order?.id === id ? order : null;
+  } catch { return null; }
+}
+
+function longTrack(order) {
+  return order?.fullTrack === true && Number.isFinite(order.durationSec) && order.durationSec > 120;
+}
+
+function replaceState(file, choices) {
+  const tmp = file + '.' + require('node:crypto').randomUUID() + '.tmp';
+  try {
+    fs.writeFileSync(tmp, JSON.stringify(choices), { flag:'wx', mode:0o600 });
+    fs.renameSync(tmp, file);
+  } finally {
+    try { fs.unlinkSync(tmp); } catch { /* rename 已提交或写入失败 */ }
+  }
+}
+
+async function offerLongFormat(host, order, target) {
+  const choices = readJson(LONG_CHOICES, {});
+  if (Object.hasOwn(choices, order.id)) return true;
+  for (const [id, choice] of Object.entries(choices)) {
+    if (Date.now() - Number(choice.at || 0) > 7 * 86400000) delete choices[id];
+  }
+  choices[order.id] = { status:'offered', at:Date.now() };
+  replaceState(LONG_CHOICES, choices);
+  const count = Array.isArray(order.audioParts) ? order.audioParts.length : 0;
+  await sendText(host, target.id,
+    '《' + order.song + '》全长 ' + Math.round(order.durationSec) + ' 秒。请回「点歌格式 '
+    + order.id + ' WAV」' + (count ? '，或「点歌格式 ' + order.id + ' 语音」（' + count + ' 段）。' : '接收整首文件。'),
+    target);
+  return true;
+}
+
+async function selectLongFormat(host, message, settings, id, mode) {
+  if (!WAV_ATTACHMENT) {
+    await reply(host, message, '这个宿主会直接发送翻唱语音。重听可用「唱 歌名」。');
+    return;
+  }
+  if (!acquireTickLock()) {
+    await reply(host, message, '曲目正在处理，请稍后再试一次格式选择。');
+    return;
+  }
+  try {
+    const order = runtimeOrder(settings, id);
+    const target = groupTarget(order);
+    const choices = readJson(LONG_CHOICES, {});
+    const choice = Object.hasOwn(choices, id) ? choices[id] : null;
+    if (!choice || order?.status !== 'ready' || !longTrack(order) || !target
+      || target.id !== message.chatId || target.chatType !== message.chatType
+      || !message.senderId || message.senderId !== order.wxid) {
+      await reply(host, message, '这条格式选择需要由点歌人在原会话里回复。');
+      return;
+    }
+    if (choice.status !== 'offered') {
+      await reply(host, message, '这首已选择过格式，请先核对聊天中的发送结果。');
+      return;
+    }
+    const wav = mode.toLowerCase() === 'wav';
+    const count = Array.isArray(order.audioParts) ? order.audioParts.length : 0;
+    if (!wav && (!count || count > 25)) {
+      await reply(host, message, '这首的分段资料不完整，请选 WAV。');
+      return;
+    }
+    choices[id] = { ...choice, status:wav ? 'wav' : 'voice', next:1, deliveryId:'' };
+    replaceState(LONG_CHOICES, choices);
+    try {
+      const receipt = await sendCover(host, target.id, id, { ...target, ...(wav ? { wav:true } : { part:1 }) });
+      if (receipt?.id) choices[id].deliveryId = receipt.id;
+      else choices[id].status = 'unconfirmed';
+      replaceState(LONG_CHOICES, choices);
+    } catch {
+      // 没有可信回执时停止，防止宿主排队成功却因进程中断重复提交。
+      choices[id].status = 'unconfirmed';
+      replaceState(LONG_CHOICES, choices);
+      await reply(host, message, '发送结果暂时无法确认，请核对聊天。');
+    }
+  } finally {
+    releaseTickLock();
+  }
+}
+
+async function advanceLongFormats(host, settings) {
+  if (!WAV_ATTACHMENT) return;
+  const choices = readJson(LONG_CHOICES, {});
+  for (const [id, choice] of Object.entries(choices)) {
+    if (!['wav', 'voice'].includes(choice.status)) continue;
+    const order = runtimeOrder(settings, id);
+    const target = groupTarget(order);
+    if (!choice.deliveryId || !longTrack(order) || !target) {
+      choice.status = 'unconfirmed';
+      replaceState(LONG_CHOICES, choices);
+      continue;
+    }
+    const receipt = await host.call('message.status@1', { id:choice.deliveryId });
+    if (['queued', 'sending'].includes(receipt?.status)) continue;
+    if (receipt?.status !== 'done' || receipt.confirmed !== true) {
+      choice.status = 'unconfirmed';
+      replaceState(LONG_CHOICES, choices);
+      continue;
+    }
+    if (choice.status === 'wav' || choice.next >= order.audioParts?.length) {
+      choice.status = 'done';
+      replaceState(LONG_CHOICES, choices);
+      continue;
+    }
+    if (!Array.isArray(order.audioParts) || order.audioParts.length > 25) {
+      choice.status = 'unconfirmed';
+      replaceState(LONG_CHOICES, choices);
+      continue;
+    }
+    choice.next += 1;
+    choice.deliveryId = '';
+    replaceState(LONG_CHOICES, choices);
+    const queued = await sendCover(host, target.id, id, { ...target, part:choice.next });
+    if (queued?.id) choice.deliveryId = queued.id;
+    else choice.status = 'unconfirmed';
+    replaceState(LONG_CHOICES, choices);
+  }
 }
 
 async function deliverReady(host, settings, order, state) {
   const target = groupTarget(order);
   if (!host || !target) return false;
   if (state.sent && state.sent[order.id]) return true;
-  if (playlistParts(order)) return deliverPlaylist(host, settings, order, target, state, 'auto:' + order.id);
-  state.receipts = state.receipts || {};
-  let receipt = state.receipts[order.id];
   try {
-    if (!receipt) {
-      receipt = await sendCover(host, target.id, order.id, { name: target.name, chatType: 'group' });
-      if (!receipt?.id) return false;
-      state.receipts[order.id] = { id: receipt.id, status: 'queued' };
-      saveAuto(state);
+    const rendered = runtimeOrder(settings, order.id) || order;
+    if (WAV_ATTACHMENT && longTrack(rendered)) {
+      return await offerLongFormat(host, rendered, target);
     }
-    const result = await host.call('message.status@1', { id: receipt.id });
-    receipt.status = result.status;
-    if (result.status === 'done' && result.confirmed === true) {
-      state.sent = state.sent || {};
-      state.sent[order.id] = Date.now();
-      saveAuto(state);
-      return true;
-    }
-    if (['failed', 'canceled'].includes(result.status)) {
-      delete state.receipts[order.id];
-      saveAuto(state);
-      return false;
-    }
-    // 未确认/丢失回执不能自动重发音频，避免对方已经收到却重复播放。
-    if (['unconfirmed', 'unknown'].includes(result.status) && !receipt.warned) {
-      receipt.warned = true;
-      await notifyGroup(host, order, '翻唱投递结果尚未确认，请先检查微信；为避免重复播放，暂不自动重发。');
-    }
-    saveAuto(state);
-    return null;
-  } catch { return null; }
-}
-
-async function voiceSignature(host) {
-  try {
-    const out = await host.call('voice.settings@1', {});
-    return [out?.config?.Model, out?.config?.Voice].map(value => String(value || '')).join('|');
-  } catch { return ''; }
-}
-
-function newestRefAfter(settings, since) {
-  try {
-    const dir = path.join(dataRoot(settings), 'voice-ref');
-    return fs.readdirSync(dir).filter(name => /^ref-\d+\.(?:wav|mp3)$/i.test(name))
-      .map(name => ({
-        file: path.join(dir, name), at: fs.statSync(path.join(dir, name)).mtimeMs,
-        size: fs.statSync(path.join(dir, name)).size,
-      }))
-      .filter(item => item.size > 20 * 1024 && item.at >= since)
-      .sort((a, b) => b.at - a.at)[0]?.file || '';
-  } catch { return ''; }
-}
-
-async function syncVoice(host, settings, state, orders) {
-  const signature = await voiceSignature(host);
-  if (!signature || signature === '|') return false;
-  if (!state.voiceSig) { state.voiceSig = signature; saveAuto(state); return false; }
-  if (state.voiceSig === signature) return false;
-  if (!state.voiceChangedAt) {
-    state.voiceChangedAt = Date.now();
-    state.voiceWarned = false;
-    saveAuto(state);
-  }
-  const reference = newestRefAfter(settings, Number(state.voiceChangedAt) - 120000);
-  if (!reference) {
-    if (!state.voiceWarned) {
-      state.voiceWarned = true;
-      saveAuto(state);
-      const target = (orders || []).find(isOurs);
-      if (target) await notifyGroup(host, target, '检测到换音色了，先发一句话让鲸鲸回个语音，我采样后会自动同步。');
-    }
-    return true;
-  }
-  const result = await runCover(settings, ['engine', 'ref', reference], 20000);
-  if (!result || !result.ok) return true;
-  state.voiceSig = signature;
-  delete state.voiceChangedAt;
-  delete state.voiceWarned;
-  saveAuto(state);
-  const target = (orders || []).find(isOurs);
-  if (target) await notifyGroup(host, target, '新音色参考已同步，接下来点的歌会使用新音色。');
-  return false;
-}
-
-function playlistParts(order) {
-  const parts = order && order.audioParts;
-  if (order.fullTrack !== true || !Array.isArray(parts) || !parts.length) return null;
-  let first = 0;
-  const rate = parts[0] && parts[0].sampleRate;
-  if (!Number.isSafeInteger(rate) || rate < 8000) return null;
-  for (const part of parts) {
-    if (!part || !part.audio || part.sampleRate !== rate || part.startFrame !== first
-      || !Number.isSafeInteger(part.endFrame) || part.endFrame <= first
-      || part.endFrame - first > 56 * rate) return null;
-    first = part.endFrame;
-  }
-  return Math.abs(first / rate - Number(order.durationSec)) <= 0.02 ? parts : null;
-}
-
-function playlistCoverId(order, index, part) {
-  return 'pl-' + crypto.createHash('sha256')
-    .update([order.id, index, part.audio].join('\0')).digest('hex').slice(0, 24);
-}
-
-function ensurePlaylistCover(settings, order, index, part) {
-  const id = playlistCoverId(order, index, part);
-  const dir = path.join(dataRoot(settings), 'orders');
-  fs.mkdirSync(dir, { recursive: true });
-  const file = path.join(dir, id + '.json');
-  const current = readJson(file, null);
-  if (!current || current.audioPath !== part.audio) {
-    writeJson(file, {
-      id, status: 'ready', song: order.song + '（' + (index + 1) + '/' + order.audioParts.length + '）',
-      audioPath: part.audio, durationSec: (part.endFrame - part.startFrame) / part.sampleRate,
-      playlistOf: order.id, playlistIndex: index,
-    });
-  }
-  return id;
-}
-
-async function deliverPlaylist(host, settings, order, target, state, key) {
-  const parts = playlistParts(order);
-  if (!parts || !target) return false;
-  state.playlists = state.playlists && typeof state.playlists === 'object' ? state.playlists : {};
-  const progress = state.playlists[key] || {
-    orderId: order.id, index: 0, sent: 0, receiptId: '', warned: false,
-  };
-  if (progress.orderId !== order.id || progress.index >= parts.length) return false;
-  if (progress.receiptId) {
-    let receipt;
-    try { receipt = await host.call('message.status@1', { id: progress.receiptId }); }
-    catch { return null; }
-    if (receipt.status === 'done' && receipt.confirmed === true) {
-      progress.index += 1;
-      progress.sent = progress.index;
-      progress.receiptId = '';
-      saveAuto(state);
-    } else if (['failed', 'canceled'].includes(receipt.status)) {
-      delete state.playlists[key];
-      saveAuto(state);
-      return false;
-    } else if (['unknown', 'unconfirmed'].includes(receipt.status)) {
-      if (!progress.warned) {
-        progress.warned = true;
-        saveAuto(state);
-        try {
-          await sendText(host, target.id, '有一条分段语音的投递结果未确认；为避免重复播放，后续分段先暂停。',
-            { name: target.name, chatType: target.chatType });
-        } catch { /* 语音状态提示失败不重发音频 */ }
-      }
-      return null;
-    } else {
-      return null;
-    }
-  }
-  if (progress.index >= parts.length) {
-    delete state.playlists[key];
-    state.sent = state.sent || {};
-    state.sent[order.id] = Date.now();
-    saveAuto(state);
-    return true;
-  }
-  const part = parts[progress.index];
-  let coverId;
-  try { coverId = ensurePlaylistCover(settings, order, progress.index, part); }
-  catch { return false; }
-  try {
-    const queued = await sendCover(host, target.id, coverId, {
-      name: target.name, chatType: target.chatType,
-    });
-    if (!queued || !queued.id) return false;
-    progress.receiptId = queued.id;
-    progress.warned = false;
-    state.playlists[key] = progress;
-    saveAuto(state);
-    try {
-      await sendText(host, target.id, `《${order.song}》第 ${progress.index + 1}/${parts.length} 段已排入发送。`,
-        { name: target.name, chatType: target.chatType });
-    } catch { /* 语音已排队，进度文本失败不重发 */ }
-    return null;
-  } catch {
-    return false;
-  }
+    await sendCover(host, target.id, order.id, { name: target.name, chatType: target.chatType }, settings);
+  } catch { return false; }
+  state.sent = state.sent || {};
+  state.sent[order.id] = Date.now();
+  return true;
 }
 
 async function autoTick(host, settings) {
   if (!host || settings.autoRender === false) return;
   const state = loadAuto();
-  const out = await runCover(settings, ['list', '--status', 'pending,making,ready,failed,canceled', '--limit', '100'], 10000);
+  const out = await runCover(settings, ['list', '--status', 'pending,making,ready', '--limit', '100'], 10000);
   if (!out || !out.ok) return;
   const orders = fillGroupNames(Array.isArray(out.orders) ? out.orders : []);
-  if (await syncVoice(host, settings, state, orders)) return;
   pruneFailedOrders(settings, state.active && state.active.id);
   const tidy = dedupeActive(orders.filter(isOurs), state.active && state.active.id);
   for (const duplicate of tidy.dropped) {
@@ -539,25 +533,6 @@ async function autoTick(host, settings) {
   if (active && !isOurs(active)) active = null;
   if (state.active && (!active || !isOurs(active))) { state.active = null; saveAuto(state); }
 
-  if (active && state.active?.taskId && ['making', 'pending'].includes(active.status)) {
-    let task;
-    try { task = await host.call('process.status@1', { taskId: state.active.taskId }); }
-    catch (failure) { if (failure?.code === 'plugin_process_unknown') task = { status: 'unknown' }; else return; }
-    const prepared = task?.status === 'completed' && state.active.prep && resolveSource(active, settings);
-    if (!prepared && ['failed', 'cancelled', 'unknown', 'completed'].includes(task?.status)) {
-      // 进程结束而订单仍未就绪，明确终止本次制作，不能重启同一付费任务。
-      state.failedAt = state.failedAt || {};
-      state.failedAt[active.id] = Date.now();
-      state.active = null;
-      saveAuto(state);
-      await notifyGroup(host, active, task.status === 'unknown'
-        ? '宿主重启后无法确认这次制作的状态，请检查本机成品后重新点歌。'
-        : '制作进程已结束但没有生成可投递的成品，请查看制作日志后重试。');
-      await dropOrder(settings, active, '制作进程未生成成品');
-      return;
-    }
-    if (prepared) { state.active = null; active = null; saveAuto(state); }
-  }
   if (active && (active.status === 'making' || (active.status === 'pending' && state.active.prep))) {
     await maybeReportProgress(host, settings, active, state);
   }
@@ -573,7 +548,6 @@ async function autoTick(host, settings) {
 
   if (active && active.status === 'ready') {
     const ok = await deliverReady(host, settings, active, state);
-    if (ok === null) return;
     if (ok) {
       state.active = null;
       state.attempts = {};
@@ -616,8 +590,9 @@ async function autoTick(host, settings) {
     const idle = Date.now() - beat;
     const atEnd = !!(hint && Number(hint.total) > 0 && Number(hint.step) >= Number(hint.total));
     if (!atEnd && started && Date.now() - started > 5 * 60 * 1000 && idle > IDLE_STALL_MS) {
-      if (state.active?.taskId) {
-        try { await host.call('process.cancel@1', { taskId: state.active.taskId }); } catch { /* 宿主重启后任务可能已清理 */ }
+      const pid = Number(state.active && state.active.pid) || 0;
+      if (pid) {
+        try { spawn('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' }); } catch { /* 可能已经退出 */ }
       }
       state.failedAt = state.failedAt || {};
       state.failedAt[active.id] = Date.now();
@@ -644,7 +619,6 @@ async function autoTick(host, settings) {
         return;
       }
       if (waited < 8 * 60 * 1000) return;
-      if (state.active?.taskId) { try { await host.call('process.cancel@1', { taskId: state.active.taskId }); } catch {} }
       state.failedAt = state.failedAt || {};
       state.failedAt[active.id] = Date.now();
       state.active = null;
@@ -688,8 +662,8 @@ async function autoTick(host, settings) {
       return;
     }
     try {
-      const task = await startPrep(host, settings, next);
-      state.active = { id: next.id, startedAt: Date.now(), taskId: task.taskId, prep: true };
+      const pid = startPrep(settings, next);
+      state.active = { id: next.id, startedAt: Date.now(), pid, prep: true };
       state.progressStartedAt = Date.now();
       state.lastProgressAt = Date.now();
       saveAuto(state);
@@ -714,8 +688,8 @@ async function autoTick(host, settings) {
     await notifyGroup(host, next, `《${next.song}》找不到原曲，先把音频放进 ${dir} 再点一次；文件名起成歌名最省事。`);
     return;
   }
-  const task = await startRender(host, settings, next, source);
-  state.active = { id: next.id, startedAt: Date.now(), taskId: task.taskId };
+  const pid = startRender(settings, next, source);
+  state.active = { id: next.id, startedAt: Date.now(), pid };
   state.progressStartedAt = Date.now();
   state.lastProgressAt = Date.now();
   saveAuto(state);
@@ -786,7 +760,8 @@ async function handleOrder(host, message, settings, parsed) {
     'order',
     '--song', parsed.song,
     '--requester', me,
-    '--via', 'group',
+    '--via', message.chatType === 'group' ? 'group' : 'private',
+    '--chat-type', message.chatType,
     '--engine', settings.engine,
     '--group-id', String(message.chatId || ''),
   ];
@@ -932,24 +907,27 @@ async function handleSing(host, message, settings, wanted) {
       : '这个群还没有唱好的歌，先点一首吧。');
     return;
   }
-  try {
-    if (playlistParts(target)) {
-      const state = loadAuto();
-      const playTarget = {
-        id: chatFor(message), name: nameFor(message),
-        chatType: message.chatType === 'group' ? 'group' : 'private',
-      };
-      const queued = await deliverPlaylist(host, settings, target, playTarget, state,
-        'manual:' + target.id + ':' + playTarget.id);
-      await reply(host, message, queued === null
-        ? `开始分段发送《${target.song}》，每段确认后再发下一段。`
-        : (queued ? `《${target.song}》已全部发送。` : '这段没排进去，等会儿再试。'));
+  const order = runtimeOrder(settings, target.id) || target;
+  if (longTrack(order)) {
+    if (order.wxid !== message.senderId || groupTarget(order)?.id !== message.chatId) {
+      await reply(host,message,'整首歌曲的格式需由点歌人在原会话里选择。');
       return;
     }
+    if (WAV_ATTACHMENT) {
+      if (!acquireTickLock()) {
+        await reply(host,message,'正在处理曲目，请稍后再试。');
+        return;
+      }
+      try { await offerLongFormat(host,order,groupTarget(order)); }
+      finally { releaseTickLock(); }
+      return;
+    }
+  }
+  try {
     await sendCover(host, chatFor(message), target.id, {
       name: nameFor(message),
       chatType: message.chatType === 'group' ? 'group' : 'private',
-    });
+    }, settings);
     await reply(host, message, `来了～《${target.song}》`);
   } catch {
     await reply(host, message, '这段没发出去，等会儿再试。');
@@ -964,6 +942,13 @@ async function handlePreReply(input, ctx) {
 
   const text = cleanText(message.text);
   if (!text) return { action: 'pass' };
+
+  const format = FORMAT.exec(text.normalize('NFKC'));
+  if (format) {
+    if (input.localWechat !== true || message.platform !== 'wechat') return { action:'pass' };
+    await selectLongFormat(host, message, settings, format[1], format[2]);
+    return { action:'skip' };
+  }
 
   if (settings.onlyGroup && message.chatType !== 'group') {
     // 私聊默认不接管点歌，但「唱 歌名」保留并走受控原音频投递。
@@ -1004,6 +989,7 @@ async function handlePreReply(input, ctx) {
 async function runAutoTick(host, settings) {
   if (!acquireTickLock()) return;
   try {
+    await advanceLongFormats(host, settings);
     await autoTick(host, settings);
   } catch (failure) {
     try { fs.appendFileSync(AUTO_LOG, `[${new Date().toISOString()}] task.tick: ${failure && failure.message || failure}\n`); } catch { /* ignore */ }
@@ -1016,6 +1002,7 @@ async function taskTick(input, ctx) {
   const settings = normalizeSettings(ctx.settings || (input && input.settings));
   if (settings.autoRender === false) return {};
   await runAutoTick(ctx.host, settings);
+  await runProactiveCover(ctx.host, settings, ctx.settings || {}, Date.now(), undefined, ctx.signal);
   return {};
 }
 
@@ -1068,3 +1055,356 @@ module.exports = {
   },
 };
 
+
+
+
+const PROACTIVE_STATE = path.join(STATE_DIR, 'proactive-v2.json');
+
+function readProactiveState() {
+  try {
+    const current = JSON.parse(fs.readFileSync(PROACTIVE_STATE,'utf8'));
+    if (!current || typeof current !== 'object' || Array.isArray(current)) return { migrationBlocked:true };
+    return current;
+  } catch (err) {
+    if (err.code !== 'ENOENT') return { migrationBlocked:true };
+  }
+  // 新版目录是 plugins/<插件>/data，冷备采用 plugins/<插件>.data。
+  const previous = path.join(STATE_DIR, '..', '..', 'breezeblue-sing.data', 'proactive-state.json');
+  let old;
+  try {
+    const stat = fs.lstatSync(previous);
+    if (!stat.isFile() || stat.isSymbolicLink() || stat.size > 2 * 1024 * 1024) throw Error('legacy_state_invalid');
+    old = JSON.parse(fs.readFileSync(previous, 'utf8').replace(/^\uFEFF/, ''));
+  } catch (err) {
+    if (err.code !== 'ENOENT') return { migrationBlocked:true };
+    return { sent:[], pending:null };
+  }
+  const day = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(String(old.day || ''));
+  const state = {
+    sent:[], pending:null,
+    day:day ? [day[1], day[2].padStart(2, '0'), day[3].padStart(2, '0')].join('-') : '',
+    count:Math.max(0, Number(old.count) || 0), lastAt:Math.max(0, Number(old.lastAt) || 0),
+    cursor:Math.max(0, Number(old.cursor) || 0),
+    likedTitles:Object.keys(old.songs || {}).filter(k => k && k.length <= 120).slice(-1024),
+    legacyLibrary:Object.keys(old.librarySent || {}).filter(k => k && k.length <= 160).slice(-1024),
+  };
+  replaceState(PROACTIVE_STATE, state);
+  return state;
+}
+
+function localTime(now, timeZone) {
+  return Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone, hourCycle:'h23',
+    year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' })
+    .formatToParts(now).filter(part => part.type !== 'literal').map(part => [part.type, part.value]));
+}
+
+function configuredMinute(value, fallback) {
+  const match = /^([01][0-9]|2[0-3]):([0-5][0-9])$/.exec(String(value || fallback));
+  return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+}
+
+function availableNow(opts, now, timeZone, state) {
+  const p = localTime(now, timeZone);
+  const day = p.year + '-' + p.month + '-' + p.day;
+  const minute = Number(p.hour) * 60 + Number(p.minute);
+  const from = configuredMinute(opts.proactiveQuietStart, '22:30');
+  const to = configuredMinute(opts.proactiveQuietEnd, '09:00');
+  const quiet = from === null || to === null || (from < to
+    ? minute >= from && minute < to : from !== to && (minute >= from || minute < to));
+  if (quiet) return null;
+  const daily = opts.proactiveDailyMax ?? 2;
+  if (daily <= 0 || (state.day === day && Number(state.count || 0) >= daily)) return null;
+  if (now - Number(state.lastAt || 0) < (opts.proactiveCooldownMinutes ?? 360) * 60000) return null;
+  return day;
+}
+
+function libraryEntry(opts, target, sent, state) {
+  if (opts.proactiveLibrary === false || !opts.synthLibraryDir || !path.isAbsolute(opts.synthLibraryDir)) return null;
+  const root = fs.realpathSync(opts.synthLibraryDir);
+  const index = path.join(root, 'manifest.json');
+  const indexStat = fs.lstatSync(index);
+  if (!indexStat.isFile() || indexStat.isSymbolicLink() || indexStat.size > 2 * 1024 * 1024) return null;
+  const rows = readJson(index, {}).entries;
+  if (!Array.isArray(rows)) return null;
+  for (const row of rows) {
+    if (!row || typeof row.title !== 'string' || typeof row.id !== 'string'
+      || typeof row.libraryPath !== 'string' || sent.includes(target + ':library:' + row.id)
+      || (state.legacyLibrary || []).includes(row.id)
+      || (state.likedTitles || []).some(value => normName(value) === normName(row.title))) continue;
+    try {
+      const file = fs.realpathSync(path.resolve(root, row.libraryPath));
+      const relative = path.relative(root, file);
+      const stat = fs.lstatSync(file);
+      if (!relative || relative === '..' || relative.startsWith('..' + path.sep)
+        || path.isAbsolute(relative) || path.extname(file).toLowerCase() !== '.wav'
+        || !stat.isFile() || stat.size < 44 || stat.size > 64 * 1024 * 1024) continue;
+      return { id:row.id, title:row.title.slice(0,100), file };
+    } catch { /* 坏索引项不能阻断其他本地已合成作品 */ }
+  }
+  return null;
+}
+
+function waveDuration(file) {
+  const fd = fs.openSync(file,'r');
+  try {
+    const size = fs.fstatSync(fd).size;
+    const head = Buffer.alloc(12);
+    if (fs.readSync(fd,head,0,12,0) !== 12 || head.toString('ascii',0,4) !== 'RIFF'
+      || head.toString('ascii',8,12) !== 'WAVE') return 0;
+    let rate=0;
+    let data=0;
+    const chunk = Buffer.alloc(16);
+    for (let p=12, i=0; p+8<=size && i<128; i+=1) {
+      if (fs.readSync(fd,chunk,0,8,p)!==8) return 0;
+      const name=chunk.toString('ascii',0,4);
+      const length=chunk.readUInt32LE(4);
+      if (p+8+length>size) return 0;
+      if (name==='fmt ' && length>=16 && fs.readSync(fd,chunk,0,16,p+8)===16) rate=chunk.readUInt32LE(8);
+      if (name==='data') data=length;
+      if (rate>0 && data>0) return data/rate;
+      p+=8+length+(length%2);
+    }
+    return 0;
+  } finally { fs.closeSync(fd); }
+}
+
+async function voiceCoverId(settings, id) {
+  const order = runtimeOrder(settings, id);
+  if (!order || !['ready', 'delivered'].includes(order.status) || order.hasAudio === false) {
+    throw error('cover_order_not_ready');
+  }
+  const root = fs.realpathSync(dataRoot(settings));
+  const configured = order.audioPath || order.outputPath || order.resultPath || order.voicePath
+    || path.join('work', id, 'cover.wav');
+  const file = fs.realpathSync(path.resolve(root, configured));
+  const relative = path.relative(root, file);
+  const stat = fs.statSync(file);
+  if (!relative || relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative)
+    || !stat.isFile() || path.extname(file).toLowerCase() !== '.wav'
+    || stat.size < 44 || stat.size > 64 * 1024 * 1024) throw error('cover_artifact_invalid');
+  const duration = waveDuration(file);
+  if (!(duration > 0)) throw error('cover_artifact_invalid');
+  if (duration <= VOICE_SECONDS) return id;
+
+  // 原版宿主只接收整条语音订单。为长曲另存一段短成品，原订单继续可由 WAV 宿主使用。
+  const { createHash, randomUUID } = require('node:crypto');
+  const audioHash = createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+  const voiceId = 'voice-' + createHash('sha256').update(id + ':' + audioHash).digest('hex').slice(0, 24);
+  const work = path.join(root, 'work', voiceId);
+  const orders = path.join(root, 'orders');
+  fs.mkdirSync(work, { recursive:true });
+  if (path.relative(root, fs.realpathSync(work)) !== path.join('work', voiceId)
+    || path.relative(root, fs.realpathSync(orders)) !== 'orders') throw error('cover_artifact_unsafe');
+  const output = path.join(work, 'cover.wav');
+  const metadata = path.join(orders, voiceId + '.json');
+  if (!fs.existsSync(output)) {
+    const repo = path.dirname(path.dirname(cliPath(settings)));
+    const ffmpeg = path.join(settings.ffmpeg || path.join(repo, 'tools', 'ffmpeg'), 'ffmpeg.exe');
+    const temp = path.join(work, randomUUID() + '.wav');
+    try {
+      await new Promise((resolve, reject) => {
+        execFile(ffmpeg, ['-nostdin', '-n', '-i', file, '-t', String(VOICE_SECONDS), '-vn', '-c:a', 'pcm_s16le', temp],
+          { timeout:25000, windowsHide:true }, err => err ? reject(error('cover_voice_preview_failed')) : resolve());
+      });
+      const seconds = waveDuration(temp);
+      if (!(seconds > 0 && seconds <= VOICE_SECONDS)) throw error('cover_voice_preview_failed');
+      fs.renameSync(temp, output);
+    } finally {
+      fs.rmSync(temp, { force:true });
+    }
+  }
+  if (fs.lstatSync(output).isSymbolicLink() || !fs.existsSync(output)
+    || !(waveDuration(output) > 0 && waveDuration(output) <= VOICE_SECONDS)) throw error('cover_voice_preview_failed');
+  if (!fs.existsSync(metadata)) replaceState(metadata, {
+    id:voiceId, song:order.song, status:'ready', hasAudio:true, chatType:order.chatType,
+    group:order.group, via:VOICE_PREVIEW, durationSec:waveDuration(output),
+    audioPath:'work/' + voiceId + '/cover.wav',
+  });
+  return voiceId;
+}
+
+function stageLibraryCover(settings, entry, target) {
+  const root = dataRoot(settings);
+  const id = require('node:crypto').randomUUID().replace(/-/g, '').slice(0, 16);
+  const work = path.join(root, 'work', id);
+  fs.mkdirSync(work, { recursive:true });
+  fs.copyFileSync(entry.file, path.join(work, 'cover.wav'), fs.constants.COPYFILE_EXCL);
+  const durationSec = waveDuration(path.join(work,'cover.wav'));
+  const order = { id, status:'ready', hasAudio:true, song:entry.title,
+    ...(durationSec > 120 ? { fullTrack:true, durationSec } : {}),
+    audioPath:'work/' + id + '/cover.wav', chatType:target.chatType,
+    group:{ id:target.id }, via:'breezeblue-proactive-v2', engine:'seedvc', createdAt:new Date().toISOString() };
+  const orders = path.join(root, 'orders');
+  fs.mkdirSync(orders, { recursive:true });
+  fs.writeFileSync(path.join(orders, id + '.json'), JSON.stringify(order), { flag:'wx' });
+  return order;
+}
+
+async function queueLiked(settings, opts, target, signal) {
+  if (opts.proactiveLiked !== true || signal?.aborted) return null;
+  const repo = path.dirname(path.dirname(cliPath(settings)));
+  const fetcher = path.join(repo, 'tools', 'fetch_song.py');
+  const python = settings.python || path.join(repo, 'engine', 'venv', 'Scripts', 'python.exe');
+  const credentials = opts.neteaseCookies || path.join(repo, 'cookies.txt');
+  if (![fetcher, python, credentials].every(file => path.isAbsolute(file) && fs.existsSync(file))) return null;
+  const cache = path.join(dataRoot(settings), 'proactive-cache');
+  fs.mkdirSync(cache, { recursive:true });
+  const file = path.join(cache, require('node:crypto').randomUUID() + '.mp3');
+  const selected = await new Promise(resolve => {
+    execFile(python, [fetcher, '--liked', '--pick', 'random', '--out', file], {
+      timeout:35000, signal, windowsHide:true, maxBuffer:1024*1024,
+      env:{...process.env, BREEZE_COOKIES:credentials, PYTHONIOENCODING:'utf-8'},
+    }, (err, stdout) => {
+      if (err) return resolve(null);
+      try { resolve(JSON.parse(String(stdout || '').trim().split(/\r?\n/).at(-1))); }
+      catch { resolve(null); }
+    });
+  });
+  if (!selected?.ok || !selected.title || path.resolve(selected.path || '') !== file || !fs.existsSync(file)
+    || signal?.aborted) return null;
+  const ffmpeg = path.join(settings.ffmpeg || path.join(repo, 'tools', 'ffmpeg'), 'ffmpeg.exe');
+  if (!fs.existsSync(ffmpeg)) return null;
+  const wav = file.replace(/\.mp3$/, '.wav');
+  const converted = await new Promise(resolve => {
+    execFile(ffmpeg, ['-nostdin','-n','-i',file,'-vn','-c:a','pcm_s16le',wav], {
+      timeout:30000, signal, windowsHide:true, maxBuffer:1024*1024,
+    }, err => resolve(!err));
+  });
+  if (!converted || signal?.aborted) return null;
+  const title = String(selected.title).slice(0,100);
+  if ((opts.proactivePlayedTitles || []).some(value => normName(value) === normName(title))) return null;
+  const order = await runCover(settings, ['order','--via','breezeblue-proactive-v2','--song',title,
+    '--group-id',target.id,'--group-name',target.name,'--chat-type',target.chatType,'--engine',settings.engine], 5000);
+  if (!order?.ok || !/^[a-f0-9]{8}$/i.test(order.order?.id || '') || signal?.aborted) return null;
+  return { order:order.order, source:wav, title };
+}
+
+async function runProactiveCover(host, settings, opts, now = Date.now(),
+  listReady = () => runCover(settings, ['list', '--status', 'ready,delivered', '--limit', '500'], 10000), signal) {
+  if (opts.proactiveEnabled !== true || settings.autoRender === false) return;
+  const state = readProactiveState();
+  if (state.migrationBlocked) return;
+  const idleTime = (opts.proactiveIdleMinutes ?? 120) * 60000;
+  let master, gateway, contacts, care, installed;
+  try {
+    master = await host.call('persona.read@1', {});
+    gateway = await host.call('wechat.status@1', {});
+    if (!gateway?.bridge?.online || !gateway.bridge.uia || gateway.bridge.accountGuard !== true
+      || gateway.bridge.accountOk !== true || !gateway.bridge.accountWxid || !gateway.bridge.account) return;
+    contacts = await host.call('contacts.list@1', {});
+    care = await host.call('care.context@1', {});
+    installed = await host.call('plugins.status@1', {});
+  } catch { return; }
+  if (installed?.items?.some(plugin => plugin.id === 'breeze-proactive') || contacts?.account !== gateway.bridge.accountWxid) return;
+  const names = new Set(care?.whitelist || []);
+  const privateIds = new Set(opts.proactivePrivateEnabled === false ? [] : opts.proactiveRecipientIds || []);
+  const groupIds = new Set(opts.proactiveGroupIds || []);
+  const rows = contacts?.items || [];
+  const targets = rows.filter(row => {
+    if (!row?.wxid || row.wxid === gateway.bridge.accountWxid || row.wxid === 'filehelper') return false;
+    const name = String(row.remark || row.name || '').trim();
+    if (!name || rows.some(other => other.wxid !== row.wxid
+      && [other.name, other.remark, other.label].some(x => String(x || '').trim() === name))) return false;
+    return row.isGroup === true
+      ? groupIds.has(row.wxid) && /@chatroom$/i.test(row.wxid) && (names.has(row.wxid) || names.has(name))
+      : privateIds.has(row.wxid) && (master?.master?.wxids || []).includes(row.wxid) && !/@chatroom$/i.test(row.wxid);
+  }).map(row => ({ id:row.wxid, name:row.remark || row.name, chatType:row.isGroup ? 'group' : 'private' }));
+  if (!state.lastTarget && state.cursor && targets.length > 1) {
+    targets.push(...targets.splice(0, state.cursor % targets.length));
+  }
+  if (state.lastTarget && targets.length > 1) {
+    const index = targets.findIndex(row => row.id === state.lastTarget);
+    if (index >= 0) targets.push(...targets.splice(0, index + 1));
+  }
+  if (state.pending) {
+    const active = state.pending;
+    if (!active.id || !targets.some(target => target.id === active.target)) {
+      state.pending = null;
+      replaceState(PROACTIVE_STATE, state);
+      return;
+    }
+    if (opts.proactiveDryRun === true) return;
+    let status;
+    try { status = await host.call('message.status@1', { id:active.id }); } catch { return; }
+    if (!['failed', 'canceled', 'unconfirmed', 'done'].includes(status?.status)
+      && !(status?.status === 'unknown' && now - Number(state.lastAt || 0) >= 600000)) return;
+    state.pending = null;
+    // 未确认的投递也消耗目标+作品记录，避免下次把同一首再发一遍。
+    replaceState(PROACTIVE_STATE, state);
+    if (status.confirmed === true && opts.proactiveFollowup === true) {
+      try { await host.call('message.send@1', { chatId:active.target, chatType:active.chatType, name:active.name,
+        text:active.title ? '刚才唱的《' + active.title + '》你喜欢吗？' : '刚才那首唱得还行吗？' }); } catch { /* 主动唱歌结果仍保留 */ }
+    }
+    return;
+  }
+  if (!targets.length) return;
+  const lastInbound = Number(gateway.lastMessageAt || 0);
+  if (lastInbound > 0 && now - lastInbound < idleTime) return;
+  if (state.render && now - Number(state.render.at || 0) >= 30 * 60000) {
+    state.render = null;
+    replaceState(PROACTIVE_STATE, state);
+  }
+  const day = availableNow(opts, now, care?.timezone || 'Asia/Shanghai', state);
+  if (!day) return;
+  for (const target of targets) {
+    let recent;
+    const recentInput = { chatId:target.id, chatType:target.chatType, limit:1 };
+    // 原版只接收这些字段；定制版可以要求宿主只返回时间戳。
+    if (WAV_ATTACHMENT) recentInput.timestampsOnly = true;
+    try { recent = await host.call('memory.recent@1', recentInput); }
+    catch { continue; }
+    const activity = Number(recent?.messages?.at(-1)?.ts);
+    if (!(activity > 0) || now - activity < idleTime) continue;
+    const exactRender = state.render?.target === target.id
+      ? readJson(path.join(dataRoot(settings), 'orders', String(state.render.id || '') + '.json'), null) : null;
+    const result = exactRender ? { orders:[exactRender] } : await listReady();
+    const sent = Array.isArray(state.sent) ? state.sent : [];
+    let library = null;
+    try { library = libraryEntry(opts, target.id, sent, state); } catch { /* 本地曲库不可读则查看已完成订单 */ }
+    const existing = (result?.orders || []).find(row => ['ready','delivered'].includes(row.status)
+      && row.hasAudio === true && typeof row.id === 'string'
+      && row.group?.id === target.id && row.chatType === target.chatType
+      && !sent.includes(target.id + ':order:' + row.id)
+      && !(state.likedTitles || []).some(value => normName(value) === normName(row.song)));
+    if (opts.proactiveDryRun === true) continue;
+    if (state.render && (state.render.target !== target.id || existing?.id !== state.render.id)) continue;
+    if (!library && !existing) {
+      if (state.render || !(opts.proactiveLiked === true)) continue;
+      const busy = await runCover(settings, ['list','--status','pending,making','--limit','5'], 4000);
+      if (!busy?.ok || busy.orders?.length) return;
+      const queued = await queueLiked(settings, { ...opts, proactivePlayedTitles:state.likedTitles }, target, signal);
+      if (!queued) return;
+      state.render = { target:target.id, id:queued.order.id, title:queued.title, at:now };
+      replaceState(PROACTIVE_STATE, state);
+      startRender(settings, queued.order, queued.source);
+      return;
+    }
+    const fromLibrary = library && !state.render;
+    const song = fromLibrary ? stageLibraryCover(settings, library, target) : existing;
+    if (state.render?.id === song.id) {
+      state.likedTitles = [...(Array.isArray(state.likedTitles) ? state.likedTitles : []), state.render.title].slice(-1024);
+      state.render = null;
+    }
+    const sendKey = target.id + (fromLibrary ? ':library:' + library.id : ':order:' + song.id);
+    // 先保留额度和多次启动防重记录。请求返回前进程中断时也不会再投递这一首。
+    state.pending = { target:target.id, name:target.name, chatType:target.chatType, title:song.song, coverId:song.id, id:'' };
+    state.sent = [...sent, sendKey].slice(-1024);
+    state.count = state.day === day ? Number(state.count || 0) + 1 : 1;
+    state.day = day;
+    state.lastAt = now;
+    state.lastTarget = target.id;
+    replaceState(PROACTIVE_STATE, state);
+    try {
+      const rendered = runtimeOrder(settings, song.id) || song;
+      const receipt = await sendCover(host, target.id, song.id, { ...target, wav:longTrack(rendered) }, settings);
+      if (receipt?.id) state.pending.id = receipt.id;
+    } catch {
+      // 宿主未给出可信单号：保留额度、防重与冷却，等待下一次合格歌曲轮询。
+    }
+    if (!state.pending.id) state.pending = null;
+    replaceState(PROACTIVE_STATE, state);
+    return;
+  }
+}
+
+module.exports.runProactiveCover = runProactiveCover;

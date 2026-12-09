@@ -1,102 +1,75 @@
-# Breezeblue 翻唱（breezeblue-sing）· whale-plugin/1
+# Breezeblue 翻唱
 
-`breezeblue-sing` 使用 **4 级 `whale-plugin/1`**，最低鲸鲸 4.3.0。安装包只包含当前清单与 Node 入口；归档实现不进入包。
+适用于 WhaleGirl 4.3.0 及以上版本。支持聊天点歌、查询和取消订单、重唱已完成作品，以及在空闲时向指定会话自动发送翻唱。市场版通过微信发送语音，默认副歌 54 秒。遇到已完成的长音频时，生成约 54 秒的语音预览，保留原文件。
 
-> **与 `breeze-sing` 共用同一份引擎代码**：两个目录的 `plugin.js` 逐字节相同（SHA-256 `a73f4901e0a28c3d32a0a63fc2799ee242991d0bf2d06e225d833c3ef9de8232`，35101 字节），`plugin.json` 只有 `id`/`name`/`author`/`version` 四个字段不同（`description`、`settingsSchema`、`provides`、`calls` 完全一致）。也就是说两者是同一实现的两个目录条目，不是两套功能；改行为时两个目录都要改。是否合并成一条由维护者决定（见市场仓库 issue）。
+## 安装
 
-> **原音频发送需要宿主显式配置 `cover.dataRoot`。**
-> 插件只调用 `message.sendCover@1` 并传 `coverId`，不会传路径，也不读插件 `dataDir` 作为信任根。宿主缺失或拒绝配置时 fail closed。宿主会在队列和桥接两侧校验旧订单索引、逐段拒绝符号链接、验证大小/RIFF/SHA-256，并复制到私有任务文件后播放，不调用 TTS。
+1. 首次配置时，按 [Breezeblue 翻唱安装器](https://github.com/RacOrange/breezeblue-sing-installer/releases/latest) 的说明安装翻唱运行时，包括 Seed-VC、音频处理工具和本地点歌 CLI。已有可用运行时可跳过此步。
+2. 在鲸鲸插件市场安装或更新 **Breezeblue 翻唱**（`breezeblue-sing`），确认本机授权。安装器 v1.0.18 自带旧版插件，先完成运行时安装，再从市场安装本版。更新已有市场版本时，只需要更新插件。
+3. 在插件设置里填写本机的 `coverCli` 和 `dataDir`。把宿主配置中的 `cover.dataRoot` 也设为同一个翻唱数据目录，由宿主核验和解析音频文件。
+4. 同时运行的同类插件只保留一个。如果已装 `breeze-sing`，请停用它再启用本插件。如果仍装有独立的旧版 `breeze-proactive`，请先卸载它，避免两套闲时任务同时运行。
 
-## 等级与声明
+更新同 ID 时，先复核本机路径、已有闲时状态和权限，再按客户端提示重新授权，保留已有订单与曲库。市场版沿用现有闲时状态和去重记录；请保留这些状态文件，避免重复投递。
 
-| 项 | 值 |
-| --- | --- |
-| 等级 | 4（`plugin.js` / `node-full`） |
-| provides | `chat.pre_reply@1`（gate/all）、`task.tick@1`（schedule/all，10 秒）、`tool.run@1`（tool/manual） |
-| calls | `message.send@1`（文本）、`message.sendCover@1`（宿主受控原音频） |
-| settings | `coverCli`、`dataDir`、`python`、`ffmpeg`、`engine`（仅 seedvc）、`maxSeconds`、`onlyGroup`、`autoRender` |
-| 超时 | 单次 20 秒；渲染在 detached 子进程，不占 20 秒预算 |
+## 点歌
 
-4 级 Node 仍是完整系统权限，不是沙箱；插件会启动本机 `cover.mjs` / `breeze-prep.mjs`，安装前请自行审查。插件不读宿主 config，不调 `/api/*`，不注册端口。
+- 群聊里在鲸鲸本来会回复的场景输入 **点歌 歌名 - 歌手**。可省略歌手。使用 **点歌单** 查看队列，使用 **取消点歌 歌名** 撤单。
+- 输入 **唱 歌名** 播放当前会话已有的翻唱。私聊默认只响应唱歌指令，关闭 `onlyGroup` 后也可在私聊点歌。
+- 渲染使用 Seed-VC。已有的 RVC 订单不进入这个版本的自动渲染队列。
 
-## 设置
+## 闲时翻唱
 
-全部设置在插件卡片「设置」；卡片会把设置作为 `ctx.settings` 传给入口。留空/缺省时使用以下默认值：
+闲时翻唱默认关闭。打开后，任务先核对微信桥接、UIA、绑定账号和目标，再根据最近活动、静默时段、冷却和当天额度决定是否选曲。私聊只接受宿主已绑定且在插件中明确勾选的主人账号。群聊必须同时在插件名单与宿主白名单内。与目标同名的联系人会阻止自动发送。
+
+首次使用建议先开启 `proactiveDryRun`。此模式会评估目标和选曲条件，跳过渲染和外发。指定一个受控会话，确认已有可播放订单且最近有过聊天记录后，再关闭演练做一次送达测试。队列显示 `queued` 代表宿主已接单。微信中实际收到语音后才算送达。发送结果不确定时，插件保留额度和去重记录，防止自动重发同一首。
+
+## 设置示例
+
+下面的 Windows 路径和收件人 ID 均为示例。换成本机运行时路径和已绑定的收件人 ID，切勿将真实账号、Cookie 或配置提交到市场。
 
 ```json
 {
-  "coverCli": "",
-  "dataDir": "",
-  "python": "",
-  "ffmpeg": "",
+  "coverCli": "C:\\WhaleCover\\tools\\cover.mjs",
+  "dataDir": "C:\\WhaleCover\\data",
   "engine": "seedvc",
   "maxSeconds": 54,
   "onlyGroup": true,
-  "autoRender": true
+  "autoRender": true,
+  "proactiveEnabled": true,
+  "proactiveDryRun": true,
+  "proactivePrivateEnabled": true,
+  "proactiveRecipientIds": ["example-owner-id"],
+  "proactiveGroupIds": [],
+  "proactiveIdleMinutes": 120,
+  "proactiveDailyMax": 2,
+  "proactiveCooldownMinutes": 360,
+  "proactiveQuietStart": "22:30",
+  "proactiveQuietEnd": "09:00",
+  "proactiveFollowup": false
 }
 ```
 
-- `coverCli`：本机 `whale-cover/tools/cover.mjs` 路径；留空按 `~/whale-cover/tools/cover.mjs`、desktop profile 的 `dsh-whale-cover` 顺序查找。
-- `dataDir`：插件调用 cover CLI 的工作根；它不能替代宿主 `cover.dataRoot`。
-- `python` / `ffmpeg`：只供 `breeze-prep.mjs` 使用；留空走默认路径。
-- `engine`：当前只支持 `seedvc`。旧 RVC 订单不会被本插件处理。
-- `maxSeconds`：10–180，默认 54。
-- `onlyGroup`：默认 `true`；私聊只响应「唱」，不接管「点歌」。
-- `autoRender`：默认 `true`；关闭后 `task.tick` 不做自动渲染，仍可用手动工具。
+| 设置 | 用途 |
+|---|---|
+| `coverCli`、`dataDir` | 本地 CLI 文件和包含订单、作品的数据目录。建议显式填写绝对路径。 |
+| `python`、`ffmpeg` | Python 可执行文件、FFmpeg 所在目录。留空使用运行时的默认路径或自动探测。 |
+| `engine`、`maxSeconds` | 引擎和副歌时长，默认 `seedvc`、54 秒。 |
+| `onlyGroup`、`autoRender` | 默认均开启。控制群聊点歌限制及定时渲染。关闭定时渲染也会停止闲时翻唱。 |
+| `proactiveEnabled`、`proactiveDryRun` | 闲时开关、仅演练。自动发送需要显式开启闲时开关。 |
+| `proactivePrivateEnabled`、`proactiveRecipientIds`、`proactiveGroupIds` | 私聊开关、主人账号列表和群 ID 列表。两份名单默认均为空。 |
+| `proactiveIdleMinutes`、`proactiveDailyMax`、`proactiveCooldownMinutes` | 最少空闲时间、每日最多尝试次数、两次尝试间隔。每日设 0 可暂停。 |
+| `proactiveQuietStart`、`proactiveQuietEnd` | 按宿主时区使用 24 小时制。默认 22:30 至次日 09:00。 |
+| `proactiveFollowup` | 确认送达后追加一条文字，需显式开启。 |
+| `proactiveLibrary`、`synthLibraryDir` | 可选本地成品曲库。提供绝对目录，并将授权范围限制到需要的目录。 |
+| `proactiveLiked`、`neteaseCookies` | 可选从网易云收藏选曲。需要自行配置本机 Cookie 文件，默认关闭。 |
 
-## 命令（聊天内）
+需要把 FFmpeg、运行时或宿主目录迁到新位置时，请重新确认实际路径。自动任务依赖微信桥接、UIA 与账号核验；账号在线时，微信前台窗口也仍需能被宿主准确选中。
 
-宿主基础闸（禁言/白名单/去重/静音）通过后，`chat.pre_reply@1` 就会收到消息并处理这些命令；**不要求消息已经 @ 或已经被判定要回复**：
+## 权限和验证
 
-- `点歌 起风了`
-- `点歌 起风了 - 买辣椒也用券`
-- `点歌帮助` / `点歌菜单`
-- `点歌单` / `排队`
-- `取消点歌 起风了`
-- `唱 起风了`：调用宿主受控原音频发送
+本插件是 4 级 Node 插件。它需要访问本机翻唱目录，启动 Python、FFmpeg 和渲染工具，使用宿主发送能力并检查回执。点歌渲染需要外部音源，网易云收藏为可选功能。插件没有额外声明 `dataAccess`。闲时判断通过宿主记忆接口取目标会话最近一条记录，只使用时间字段。
 
-插件用 `message.send@1` 发回复后返回 `{action:'skip'}`，宿主不再发默认回复。当前 `chat.pre_reply@1` 在宿主基础闸之后、`wake` 早退之前调用：`skip` 压制已触发的回复，`wake` 可让原本不回复的消息开口（本插件不返回 `wake`），`pass` 保持原判定。因此未 @ 的群友发「点歌」也会进入插件并落单，只要它没被禁言/白名单/去重/静音或「明确在叫别人」挡下；被挡下的消息不会进入 gate。需要完全绕开宿主闸时，请用私聊、@ 或手动工具。
-
-## 手动工具
-
-卡片「设置 → 运行一次」输入 JSON：
-
-```json
-{ "action": "status" }
-```
-
-支持：
-
-- `{"action":"status"}`：返回 cover 队列 JSON（不发送消息）。
-- `{"action":"order","chatId":"...","chatType":"group","senderId":"...","senderName":"...","chatTitle":"...","text":"点歌 起风了"}`。
-- `{"action":"list","chatId":"...","chatType":"group"}`。
-- `{"action":"cancel","chatId":"...","senderId":"...","senderName":"...","song":"起风了"}`。
-- `{"action":"sing","chatId":"...","chatType":"group","song":"起风了"}`：只回文本说明。
-- `{"action":"tick"}`：立即跑一轮自动队列。
-
-`chatId` 是宿主会话 id；`name` 仅展示，不能按群名搜索会话。
-
-## 和旧版的逐条差异
-
-1. **翻唱音频恢复为原音频发送**：删除旧 `whale.sendVoice('[[cover:<id>]]')` 和 `/api` 依赖，改为独立 `message.sendCover@1`；插件只传 coverId，宿主负责索引解析、路径安全和授权撤权复核。
-2. **聊天内点歌触发范围恢复**：旧 `chat.pre_reply` 在触发判定前运行；迁移初期新宿主只在已决定回复时调用 gate，未 @ 的群消息进不来。**已修**：当前 gate 在宿主基础闸之后、`wake` 早退之前调用，`skip` 压制默认回复，所以未 @ 的群友点歌也能落单；仍受禁言/白名单/去重/静音、以及宿主「明确在叫别人」判定约束，且本插件不返回 `wake`。
-3. **删除宿主语音签名同步**：旧插件读宿主 `data/voice-send.json` 并调 `cover engine ref`；新协议没有对应宿主 config/call，相关代码已删除。参考音请在本机 cover 引擎配置。
-4. **删除 `whale.*` 与 `/api/*`**：文本走 `message.send@1`，原音频走 `message.sendCover@1`；两条都只走 `host.call`，不再读宿主目录/环境私货。
-5. **不用宿主会话 `state`**：宿主的 state 通道现在可用于 `chat.pre_reply@1` 等聊天能力，但它是「插件 × 会话」级、≤8 KiB/200 会话且进程重启丢失；本插件的点歌队列/去重/自动渲染状态跨会话、跨 tick，所以继续写插件 data 目录（`process.cwd()`）的 `auto-state.json`、`recent.json`、`tick.lock`。旧版的模块级 `recent` 不再跨调用保留。
-6. **`timer.tick` → `task.tick@1`**：10 秒间隔保留；每次是新执行上下文，队列由 `auto-state.json` 恢复；用 `tick.lock` 防重叠。
-7. **旧设置不继承**：旧插件的授权 settings 不会自动映射到新的 `settingsSchema`，需要重新填写；缺省值见上。
-8. **市场 id**：沿用 `breezeblue-sing`，版本升到 `2.0.0`；合并后 `build-index.js` 会从 `index-v4.json` 移除旧条目并生成 `index-v5.json`。旧包 `packages/breezeblue-sing-1.0.0.zip` 保留，不覆盖。
-9. **引擎仅 seedvc**：旧 RVC 订单不会处理；schema 也不再提供 `rvc` 选项。
-10. **README 宣称的 cookies / 主人1/主人2 / 闲时主动唱歌**：旧代码本来就不含这些逻辑，迁移后也没有本地发送器/宿主补丁入口；不要按旧 README 的承诺理解。
-11. **没有 `ResultLabel`、没有 HostAction**：新协议清单没有这些字段；本插件只保留手动 `tool.run@1` 与文本回复。
-
-## 旧源码
-
-`legacy/plugin.js`、`legacy/plugin.json`、`legacy/README.md` 是迁移前原样文件，供对照/回滚，不会被打进 ZIP（`scripts/package.js` 只打包根目录的 `plugin.json` + 入口）。
-
-## 验证记录
-
-- `node scripts/package.js plugins/breezeblue-sing`：生成 `packages/breezeblue-sing-2.1.2.zip`。
-- `node scripts/plugin-cli.js validate plugins/breezeblue-sing` / `test`：通过（静态，不执行）。
-- `python validate.py --root . --json`：在生成 `index-v5.json` 的镜像根上通过；详见迁移报告。
-- 未 GUI 试装、未运行 cover/seed-vc/ffmpeg、未联网。
+- 扩展点为 `chat.pre_reply@1`（处理点歌命令）、`task.tick@1`（定时任务）和 `tool.run@1`（手动管理工具）。
+- 发送能力为 `message.send@1`、`message.sendCover@1`、`message.status@1`。时间、身份、白名单和冲突检查使用 `persona.read@1`、`memory.recent@1`、`care.context@1`、`wechat.status@1`、`contacts.list@1`、`plugins.status@1`。
+- 源码为 `plugin.js`，无需编译。使用 `node test.js <原版4.3.0源码目录> <FFmpeg所在目录>` 运行离线行为测试。该测试使用合成订单、模拟发送和真实 FFmpeg，覆盖权限名单、演练、手动重唱、自动选曲、语音预览与投递去重。客户端安装和真实微信送达需另行验证。
+- 安装包含 `plugin.json` 与 `plugin.js`。市场生成目录时会记录版本包的 SHA-256。
