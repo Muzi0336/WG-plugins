@@ -63,6 +63,7 @@ class RuntimeVerifyTests(unittest.TestCase):
     def test_verify_and_record_update_pin_evidence_and_docs(self):
         def fake_isolate(entries, packages, runtime, pin, docker):
             self.assertTrue(docker())
+            self.assertEqual(pin['harness']['state'], 'verified')
             self.assertEqual(entries[0]['id'], 'sample')
             self.assertEqual((packages / 'sample-1.0.0.zip').read_bytes(), b'package bytes')
             return {
