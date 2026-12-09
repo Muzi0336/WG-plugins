@@ -76,6 +76,7 @@ def collect_entries(root):
             'id': plugin_id,
             'version': version,
             'level': level,
+            'entry': manifest.get('entry'),
             'package': relative,
             'sha256': package_sha,
             'manifestSha256': item.get('manifestSha256'),

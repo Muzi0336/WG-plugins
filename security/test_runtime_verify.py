@@ -25,6 +25,7 @@ class RuntimeVerifyTests(unittest.TestCase):
                 'id': 'sample',
                 'version': '1.0.0',
                 'level': 4,
+                'entry': 'plugin.js',
                 'provides': {'tool.run@1': {'mode': 'tool', 'scope': 'manual'}},
                 'calls': [],
             },
@@ -56,6 +57,7 @@ class RuntimeVerifyTests(unittest.TestCase):
     def test_collects_only_executable_entries_and_verifies_package_hash(self):
         entries = runtime_verify.collect_entries(self.root)
         self.assertEqual([entry['id'] for entry in entries], ['sample'])
+        self.assertEqual(entries[0]['entry'], 'plugin.js')
         (self.root / 'packages/sample-1.0.0.zip').write_bytes(b'changed')
         with self.assertRaisesRegex(ValueError, 'differ from index-v5'):
             runtime_verify.collect_entries(self.root)
