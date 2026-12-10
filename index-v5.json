@@ -195,11 +195,11 @@
       "format": "whale-plugin/1",
       "level": 4,
       "id": "breezeblue-sing",
-      "name": "Breezeblue 翻唱（本地发送器版，新协议）",
+      "name": "Breezeblue 翻唱",
       "author": "RacOrange",
-      "version": "2.1.2",
+      "version": "2.3.2",
       "minAppVersion": "4.3.0",
-      "description": "保留点歌落单、副歌渲染、队列轮询与受控原音频语音发送；聊天内点歌只在宿主已决定回复时触发，原音频由宿主配置的 cover.dataRoot 授权根安全解析。",
+      "description": "使用安装器（见详情页）安装依赖，支持用户点歌与主动翻唱，默认整首曲子，长曲切分后（最多54秒）发送",
       "entry": "plugin.js",
       "runtime": "node-full",
       "provides": {
@@ -220,11 +220,13 @@
       "calls": [
         "message.send@1",
         "message.sendCover@1",
-        "process.start@1",
-        "process.status@1",
-        "process.cancel@1",
+        "persona.read@1",
+        "memory.recent@1",
         "message.status@1",
-        "voice.settings@1"
+        "care.context@1",
+        "wechat.status@1",
+        "contacts.list@1",
+        "plugins.status@1"
       ],
       "settingsSchema": {
         "type": "object",
@@ -239,7 +241,7 @@
             "type": "string",
             "maxLength": 400,
             "title": "数据目录",
-            "description": "orders/work/prep-status/songs 根目录；留空用 ~/.dsh/whale-cover。"
+            "description": "包含 orders、work、prep-status、songs 的目录，须与宿主 cover.dataRoot 一致。"
           },
           "python": {
             "type": "string",
@@ -251,7 +253,7 @@
             "type": "string",
             "maxLength": 400,
             "title": "ffmpeg 目录",
-            "description": "breeze-prep 使用的 ffmpeg 目录；留空自动探测。"
+            "description": "FFmpeg 所在目录，供副歌预处理和长音频语音预览使用。"
           },
           "engine": {
             "type": "string",
@@ -259,14 +261,14 @@
               "seedvc"
             ],
             "title": "引擎",
-            "description": "翻唱引擎；当前迁移版只支持 seedvc（旧 rvc 订单不会处理）。"
+            "description": "只处理 Seed-VC 订单。"
           },
           "maxSeconds": {
             "type": "integer",
             "minimum": 10,
             "maximum": 180,
             "title": "副歌秒数",
-            "description": "截取并翻唱的副歌长度，默认 54 秒。"
+            "description": "副歌或短样例的长度，默认 54 秒。普通微信语音每段最多 54 秒。"
           },
           "onlyGroup": {
             "type": "boolean",
@@ -277,26 +279,143 @@
             "type": "boolean",
             "title": "自动渲染队列",
             "description": "默认 true：task.tick 自动起 prep/render；关闭后只保留手动工具。"
+          },
+          "proactiveEnabled": {
+            "type": "boolean",
+            "title": "启用闲时翻唱",
+            "description": "默认开启。在获准会话空闲时选曲；未填写收件名单时不会外发。"
+          },
+          "proactiveDryRun": {
+            "type": "boolean",
+            "title": "仅演练",
+            "description": "评估候选，跳过渲染和微信发送。"
+          },
+          "proactivePrivateEnabled": {
+            "type": "boolean",
+            "title": "允许闲时私聊",
+            "description": "默认允许，收件人仍须在插件列表和宿主主人绑定中。"
+          },
+          "proactiveRecipientIds": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "title": "允许的主人账号 ID",
+            "description": "留空时闲时翻唱不发给任何私聊。"
+          },
+          "proactiveIdleMinutes": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 1440,
+            "title": "空闲分钟数",
+            "description": "默认 120 分钟。"
+          },
+          "proactiveDailyMax": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5,
+            "title": "每日最多尝试次数",
+            "description": "默认 2 次。设 0 暂停闲时外发。"
+          },
+          "proactiveCooldownMinutes": {
+            "type": "integer",
+            "minimum": 30,
+            "maximum": 1440,
+            "title": "两次尝试间隔（分钟）",
+            "description": "以最近一次尝试计时。"
+          },
+          "proactiveQuietStart": {
+            "type": "string",
+            "maxLength": 5,
+            "title": "静默开始时间",
+            "description": "24 小时制 HH:mm，默认 22:30。"
+          },
+          "proactiveQuietEnd": {
+            "type": "string",
+            "maxLength": 5,
+            "title": "静默结束时间",
+            "description": "24 小时制 HH:mm，默认 09:00。"
+          },
+          "proactiveFollowup": {
+            "type": "boolean",
+            "title": "送达后追问",
+            "description": "默认开启。闲时翻唱结束后询问听感，未确认时只询问是否收到。"
+          },
+          "proactiveGroupIds": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "title": "允许的群 ID",
+            "description": "留空时闲时翻唱不发给任何群。群还须在宿主白名单内。"
+          },
+          "proactiveLibrary": {
+            "type": "boolean",
+            "title": "允许使用本地曲库",
+            "description": "提供本地成品曲库的绝对路径后可用。"
+          },
+          "synthLibraryDir": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "本地成品曲库绝对路径",
+            "description": "可选，仅指定允许使用的曲库。"
+          },
+          "proactiveLiked": {
+            "type": "boolean",
+            "title": "允许从网易云收藏选曲",
+            "description": "可选，需自行配置网易云 Cookie 文件。默认关闭。"
+          },
+          "neteaseCookies": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "网易云 Cookie 文件路径",
+            "description": "仅留在本机。"
+          },
+          "proactiveRecipientTitles": {
+            "type": "array",
+            "maxItems": 4,
+            "title": "主人称呼（可选）",
+            "description": "按主人账号 ID 配置搭话称呼。未填写时用宿主主人称呼。",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 120,
+                  "title": "主人账号 ID"
+                },
+                "title": {
+                  "type": "string",
+                  "maxLength": 30,
+                  "title": "称呼"
+                }
+              },
+              "additionalProperties": false
+            }
           }
         },
         "additionalProperties": false
       },
-      "executionTimeoutMs": 20000
+      "executionTimeoutMs": 120000
     },
-    "manifestSha256": "d0ad3d551275f9fc3f0a4a194b35023cda43517659e357edd34ca7a4a5f8737d",
+    "manifestSha256": "11345ecb22836e183af9931ecc04b14cfa7b36e41bfd3fd1a8acc85d06a30aca",
     "package": {
-      "path": "packages/breezeblue-sing-2.1.2.zip",
-      "download": "https://raw.githubusercontent.com/Muzi0336/WG-plugins/main/packages/breezeblue-sing-2.1.2.zip",
-      "sha256": "0fb5e673db704f4656b8bebaeb2488e4e748adcbcffcb3b5ee21a9a674788ef8",
-      "bytes": 46857
+      "path": "packages/breezeblue-sing-2.3.2.zip",
+      "download": "https://raw.githubusercontent.com/Muzi0336/WG-plugins/main/packages/breezeblue-sing-2.3.2.zip",
+      "sha256": "a7a3f5a1d2848f70a5633b46f6bc7889e8c73011260d67621d04a3534a562451",
+      "bytes": 77716
     },
     "display": {
       "readme": {
         "path": "plugins/breezeblue-sing/README.md",
-        "sha256": "100abb1b9d800727887cd565cce5c362aaeafcffd548d1b9e597b50ab8a99f50",
-        "bytes": 7664
+        "sha256": "8841759555def0a5339b9daa9756a1aff8c9dca54f1f4eae6dfe7b0d5cf2873e",
+        "bytes": 11354
       },
-      "updatedAt": "2026-12-04T22:55:48+08:00"
+      "updatedAt": "2026-12-10T05:18:26+08:00"
     },
     "DiscussionIssue": 9
   },
