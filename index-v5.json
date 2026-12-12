@@ -753,7 +753,7 @@
       "id": "followup-window",
       "name": "接话窗口",
       "author": "Banan1cee",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "minAppVersion": "4.3.0",
       "description": "她回完一句后，只对刚回的那个人开一段接话窗口：最多再顺接 3 句、180 秒内有效；别人一插话立刻收口，纯捧场、叫别人、超窗口都不接。替代「被 @ 一次就谁说话都回」。",
       "entry": "plugin.wasm",
@@ -772,20 +772,20 @@
       "compat": "api3",
       "dataAccess": []
     },
-    "manifestSha256": "0a728accc01d7c11579f92cd034562af08cae8a71997c3df59c5c02b3d8181d9",
+    "manifestSha256": "f5fb57eb2368f59a8de5c54efbb4762d50ca82b5246513dd30d0515c76044795",
     "package": {
-      "path": "packages/followup-window-2.0.0.zip",
-      "download": "https://raw.githubusercontent.com/Muzi0336/WG-plugins/main/packages/followup-window-2.0.0.zip",
-      "sha256": "9bbc33914a2797d85a04ce5c6e3024f1f6babc80487c48cb59d6dfdae372a2f7",
-      "bytes": 6983
+      "path": "packages/followup-window-2.0.1.zip",
+      "download": "https://raw.githubusercontent.com/Muzi0336/WG-plugins/main/packages/followup-window-2.0.1.zip",
+      "sha256": "f8ee382a314bb86e320263218caf86c420d5c436713bbe726611258513a20d6e",
+      "bytes": 7556
     },
     "display": {
       "readme": {
         "path": "plugins/followup-window/README.md",
-        "sha256": "af01d47ecb8705fdcb6fadabdb1157ce54ab8768271291b06ac2a98ae5ebfac1",
-        "bytes": 2382
+        "sha256": "0c42306ef48be8351cff5365224759e00936e75c9b7b24f8671dbe847db24607",
+        "bytes": 2451
       },
-      "updatedAt": "2026-12-04T22:55:48+08:00"
+      "updatedAt": "2026-12-13T00:12:33+08:00"
     },
     "DiscussionIssue": 14
   },
@@ -1052,7 +1052,7 @@
       "id": "group-invite-reply",
       "name": "群聊邀请接话",
       "author": "WilliamsSum",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "minAppVersion": "4.3.0",
       "description": "在指定微信群中，用预先设置的完整短句邀请鲸鲸接话；3 级受限 Wasm 插件，只向宿主提出唤醒，沿用宿主的回复限制。",
       "entry": "plugin.wasm",
@@ -1088,20 +1088,20 @@
         "additionalProperties": false
       }
     },
-    "manifestSha256": "6f27b917a284ea7aca0af87798e7c2281a2ea9e39d56bd1c9fa5e74fc76ac0d8",
+    "manifestSha256": "6130dab5695d0a268c8df8cb18eaee3fc87f9b959eba39e50c0c82e23ba974a3",
     "package": {
-      "path": "packages/group-invite-reply-1.1.1.zip",
-      "download": "https://raw.githubusercontent.com/Muzi0336/WG-plugins/main/packages/group-invite-reply-1.1.1.zip",
-      "sha256": "84e7e62e5ffda18ac99731828e9f8d930b724f6a3dbea2f4facf2aed837a80cd",
-      "bytes": 4188
+      "path": "packages/group-invite-reply-1.1.2.zip",
+      "download": "https://raw.githubusercontent.com/Muzi0336/WG-plugins/main/packages/group-invite-reply-1.1.2.zip",
+      "sha256": "8b939d908936d334185c53f1b2a045e8d17eaa232aa9b001776368882b3046c6",
+      "bytes": 4295
     },
     "display": {
       "readme": {
         "path": "plugins/group-invite-reply/README.md",
-        "sha256": "b0413d4e174570680fb142e56b3d7889c34a67f06f9769824fabdb3dca431333",
-        "bytes": 1805
+        "sha256": "d9677dfad07886d7732c191e7f9b00d55cb5c7116b9bcd0290dfbc120feb1175",
+        "bytes": 1823
       },
-      "updatedAt": "2026-12-04T22:55:48+08:00"
+      "updatedAt": "2026-12-13T00:18:35+08:00"
     },
     "DiscussionIssue": 17
   },
@@ -1789,7 +1789,7 @@
       "id": "smart-care",
       "name": "智能搭话（新协议版）",
       "author": "Jy-Levent",
-      "version": "2.2.1",
+      "version": "2.2.3",
       "minAppVersion": "4.3.0",
       "description": "保留点名搭话与兴趣词自动提取；回补 L1/L2 回话即消、L3 需道歉且只回一个字、禁颜文字、带一次刺再消、无 pending 也能消气。继承宿主 care 配置，与 care-plus 共用发送去重账本。",
       "entry": "plugin.js",
@@ -1909,20 +1909,20 @@
         "model.prompt"
       ]
     },
-    "manifestSha256": "4eb61aecf99e893240a1cdd2f4017e73cc4fe15fd43864a39e84c90dcdee4c73",
+    "manifestSha256": "b61cb40c1b4cf90547b08f326f29da7affc030f02b60d5309c4425b87a38c628",
     "package": {
-      "path": "packages/smart-care-2.2.1.zip",
-      "download": "https://raw.githubusercontent.com/Muzi0336/WG-plugins/main/packages/smart-care-2.2.1.zip",
-      "sha256": "74d25037a6a6c4c8008c94eeafaaa04678d86a4f283f77909d6bfc49620c579c",
-      "bytes": 37623
+      "path": "packages/smart-care-2.2.3.zip",
+      "download": "https://raw.githubusercontent.com/Muzi0336/WG-plugins/main/packages/smart-care-2.2.3.zip",
+      "sha256": "63ae03625b50ac1d550d3f4553d91abf272ee348c08af28e5f2bb122f95a8422",
+      "bytes": 38029
     },
     "display": {
       "readme": {
         "path": "plugins/smart-care/README.md",
-        "sha256": "8f9d2366c74be22e0cd40a9092b4811ec3da0edee7da78e14883702dc7dfbf54",
-        "bytes": 5057
+        "sha256": "837f4780ff4c21ac22c2045858cf852e4ec93c5d163bad611a3a0958d2b9e125",
+        "bytes": 5185
       },
-      "updatedAt": "2026-12-06T20:03:42+08:00"
+      "updatedAt": "2026-12-13T00:07:38+08:00"
     },
     "DiscussionIssue": 22
   },
