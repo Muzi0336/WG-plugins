@@ -416,6 +416,14 @@ function build(debug = false) {
     for (const value of [32, 9, 10, 13, 11, 12]) {
       e.localGet(1).i32(value).op(I32_EQ).if_(t => t.i32(1).ret());
     }
+    // JSON.stringify 将垂直制表符编码为六字节的 \u000b。
+    e.localGet(1).i32(92).op(I32_EQ).if_(t => {
+      t.i32(1);
+      for (const [i, byte] of Buffer.from('u000b').entries()) {
+        t.localGet(0).i32(i + 1).op(I32_ADD).call('input_byte').i32(byte).op(I32_EQ).op(I32_AND);
+      }
+      t.if_(u => u.i32(6).ret());
+    });
     for (const value of [110, 114, 116, 102]) {
       e.localGet(1).i32(92).op(I32_EQ);
       e.localGet(0).i32(1).op(I32_ADD).call('input_byte').i32(value).op(I32_EQ).op(I32_AND)
@@ -505,6 +513,12 @@ function build(debug = false) {
         t.localGet(2).i32(3).op(I32_SUB).call('wsLenAt').localSet(3);
         t.localGet(3).i32(3).op(I32_EQ).if_(u => {
           u.localGet(2).i32(3).op(I32_SUB).localSet(2);
+          u.br(2);
+        });
+      });
+      loop.localGet(2).localGet(0).op(I32_SUB).i32(6).op(I32_GE_S).if_(t => {
+        t.localGet(2).i32(6).op(I32_SUB).call('wsLenAt').i32(6).op(I32_EQ).if_(u => {
+          u.localGet(2).i32(6).op(I32_SUB).localSet(2);
           u.br(2);
         });
       });
