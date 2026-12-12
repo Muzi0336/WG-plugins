@@ -413,10 +413,16 @@ function resolvePending(state, message, settings) {
   const text = safeText(message.text, 16000);
   const apologize = APOLOGY_RE.test(text);
   const now = Date.now();
+  const isGroup = message.chatType === 'group';
   // 回补 1.1.x：L1/L2 对方回话即消；L3 心寒必须明确道歉才消。
   // 消气时记 clearedLevel，本次 chat.prompt 仍注入一次当前等级的刺（带一次刺再消）。
+  // 对方回话即中断连续忽略，即使尚未达到生气阈值。
   const decide = (target) => {
-    if (!target || !target.angrySince) return;
+    if (!target) return;
+    if (!target.angrySince) {
+      target.streak = 0;
+      return;
+    }
     const level = angerLevel(target, settings || {}, now);
     if (level < 3 || apologize) {
       target.streak = 0; target.angrySince = 0; target.sentLevel = 0;
@@ -424,10 +430,13 @@ function resolvePending(state, message, settings) {
       target.clearedAt = now;
     }
   };
-  const index = (state.pending || []).findIndex(item => item && (item.wxid === sender || item.chatId === chatId));
+  // 群内发言只回应当前群，不能消费同一发送者的私聊。旧状态可能缺少 isGroup。
+  const ids = (isGroup ? [chatId] : [sender, chatId]).filter(Boolean);
+  const sameType = item => item && (item.isGroup == null || item.isGroup === isGroup);
+  const index = (state.pending || []).findIndex(item => sameType(item)
+    && (ids.includes(item.chatId) || ids.includes(item.wxid)));
   if (index < 0) {
-    // 无 pending 也能消气（死锁修复）
-    decide(state.targets[sender] || (chatId ? state.targets[chatId] : null));
+    decide(ids.map(id => state.targets[id]).find(sameType));
     return;
   }
   const pending = state.pending[index];
