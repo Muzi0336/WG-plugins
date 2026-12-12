@@ -165,15 +165,16 @@ function fCopy() {
       t.l(I).call(1).set(B);
       t.l(B).c32(-1).op(I32_EQ).if_(u => u.c32(1).set(STOP));
     });
+    // 先识别未转义的结束引号，再读取转义内容。
+    l.l(STOP).op(EQZ).if_(t => {
+      t.l(B).c32(34).op(I32_EQ).if_(u => u.c32(1).set(STOP));
+    });
     l.l(STOP).op(EQZ).if_(t => {
       t.l(B).c32(92).op(I32_EQ).if_(u => {
         u.l(I).c32(1).op(I32_ADD).set(I);
         u.l(I).call(1).set(B);
         u.l(B).c32(-1).op(I32_EQ).if_(v => v.c32(1).set(STOP));
       });
-    });
-    l.l(STOP).op(EQZ).if_(t => {
-      t.l(B).c32(34).op(I32_EQ).if_(u => u.c32(1).set(STOP));
     });
     l.l(STOP).op(EQZ).if_(t => {
       t.l(OUT).l(B).store8();
