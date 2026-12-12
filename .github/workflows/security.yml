@@ -12,6 +12,9 @@ name: market-security
 #     候选自带的 index-v5.json 不生效，派生后 0 条一律失败。
 #   · 签署只针对报告列出的市场 ZIP 哈希清单；不签插件输出或任意路径。
 #   · 结论是“通过既定检查”，不是无毒证明，也不替代杀毒软件。
+#
+# 公开仓库默认阻止 pull_request_target；仓库 Actions event policy 仅对
+# 本文件允许 pull_request_target / push / workflow_dispatch。
 
 on:
   pull_request_target:
@@ -33,7 +36,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: market-security-${{ github.event.pull_request.number || github.ref }}
+  group: market-security-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 jobs:
