@@ -136,4 +136,24 @@ for (let i = 0; i < 300; i += 1) {
   check(ordered, '随机 #' + i);
 }
 
+// 连续驱动两种钩子，单独测试每个钩子无法发现额度被回复重置。
+let state = {};
+function turn(hook, atMe = false) {
+  const input = { ...base(), hook, state, message: { ...MSG, text: '然后呢', atMe } };
+  check(input, hook);
+  const result = JSON.parse(runWasm(input));
+  state = result.state || state;
+  return result.action;
+}
+turn('chat.reply');
+for (const remaining of [2, 1, 0]) {
+  assert.equal(turn('chat.pre_reply'), 'wake');
+  turn('chat.reply');
+  assert.equal(state.left, remaining);
+}
+assert.equal(turn('chat.pre_reply'), 'pass');
+turn('chat.pre_reply', true);
+turn('chat.reply');
+assert.equal(state.left, 3);
+
 console.log(`✓ 差分测试通过：${CASES.length} 个样例 + 300 组随机，wasm ${wasm.length} 字节`);

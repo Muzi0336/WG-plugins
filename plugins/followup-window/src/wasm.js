@@ -111,6 +111,7 @@ function pack() {
     at: putText('"at":'),
     left: putText('"left":'),
     interrupted: putText('"interrupted":true'),
+    following: putText('"following":true'),
     replyHook: putText('"hook":"chat.reply"'),
     message: putText('"message":{"'),
     you: putText('你'),
@@ -164,15 +165,16 @@ function fCopy() {
       t.l(I).call(1).set(B);
       t.l(B).c32(-1).op(I32_EQ).if_(u => u.c32(1).set(STOP));
     });
+    // 先识别未转义的结束引号，再读取转义内容。
+    l.l(STOP).op(EQZ).if_(t => {
+      t.l(B).c32(34).op(I32_EQ).if_(u => u.c32(1).set(STOP));
+    });
     l.l(STOP).op(EQZ).if_(t => {
       t.l(B).c32(92).op(I32_EQ).if_(u => {
         u.l(I).c32(1).op(I32_ADD).set(I);
         u.l(I).call(1).set(B);
         u.l(B).c32(-1).op(I32_EQ).if_(v => v.c32(1).set(STOP));
       });
-    });
-    l.l(STOP).op(EQZ).if_(t => {
-      t.l(B).c32(34).op(I32_EQ).if_(u => u.c32(1).set(STOP));
     });
     l.l(STOP).op(EQZ).if_(t => {
       t.l(OUT).l(B).store8();
@@ -386,7 +388,7 @@ function passLocal(e, leftLocal, interrupted) {
 function wakeLocal(e, leftLocal) {
   emitStr(e, '{"action":"wake","state":{"left":');
   e.l(leftLocal).c32(1).op(I32_SUB).call(16);
-  emitStr(e, ',"interrupted":false}}');
+  emitStr(e, ',"interrupted":false,"following":true}}');
   e.c32(0).ret();
 }
 function replyState(e) {
@@ -405,9 +407,21 @@ function fRun(K, T) {
   const find0 = (key) => { e.c32(0).c32(key.ptr).c32(key.len).call(4); };
   const findFrom = (local, key) => { e.l(local).c32(key.ptr).c32(key.len).call(4); };
 
-  // chat.reply：重开窗口
+  // 由本插件唤醒的回复沿用扣减后的额度，避免每次回复重新获得三次。
+  find0(K.following);
+  e.c32(-1).op(I32_NE).set(TMP);
+  find0(K.left);
+  e.set(P);
   find0(K.replyHook);
-  e.c32(-1).op(I32_NE).if_(t => replyState(t));
+  e.c32(-1).op(I32_NE).if_(t => {
+    t.l(TMP).l(P).c32(-1).op(I32_NE).op(I32_AND).if_(u => {
+      emitStr(u, '{"state":{"left":');
+      u.l(P).c32(K.left.len).op(I32_ADD).call(14).call(16);
+      emitStr(u, ',"interrupted":false}}');
+      u.c32(0).ret();
+    });
+    replyState(t);
+  });
 
   e.call(0).set(N);
 

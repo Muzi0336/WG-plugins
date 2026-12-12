@@ -42,7 +42,7 @@ const QUESTION_MARKS = ['?', '？', '吗', '呢', '吧'];
 const bytes = (text) => Buffer.byteLength(text, 'utf8');
 
 function wake(left) {
-  return { action: 'wake', state: { left: Math.max(0, left - 1), interrupted: false } };
+  return { action: 'wake', state: { left: Math.max(0, left - 1), interrupted: false, following: true } };
 }
 
 function pass(state) {
@@ -76,7 +76,10 @@ function hasCue(text) {
 function decide(input) {
   const hook = String((input && input.hook) || '');
 
-  // 她刚发完：重开窗口
+  // 插件唤醒后的回复只确认本次扣减，普通回复开启新窗口。
+  if (hook === 'chat.reply' && input.state?.following === true) {
+    return { state: { left: input.state.left, interrupted: false } };
+  }
   if (hook === 'chat.reply') return { state: { left: TURNS, interrupted: false } };
 
   const msg = (input && input.message) || {};
