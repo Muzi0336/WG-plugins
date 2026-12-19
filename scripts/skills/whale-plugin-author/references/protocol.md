@@ -1,6 +1,6 @@
 # 鲸鲸插件协议（whale-plugin/1）
 
-本文件是当前唯一在用的插件协议。新创作和市场投稿只使用 whale-plugin/1；旧 Api 不作为创作接口，历史包仅可由客户端显式兼容映射或同 ID 新包迁移。纯数据人设包继续支持。
+本文件说明当前唯一由市场接收的插件协议 `whale-plugin/1`。纯数据人设包继续作为独立类型提供。
 协议适用范围：鲸鲸 4.5.0 起的 whale-plugin/1。本 skill 随附固定提交的作者契约；注册表、清单校验与受限 Wasm 实现一起同步，来源见 source.json。宿主 main 的开发契约不等于已发布客户端已经支持；投稿流程以 [市场与安装](market.md) 为准。
 
 协议有四个数字插件等级（1–4）；主题为 `kind: "theme"` 的独立资源/UI 包，不占插件等级。旧 `level: 0`、`theme-data` 和以数字等级伪装的 `theme-runtime` 包均不兼容。
@@ -27,18 +27,6 @@
 **4 级 Node 的完整系统权限与宿主 RPC 授权分开。** 4 级插件始终以当前 Windows 用户权限运行，`fs`、`fetch`、`child_process` 等 Node 系统能力本来就不受 `approvedProviders` / `approvedCalls` / `approvedDataAccess` 约束；部分授权只限制宿主数据投影和 `host.call` 能到达的能力，不把 Node 插件变成沙箱。1–3 级没有这层 Node 系统能力，但它们同样不是额外“等级权限”的叠加，只是受限 Wasm 运行时。
 
 4 级可提供 `agent.tool@1` 做联网查询，可按声明和逐项授权使用 `calls`，也可组合聊天 provider 并申请 `dataAccess`；不得声明 `compat`，须在 `settingsSchema` 声明布尔 `allowAgentQueries`，默认关闭。Agent 调用只接收校验后的工具参数与自己的设置，不注入聊天上下文，`dataAccess` 只作用于同包聊天 provider。2 级 Agent 的 `calls` 必须为空且不能申请 `dataAccess`。详见 [Agent 查询工具](agent-tools.md)。
-
-### 1.1 旧 Api 1–3 Wasm 的本地兼容
-
-4.3 只为能确定性映射到当前协议的旧 Wasm 包提供受控的本地兼容映射。原 ZIP 不被改写，授权同时绑定原 ZIP SHA-256、确定性合成清单 SHA-256 和原 `plugin.wasm` SHA-256；安装、启用和设置保存都会重新映射并核对这些字节。旧目录条目还会通过 `SameListing` 与包内旧清单对应的合成信息比较，目录不能只凭包哈希绕过清单一致性。
-
-当前可兼容的真实旧包是：
-
-- `text-counter`：Api 1，映射为 1 级手动整数工具。
-- `context-notes`：Api 3，映射为 3 级 `chat.prompt@1` / `chat.before_send@1`，保留 `chat.history` / `model.prompt` 数据申请与 Api3 信封兼容。
-- `followup-window`：Api 3，映射为 3 级 `chat.pre_reply@1` / `chat.reply@1`。
-
-不能等价映射的包不会进入 4.3 的旧目录：`daily-digest` 的 `HostAction: "chat.summary"` 没有等价的 manual 宿主接口，因此拒绝安装；旧 Api4 Node、`chat.generate`、`chat.received` 等语义不等价 hook 也不在兼容范围。旧目录签名开关仍沿用现有市场签名策略，本轮没有因为目录来自旧索引就宣称已验签。
 
 ### Wasm 入口
 
@@ -515,7 +503,6 @@
 - **route**：见 §3 的优先级、严格 pass 和失败语义；`priority` 不可用于 replace/enhance。
 - **replace**：同一能力同一作用域只允许一个提供者；冲突在调用任何插件前返回 `capability_owner_conflict`。宿主对 `chat.search@1` 这类只读增强会选择回退内置实现（不是静默关闭插件），日志里能看到 `[search] stage=search_failed … code=capability_owner_conflict`；两个搜索插件同时启用时用户看到的是「插件搜索不生效」，所以作者不要把两个插件都写成 `replace`。
 - **生命周期**：`app.start@1` 在 `createRuntime` 完成、`server.listen` 之前按授权快照装配；运行中启用/更新后由同一份 500ms 授权 reconcile 补发，同一签名（id+包摘要+授权代次+授权字节摘要）只通知一次。正常停机对仍有效且本进程通知过 start 的插件 await `app.stop@1`；撤权/卸载/更新优先，旧快照不再执行，因此不保证收到 stop。日志不打印 settings。
-- **3 级 Wasm 兼容**：清单可写 `"compat":"api3"`（仅 3 级、仅 `whale-plugin/1`）。旧 Api3 二进制收到旧信封 `{api,hook,message,now,lastBot,state,settings,text/system,history}`；hook 名从注册表 `manifest.compat.hooks` 派生：`chat.pre_reply@1→chat.pre_reply`、`chat.prompt@1→chat.prompt`、`chat.reply@1→chat.reply`、`chat.before_send@1→chat.before_send`、`chat.received@1→chat.received`（旧宿主本来就派发过同名 `chat.received` hook，所以这里不是新造名字；返回值按 observe 丢弃）。它不改变 `provides`、`calls`、授权与输出校验；普通新插件不要写。
 
 
 ```js

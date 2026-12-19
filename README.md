@@ -2,7 +2,7 @@
 
 本仓库维护鲸鲸启动器的插件目录与安装包：人设包走 `index-personas.json`，`whale-plugin/1` 插件走 `index-v5.json`，纯数据表情包走 `index-stickers.json`。目录条目、下载地址和 SHA-256 由 CI 从 `plugins/`、`packages/` 与 `sticker-packs/` 生成，投稿只提交源码及固定版本 ZIP，或一份纯数据表情包 ZIP。
 
-当前插件市场仓库：[Muzi0336/WG-plugins](https://github.com/Muzi0336/WG-plugins)。当前插件、人设包下载、投稿和作者工具获取均使用此仓库；冻结的旧协议目录、已发布 ZIP、provenance 和历史验收基线保留原始记录。
+当前插件市场仓库：[Muzi0336/WG-plugins](https://github.com/Muzi0336/WG-plugins)。插件目录和安装包仅提供 `whale-plugin/1`；人设包与表情包仍作为独立纯数据类型提供。
 
 ## 制作入口
 
@@ -56,20 +56,17 @@
 | 自动化 | `automation` | 定时任务、主动搭话、自动投递 |
 | 实用工具 | `utilities` | 文本处理、日报整理等手动工具 |
 
-投稿功能插件时，可在 `plugins/<id>/market.json` 填写一个主要用途，例如 `{"category":"memory"}`。生成器按作者填写的分类、[已有插件分类表](scripts/market-categories.json)、清单能力的顺序确定 `index-v5.json` 的 `display.category`。启动器用该字段显示标签和筛选。旧目录及仅本地安装的插件会根据清单能力分类。
+投稿功能插件时，可在 `plugins/<id>/market.json` 填写一个主要用途，例如 `{"category":"memory"}`。生成器按作者填写的分类、[已有插件分类表](scripts/market-categories.json)、清单能力的顺序确定 `index-v5.json` 的 `display.category`。启动器用该字段显示标签和筛选。未发布到目录的本地安装插件会根据清单能力分类。
 
 ## 4. 安装安全
 
 安装前请核对来源、版本和申请的权限。获得完整系统权限的插件能以当前用户身份运行。市场检测有明确的[覆盖范围和限制](security/README.md)，请只启用可信作品。
 
-<a id="历史兼容说明"></a>
+## 5. 当前插件目录
 
-## 5. 历史兼容说明（仅供追溯）
+插件市场只展示并提供 `whale-plugin/1` 安装包。人设包和表情包按各自纯数据格式提供。
 
-旧客户端使用的 `index.json` 至 `index-v4.json`、历史安装包和 `provenance/` 记录冻结保留。`plugins/<id>/legacy/` 保存归档实现。市场只接收当前协议的投稿。
-
-- 相同 ID 可保留历史频道并新增当前 v5 包，但不同内容不能共用一个版本 ZIP；不能覆盖或删除已发布包。
-- [历史验收记录](docs/plugin-parity.md)仅反映当时的版本和测试结果。
+历史功能验收资料：[插件迁移验收记录](docs/plugin-parity.md)。
 
 <a id="人设包"></a>
 

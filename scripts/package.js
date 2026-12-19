@@ -11,7 +11,7 @@
  * 顺便算好 SHA-256 打出来（目录条目由 CI 生成，这里的值用于核对）。
  *
  * 只生成 whale-plugin/1：入口由 protocol.json 的 level 决定。
- * 历史 Api 1–4 包只保留下载，不再重建。
+ * 仅构建 whale-plugin/1 插件与主题包。
  *
  * 只做 store（不压缩）：文件都很小，确定性比压缩率重要，同一份源码永远打出一模一样的字节。
  */
@@ -167,7 +167,7 @@ function main(argv) {
     }
     return packV5(dir, manifest);
   }
-  console.error('仅支持生成 whale-plugin/1 新协议包；历史旧包保持原样');
+  console.error('仅支持生成 whale-plugin/1 插件与主题包');
   return 1;
 }
 

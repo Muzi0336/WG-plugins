@@ -667,57 +667,6 @@
   {
     "manifest": {
       "format": "whale-plugin/1",
-      "level": 3,
-      "id": "context-notes",
-      "name": "上下文读取",
-      "author": "Xiaokun2233",
-      "version": "2.1.0",
-      "minAppVersion": "4.3.0",
-      "description": "三件事：群里刚回过一轮时压掉后续连发（12 秒内不重复接话）；回复前读最近 12 条并用独立 state 累计跨轮上下文补便签；发送前清 Markdown、压空白、拦跑飞。",
-      "entry": "plugin.wasm",
-      "runtime": "wasm-restricted",
-      "provides": {
-        "chat.pre_reply@1": {
-          "mode": "gate",
-          "scope": "all"
-        },
-        "chat.prompt@1": {
-          "mode": "enhance",
-          "scope": "all"
-        },
-        "chat.before_send@1": {
-          "mode": "enhance",
-          "scope": "all"
-        }
-      },
-      "calls": [],
-      "compat": "api3",
-      "dataAccess": [
-        "chat.history",
-        "model.prompt"
-      ]
-    },
-    "manifestSha256": "e1ca389d8da06273f4f1e53e36dafeeffaadb8f43107ae644928c44659d1305f",
-    "package": {
-      "path": "packages/context-notes-2.1.0.zip",
-      "download": "https://raw.githubusercontent.com/Muzi0336/WG-plugins/main/packages/context-notes-2.1.0.zip",
-      "sha256": "3556529b4c90d9d4c68675f5a1d09d417035c85dc9d85d854d936157de4aaccf",
-      "bytes": 14085
-    },
-    "display": {
-      "category": "memory",
-      "readme": {
-        "path": "plugins/context-notes/README.md",
-        "sha256": "ac13d77c4e20f4623dd8dea086f0ae4aa97689bbfad2f2709bbfed079009e652",
-        "bytes": 4551
-      },
-      "updatedAt": "2026-12-04T22:55:48+08:00"
-    },
-    "DiscussionIssue": 12
-  },
-  {
-    "manifest": {
-      "format": "whale-plugin/1",
       "level": 2,
       "id": "daily-digest",
       "name": "日报便签",
@@ -752,50 +701,6 @@
       "updatedAt": "2026-12-04T22:55:48+08:00"
     },
     "DiscussionIssue": 13
-  },
-  {
-    "manifest": {
-      "format": "whale-plugin/1",
-      "level": 3,
-      "id": "followup-window",
-      "name": "接话窗口",
-      "author": "Banan1cee",
-      "version": "2.0.1",
-      "minAppVersion": "4.3.0",
-      "description": "她回完一句后，只对刚回的那个人开一段接话窗口：最多再顺接 3 句、180 秒内有效；别人一插话立刻收口，纯捧场、叫别人、超窗口都不接。替代「被 @ 一次就谁说话都回」。",
-      "entry": "plugin.wasm",
-      "runtime": "wasm-restricted",
-      "provides": {
-        "chat.pre_reply@1": {
-          "mode": "gate",
-          "scope": "all"
-        },
-        "chat.reply@1": {
-          "mode": "enhance",
-          "scope": "all"
-        }
-      },
-      "calls": [],
-      "compat": "api3",
-      "dataAccess": []
-    },
-    "manifestSha256": "f5fb57eb2368f59a8de5c54efbb4762d50ca82b5246513dd30d0515c76044795",
-    "package": {
-      "path": "packages/followup-window-2.0.1.zip",
-      "download": "https://raw.githubusercontent.com/Muzi0336/WG-plugins/main/packages/followup-window-2.0.1.zip",
-      "sha256": "f8ee382a314bb86e320263218caf86c420d5c436713bbe726611258513a20d6e",
-      "bytes": 7556
-    },
-    "display": {
-      "category": "chat",
-      "readme": {
-        "path": "plugins/followup-window/README.md",
-        "sha256": "0c42306ef48be8351cff5365224759e00936e75c9b7b24f8671dbe847db24607",
-        "bytes": 2451
-      },
-      "updatedAt": "2026-12-13T00:12:33+08:00"
-    },
-    "DiscussionIssue": 14
   },
   {
     "manifest": {

@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parent
 PREFIX = 'https://raw.githubusercontent.com/Muzi0336/WG-plugins/main/packages/'
 HOSTS = {'raw.githubusercontent.com', 'github.com', 'release-assets.githubusercontent.com',
          'objects.githubusercontent.com'}
+# Used only by the historical security-audit reader; validate() rejects these market catalogs.
 CATALOGS = {'index.json': 1, 'index-v2.json': 2, 'index-v3.json': 3, 'index-v4.json': 4}
 CATALOG_ONLY = {'Download', 'Sha256', 'DiscussionIssue'}
 MESSAGE_HOOKS = ('chat.received', 'chat.pre_reply', 'chat.prompt', 'chat.generate',
@@ -712,6 +713,7 @@ def check_v5_manifest(manifest, registry, where):
     is_theme = manifest.get('kind') == 'theme'
     unknown = set(manifest) - set(policy['allowed'])
     check(not unknown, f'{where}: unknown manifest field {first(unknown)}')
+    check('compat' not in manifest, f'{where}: legacy API compatibility is not supported by the market')
     required = set(policy['required'])
     if is_theme:
         required.difference_update({'level', 'provides', 'calls'})
@@ -1902,7 +1904,10 @@ def check_v5_catalog(root, registry, seen, legacy_ids, report):
 
 
 def validate(root=ROOT, report=None):
-    """Validate legacy, whale-plugin/1 and sticker-pack catalogs. Returns entry count."""
+    """Validate current whale-plugin/1 and sticker-pack catalogs. Returns entry count."""
+    retired = [name for name in ('index.json', 'index-v2.json', 'index-v3.json', 'index-v4.json')
+               if (root / name).exists()]
+    check(not retired, f'retired executable catalogs must be removed: {", ".join(retired)}')
     seen = set()
     legacy_ids = set()
     stickers = []

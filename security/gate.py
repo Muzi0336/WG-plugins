@@ -50,7 +50,8 @@ STICKER_DATA = re.compile(
     re.ASCII,
 )
 ALLOWED_DATA = re.compile(rf'(?:{PLUGIN_DATA.pattern}|{STICKER_DATA.pattern})', re.ASCII)
-GENERATED_CATALOG = re.compile(r'(discussion-issues\.json$|index-v5\.json$|index-stickers\.json$)', re.ASCII)
+GENERATED_CATALOG = re.compile(
+    r'(discussion-issues\.json$|index\.json$|index-v[2-4]\.json$|index-v5\.json$|index-stickers\.json$)', re.ASCII)
 MAINTENANCE = re.compile(r'(security/|\.github/|docs/|scripts/|tests/|examples/|\.gitignore$|\.gitattributes$|README\.md$|AGENTS\.md$|validate\.py$|test_validate\.py$|protocol\.json$|index[^/]*\.json$)', re.ASCII)
 MAX_FILES = 500
 LEVELS = {1: 'wasm', 2: 'wasm', 3: 'wasm', 4: 'javascript', 'theme': 'static-theme'}
@@ -585,7 +586,6 @@ def main():
                     json.dumps({'registry': protocol_data}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
                 paths = read_changed_files(args.changed_files)
             mode = classify(paths, root)
-            reject_changed_frozen_catalogs(root, base, paths)
             report['mode'] = mode
             # 快照没有 Git 元数据，所有模式都必须从可信脚本派生目录。
             generate_index(root)
@@ -608,7 +608,6 @@ def main():
                 # P0-1：派生后仍为 0 条说明投稿内容没有被校验，必须 fail closed，不能“空绿”。
                 check(data['entries'], 'no_v5_entries',
                       'submission has no derivable whale-plugin/1 entries; refusing an empty green result')
-                reject_changed_legacy_packages(root, paths)
                 entries = verify_entries(root, data, protocol_data)
                 immutable(entries, base, root)
                 reported = only_changed_packages(entries, paths) if args.only_changed else entries

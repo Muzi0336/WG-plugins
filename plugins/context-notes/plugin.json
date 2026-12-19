@@ -24,7 +24,6 @@
     }
   },
   "calls": [],
-  "compat": "api3",
   "dataAccess": [
     "chat.history",
     "model.prompt"

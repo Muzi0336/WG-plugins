@@ -33,7 +33,7 @@ function stripBom(text) {
 }
 const PREFIX = 'https://raw.githubusercontent.com/Muzi0336/WG-plugins/main/packages/';
 const PERSONA = 'index-personas.json';
-const BY_API = { 1: 'index.json', 2: 'index-v2.json', 3: 'index-v3.json', 4: 'index-v4.json' };
+const RETIRED_CATALOGS = ['index.json', 'index-v2.json', 'index-v3.json', 'index-v4.json'];
 const V5_INDEX = pluginMarket.V5_INDEX;
 const STICKER_INDEX = stickerPacks.STICKER_INDEX;
 const MAX_PACKAGE_BYTES = 16 * 1024 * 1024;
@@ -44,11 +44,6 @@ function readJson(file) {
 
 function sha256(file) {
   return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
-}
-
-function catalogFor(manifest) {
-  if ((manifest.Kind || 'tool') === 'persona') return PERSONA;
-  return BY_API[manifest.Api] || null;
 }
 
 function versionKey(value) {
@@ -68,21 +63,8 @@ function manifestFromPackage(file) {
   return JSON.parse(stripBom(manifests[0].data.toString('utf8')));
 }
 
-function provenanceBindsPlugin(file, manifest) {
-  let proof;
-  try {
-    proof = readJson(file);
-  } catch (error) {
-    console.warn(`跳过 provenance/${path.basename(file)}：JSON 解析失败（${error.message}）`);
-    return false;
-  }
-  const sourcePath = proof && proof.source && proof.source.path;
-  return sourcePath === manifest.Id || sourcePath === `plugins/${manifest.Id}`;
-}
-
 /** 扫描市场数据，返回 { 目录文件名: 条目数组或目录对象 }。 */
-function collect(root = ROOT, options = {}) {
-  if (options.legacyOnly) throw new Error('旧协议目录已冻结，不再生成旧包目录');
+function collect(root = ROOT) {
   const out = {
     [PERSONA]: [],
     [V5_INDEX]: pluginMarket.collectV5(root),
@@ -124,8 +106,7 @@ function main(argv) {
   const outIndex = argv.indexOf('--out');
   const outDir = outIndex >= 0 ? path.resolve(argv[outIndex + 1]) : root;
   const check = argv.includes('--check');
-  const legacyOnly = argv.includes('--legacy-only');
-  const catalogs = collect(root, { legacyOnly });
+  const catalogs = collect(root);
 
   let drift = [];
   for (const [file, value] of Object.entries(catalogs)) {
@@ -143,6 +124,15 @@ function main(argv) {
     console.log(`✓ ${file}：${itemCount(value)} 条`);
   }
 
+  if (!check) {
+    for (const file of RETIRED_CATALOGS) {
+      const target = path.join(outDir, file);
+      if (fs.existsSync(target)) fs.unlinkSync(target);
+    }
+  } else {
+    drift.push(...RETIRED_CATALOGS.filter((file) => fs.existsSync(path.join(outDir, file))));
+  }
+
   if (check && drift.length) {
     console.error('目录与市场数据不同步：' + drift.join('、'));
     console.error('运行 node scripts/build-index.js 重新生成后再提交。');
@@ -154,4 +144,4 @@ function main(argv) {
 
 if (require.main === module) process.exit(main(process.argv.slice(2)));
 
-module.exports = { collect, serialize, PREFIX, BY_API, PERSONA, V5_INDEX, STICKER_INDEX };
+module.exports = { collect, serialize, PREFIX, PERSONA, V5_INDEX, STICKER_INDEX };

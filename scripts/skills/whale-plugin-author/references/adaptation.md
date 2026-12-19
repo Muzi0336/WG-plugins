@@ -12,7 +12,7 @@
 
 - 按当前 required / allowed 白名单写清单，小写字段，完整声明 `format`、`level`、`entry`、`runtime`、`provides`、`calls` 等。
 - provides 的每个键都必须有真实处理器，mode/scope 及输入输出按注册表 schema，不靠改扩展点后缀完成迁移。
-- 受限 Wasm 不能伪造 Node 权限；1–3 级 `calls` 为空，3 级需要的数据单独申请。已有兼容信封的实现应按注册表的 `manifest.compat` 约束验收，新创作优先使用原生契约。
+- 受限 Wasm 不能伪造 Node 权限；1–3 级 `calls` 为空，3 级需要的数据单独申请。插件必须使用当前原生契约。
 - 4 级用 `exports.providers` 和 `host.call(名称, 输入对象)`；直接调用未声明能力不能当作降级策略。
 - `settingsSchema` 与实际设置读取保持一致。不要把原来文件里的配置留成用户无法修改的隐式默认值。
 

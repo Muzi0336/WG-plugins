@@ -13,7 +13,7 @@
 | 投稿前打包并在临时副本完整校验 | `scripts/submit.js` 或 `scripts/submit-sticker-pack.js` |
 | 投稿可信静态门禁与隔离执行 | `.github/workflows/security.yml`、`security/gate.py`、`security/isolated.py` |
 
-启动器读取的 `index-v5.json` 是已发布接口，文件名需要保持。内部的 `plugin-market.js` 按 `whale-plugin/1` 格式命名，不代表第五版插件协议。
+启动器读取 `index-v5.json` 作为唯一插件目录；文件名需要保持。内部的 `plugin-market.js` 按 `whale-plugin/1` 格式命名。
 
 安全门禁分成静态检查和隔离执行。静态任务只处理候选数据，并使用可信 base 中的检查代码。隔离任务不持有 GitHub 凭据，也不检出候选仓库。调整门禁时需同时检查工作流、检查器及对应测试，不能把候选代码执行到可信任务中。
 

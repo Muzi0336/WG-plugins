@@ -169,14 +169,8 @@ jobs:
           rm -rf "$RUNNER_TEMP/market"
           cp -a trusted "$RUNNER_TEMP/market"
           rm -rf "$RUNNER_TEMP/market/.git"
+          rm -f "$RUNNER_TEMP/market/index.json" "$RUNNER_TEMP/market/index-v2.json" "$RUNNER_TEMP/market/index-v3.json" "$RUNNER_TEMP/market/index-v4.json"
           if [ -d candidate ]; then
-            # 旧协议可执行目录已冻结：候选必须与可信 base 逐字节一致，且不能用链接替代。
-            for path in index.json index-v2.json index-v3.json index-v4.json; do
-              if [ ! -f "candidate/$path" ] || [ -L "candidate/$path" ] || ! cmp -s "trusted/$path" "candidate/$path"; then
-                echo "legacy catalog is frozen: $path"
-                exit 1
-              fi
-            done
             for path in plugins packages provenance sticker-packs; do
               if [ -e "candidate/$path" ] && find "candidate/$path" -type l -print -quit | grep -q .; then
                 echo "symlinks are not allowed in candidate data: $path"
@@ -188,7 +182,7 @@ jobs:
               if [ -e "candidate/$path" ]; then cp -a "candidate/$path" "$RUNNER_TEMP/market/$path"; fi
             done
           fi
-          # 当前目录都由可信 base 的生成器重建；旧冻结目录继续保留 trusted 的版本。
+          # 当前目录都由可信 base 的生成器重建。
           for path in index-v5.json index-personas.json index-stickers.json; do
             rm -rf "$RUNNER_TEMP/market/$path"
           done

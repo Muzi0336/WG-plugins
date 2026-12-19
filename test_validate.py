@@ -183,26 +183,24 @@ class CatalogTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('仅支持生成 whale-plugin/1', result.stderr)
 
-    def test_frozen_catalogs_are_not_parsed_or_regenerated(self):
+    def test_retired_catalogs_are_removed_and_not_regenerated(self):
         root = make_root()
         self.addCleanup(shutil.rmtree, root, True)
         for name in ('index.json', 'index-v2.json', 'index-v3.json', 'index-v4.json'):
             (root / name).write_text('frozen archive bytes', encoding='utf-8')
-        self.assertEqual(validate(root), 0)
+        with self.assertRaisesRegex(ValueError, 'retired executable catalogs'):
+            validate(root)
         result = subprocess.run(['node', 'scripts/build-index.js', '--root', str(root)],
                                 capture_output=True, text=True, encoding='utf-8', cwd=str(HERE))
         self.assertEqual(result.returncode, 0, result.stderr)
         for name in ('index.json', 'index-v2.json', 'index-v3.json', 'index-v4.json'):
-            self.assertEqual((root / name).read_text(encoding='utf-8'), 'frozen archive bytes')
+            self.assertFalse((root / name).exists())
 
 
 class V5Tests(unittest.TestCase):
     def setUp(self):
         self.root = make_root()
         self.addCleanup(shutil.rmtree, self.root, True)
-        (self.root / 'index.json').write_text('[]', encoding='utf-8')
-        (self.root / 'index-v2.json').write_text('[]', encoding='utf-8')
-        (self.root / 'index-v3.json').write_text('[]', encoding='utf-8')
         (self.root / 'packages').mkdir()
         (self.root / 'plugins').mkdir()
         shutil.copyfile(HERE / 'protocol.json', self.root / 'protocol.json')
@@ -886,38 +884,10 @@ class V5Tests(unittest.TestCase):
                              pattern='unsupported Wasm import module')
         self.assert_rejected(manifest, b'\x00asm\x01\x00\x00\x00', pattern='missing run')
 
-    def test_compat_follows_protocol_and_relaxes_only_wasm_imports(self):
-        """compat 不是自由字段：值/等级/运行时都按 protocol.json 的 manifest.compat 校验。
-
-        与宿主 Node 运行时和启动器 C# 安装校验同一套非法集合：未知值、大小写不同、
-        非字符串、非 3 级、非 wasm-restricted 一律拒绝；未声明 compat 的旧包不受影响。
-        """
-        legacy_wasm = wasm_run_only(imports=[('whale', 'input_size')])
-        # 同一条二进制不声明 compat 时必须仍被拒，才说明后面通过是 compat 起作用。
-        self.assert_rejected(base_manifest(level=3), legacy_wasm, pattern='unsupported Wasm import module')
-        self.publish_ok(base_manifest(level=3, compat='api3'), legacy_wasm)
-        self.assertEqual(validate(self.root), 1)
-        for value in ('api4', 'API3', '', 1, 0, True, ['api3'], {'api3': True}, None):
-            with self.subTest(compat=value):
-                self.assert_rejected(base_manifest(level=3, compat=value), legacy_wasm,
-                                     pattern='unsupported compat value')
-        # 等级：compat 只改变 3 级 Wasm 的信封，其他等级声明 compat 一律拒绝。
-        for level in (0, 1, 2, 4):
-            with self.subTest(level=level):
-                payload = {0: json.dumps(base_theme()).encode('utf-8'),
-                           4: b"exports.providers = {};\n"}.get(level, legacy_wasm)
-                self.assert_rejected(base_manifest(level=level, compat='api3'), payload,
-                                     pattern='unsupported plugin level' if level == 0 else 'compat is not allowed at this level')
-        # 旧信封只认识注册表 hooks 里的 provider：tool.run@1 在 3 级合法，但 api3 映射不到它，
-        # 声明 compat 就必须在清单校验被拒，不能装成功再在派发时 invalid_wasm_compat。
-        self.assert_rejected(base_manifest(level=3, compat='api3',
-                                           provides={'tool.run@1': {'mode': 'tool', 'scope': 'manual'}}),
-                             wasm_run_only(imports=[('whale_plugin', 'input_size')]),
-                             pattern='has no api3 hook in the registry')
-        # 同一个 provider 不声明 compat 时仍然合法。
-        self.publish_ok(base_manifest(level=3, provides={'tool.run@1': {'mode': 'tool', 'scope': 'manual'}}),
-                        wasm_run_only(imports=[('whale_plugin', 'input_size')]))
-        self.assertEqual(validate(self.root), 1)
+    def test_legacy_api_compatibility_is_rejected(self):
+        self.assert_rejected(base_manifest(level=3, compat='api3'),
+                             wasm_run_only(imports=[('whale', 'input_size')]),
+                             pattern='legacy API compatibility is not supported')
 
     # ---- display ---------------------------------------------------------
     def test_display_images_must_be_declared_and_real(self):
@@ -991,24 +961,14 @@ class V5Tests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'missing packages|without a source package'):
             validate(self.root)
 
-    def test_same_id_can_exist_in_legacy_and_v5_catalogs(self):
+    def test_retired_catalog_cannot_be_reintroduced(self):
         manifest = base_manifest()
         payload = "exports.providers = {};\n"
         entry = self.publish(manifest, payload)
         self.write_index([entry])
-        legacy_manifest = {
-            'Id': 'example-plugin', 'Version': '0.9.0', 'Name': 'Legacy', 'Author': 'Author',
-            'Api': 1, 'Kind': 'tool', 'MinAppVersion': '4.1.0', 'Description': 'Legacy',
-            'ResultLabel': 'Tool',
-        }
-        package = self.root / 'packages' / 'example-plugin-0.9.0.zip'
-        with ZipFile(package, 'w') as archive:
-            archive.writestr('plugin.json', json.dumps(legacy_manifest))
-            archive.writestr('plugin.wasm', b'\x00asm\x01\x00\x00\x00')
-        legacy_entry = {**legacy_manifest, 'Download': PREFIX + package.name,
-                        'Sha256': sha(package.read_bytes())}
-        (self.root / 'index.json').write_text(json.dumps([legacy_entry]), encoding='utf-8')
-        self.assertEqual(validate(self.root), 1)
+        (self.root / 'index.json').write_text('[]', encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, 'retired executable catalogs'):
+            validate(self.root)
 
     # ---- machine interface ----------------------------------------------
     def test_json_report_interface(self):

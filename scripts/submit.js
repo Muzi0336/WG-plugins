@@ -97,13 +97,13 @@ function main(argv) {
   }
 
   const unified = manifest.format === 'whale-plugin/1';
-  const id = unified ? manifest.id : manifest.Id;
-  const version = unified ? manifest.version : manifest.Version;
-  const name = unified ? manifest.name : manifest.Name;
-  const minVersion = unified ? manifest.minAppVersion : manifest.MinAppVersion;
+  const id = manifest.id;
+  const version = manifest.version;
+  const name = manifest.name;
+  const minVersion = manifest.minAppVersion;
   const zip = `packages/${id}-${version}.zip`;
-  // whale-plugin/1 不要求旧 Api 的 provenance；其余 Api 3/4 仍按旧流程。
-  const extra = !unified && [3, 4].includes(manifest.Api) ? ` provenance/${id}-${version}.json` : '';
+  // 仅接收 whale-plugin/1，不生成旧 API provenance。
+  const extra = '';
   console.log(`
 本地自检通过。下一步（只提交插件目录和 ZIP，别改 index*.json）：
 ${unified ? '\n  说明：whale-plugin/1 会由 scripts/build-index.js 生成 index-v5.json；' +

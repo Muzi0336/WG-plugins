@@ -119,7 +119,7 @@ test('validate workflow checks protocol against its host source commit', () => {
   assert.match(workflow, /host_registry != registry/);
 });
 
-test('表情包文档与工作流保留可信 base、旧冻结目录和首次未追踪目录处理', () => {
+test('表情包文档与工作流保留可信 base 并清除已退役目录', () => {
   const guide = read('docs/sticker-packs.md');
   for (const token of [
     'whale-sticker-pack/1', 'whale-sticker-catalog/1', 'submit-sticker-pack.js',
@@ -128,8 +128,7 @@ test('表情包文档与工作流保留可信 base、旧冻结目录和首次未
   ]) assert.ok(guide.includes(token), token);
 
   const validate = read('.github/workflows/validate.yml');
-  assert.match(validate, /index\.json index-v2\.json index-v3\.json index-v4\.json/);
-  assert.match(validate, /cmp -s "trusted\/\$path" "candidate\/\$path"/);
+  assert.match(validate, /rm -f "\$RUNNER_TEMP\/market\/index\.json"/);
   assert.match(validate, /sticker-packs/);
   assert.match(validate, /index-stickers\.json/);
 
