@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
+const {spawnSync} = require('node:child_process');
 const {main} = require('../scripts/skills/whale-plugin-author/scripts/author');
 const {themeAssets} = require('../scripts/plugin-market');
 const {readZip} = require('../scripts/skills/whale-plugin-author/scripts/lib/host-cli');
@@ -18,6 +19,14 @@ fs.writeFileSync(path.join(fixture, 'ui/index.html'), '<html><body>Fixture</body
 fs.writeFileSync(path.join(fixture, 'ui/app.js'), 'whale.theme.ready();');
 fs.writeFileSync(path.join(fixture, 'ui/style.css'), 'body{color:black}');
 const sources = [fixture, ...['html-full-theme', 'html-light-theme'].map(name => path.join(host, name)).filter(source => fs.existsSync(source))];
+const compatibilityProject = path.join(temp, 'compatibility', fixtureManifest.id);
+fs.cpSync(fixture, compatibilityProject, {recursive: true});
+for (const minAppVersion of ['4.5.0', '4.8.99']) {
+  fs.writeFileSync(path.join(compatibilityProject, 'plugin.json'), JSON.stringify({...fixtureManifest, minAppVersion}));
+  const rejected = spawnSync(process.env.PYTHON || 'python', ['-B', path.resolve(__dirname, '../scripts/skills/whale-plugin-author/scripts/market-check.py'), compatibilityProject], {encoding: 'utf8'});
+  assert.equal(rejected.status, 1);
+  assert.match(rejected.stderr, /4\.9\.0/);
+}
 for (const source of sources) {
   const theme = JSON.parse(fs.readFileSync(path.join(source, 'theme.json'), 'utf8'));
   const project = path.join(temp, theme.id);

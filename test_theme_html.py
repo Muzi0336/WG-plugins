@@ -1,7 +1,7 @@
 import copy
 import json
 import unittest
-from validate import check_theme
+from validate import check_theme, _read_package
 
 
 class HtmlThemeSchemaTests(unittest.TestCase):
@@ -21,6 +21,20 @@ class HtmlThemeSchemaTests(unittest.TestCase):
     def test_full_schema_one_assets(self):
         self.assertEqual(self.check(self.theme()), {'ui/index.html', 'ui/app.js', 'ui/style.css', 'ui/preview.png'})
 
+    def test_full_layout_requires_registered_host_version(self):
+        from pathlib import Path
+        registry = json.loads((Path(__file__).parent / 'protocol.json').read_text(encoding='utf-8'))['registry']
+        raw = json.dumps(self.theme()).encode()
+        for version in ('4.5.0', '4.8.99'):
+            with self.subTest(version=version), self.assertRaisesRegex(ValueError, '4.9.0'):
+                check_theme(raw, 'html-example', 'fixture', manifest={'minAppVersion': version}, registry=registry)
+        self.assertTrue(check_theme(raw, 'html-example', 'fixture',
+                                    manifest={'minAppVersion': '4.9.0'}, registry=registry))
+        token_theme = {'schema': 1, 'id': 'html-example', 'name': 'Partial',
+                       'ui': {'surfaces': [{'page': 'status', 'engine': 'html', 'entry': 'ui/page.html'}]}}
+        self.assertEqual(check_theme(json.dumps(token_theme).encode(), 'html-example', 'fixture',
+                                     manifest={'minAppVersion': '4.5.0'}, registry=registry), {'ui/page.html'})
+
     def test_official_examples(self):
         from pathlib import Path
         host = Path(__file__).resolve().parent.parent / 'whale_gril' / 'launcher_flutter' / 'examples'
@@ -31,6 +45,34 @@ class HtmlThemeSchemaTests(unittest.TestCase):
             theme = json.loads(file.read_text(encoding='utf-8'))
             assets = check_theme(file.read_bytes(), theme['id'], name)
             self.assertTrue(all((file.parent / asset).is_file() for asset in assets))
+
+    def test_package_reader_checks_full_layout_minimum(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from zipfile import ZipFile
+        registry = json.loads((Path(__file__).parent / 'protocol.json').read_text(encoding='utf-8'))['registry']
+        for minimum in ('4.5.0', '4.9.0'):
+            with self.subTest(minimum=minimum), TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                manifest = {'kind': 'theme', 'id': 'html-example', 'version': '1.0.0', 'minAppVersion': minimum}
+                theme = {'schema': 1, 'id': 'html-example', 'name': 'Full layout',
+                         'ui': {'layout': 'full', 'engine': 'html', 'entry': 'ui/index.html', 'fallback': 'native'}}
+                files = {'plugin.json': json.dumps(manifest).encode(),
+                         'theme.json': json.dumps(theme).encode(),
+                         'ui/index.html': b'<html><body>Full layout</body></html>'}
+                source = root / 'plugins' / manifest['id']
+                (source / 'ui').mkdir(parents=True)
+                for name, payload in files.items():
+                    (source / name).write_bytes(payload)
+                (root / 'packages').mkdir()
+                with ZipFile(root / 'packages/html-example-1.0.0.zip', 'w') as archive:
+                    for name, payload in files.items():
+                        archive.writestr(name, payload)
+                if minimum == '4.5.0':
+                    with self.assertRaisesRegex(ValueError, '4.9.0'):
+                        _read_package(root, manifest, registry, 'fixture', None)
+                else:
+                    self.assertEqual(_read_package(root, manifest, registry, 'fixture', None)[2], files['theme.json'])
 
     def test_rejects_invalid_contracts(self):
         theme = self.theme()

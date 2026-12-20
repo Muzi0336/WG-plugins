@@ -144,7 +144,7 @@ exports.providers = {
 
 ## 主题 chrome
 
-独立主题可在 `theme.json` 的 `ui.chrome` 中声明启动器外观 token。字段均可选；未知字段、非法枚举、类型错误或越界数字会被市场静态校验拒绝。当前主题最低客户端版本仍由 `protocol.json` 的 `registry.themes.minAppVersion` 决定（4.5.0）；只有宿主正式提升主题协议版本时才同步提高。
+独立主题可在 `theme.json` 的 `ui.chrome` 中声明启动器外观 token。字段均可选；未知字段、非法枚举、类型错误或越界数字会被市场静态校验拒绝。轻量与局部页面主题的 `minAppVersion` 不得低于 `protocol.json` 的 `registry.themes.minAppVersion`（当前 4.5.0）；`ui.layout: "full"` 完整 HTML 主题不得低于 `registry.themes.packageSchema.fullLayout.minAppVersion`（当前 4.9.0）。两者统一使用 `schema: 1`，布局能力决定客户端最低要求。市场 ZIP 校验与作者 `market-check` 都会拒绝完整布局低报最低版本的包。
 
 | 字段 | 类型与范围 |
 | --- | --- |

@@ -68,7 +68,7 @@
 - `version` / `minAppVersion` / `maxAppVersion` 为三段或四段数字版本。只写 minAppVersion 表示跟随该代次的更新，不要求每个补丁都改包；只在确认更高版本不兼容时设 maxAppVersion，或用 appCompatibility 按代次列范围，不臆造上限。
 ### 独立主题包（`kind: "theme"`）
 
-主题是全局 UI 包，不属于数字等级。`theme.json` 保留颜色、字体、间距、圆角和对话框 token，并支持 `background` 动态/静态壁纸、`ui.surfaces` 页面覆盖及 `ui.chrome` 启动器外观。页面 `pages: ["*"]` 可覆盖 status、persona、stickers、voice、moments、reminders、bridge、diagnostics、plugins、settings。当前主题最低版本仍是 `registry.themes.minAppVersion`（4.5.0）。
+主题是全局 UI 包，不属于数字等级。`theme.json` 统一使用 `schema: 1`，保留颜色、字体、间距、圆角和对话框 token，并支持 `background` 动态/静态壁纸、`ui.surfaces` 页面覆盖、`ui.chrome` 启动器外观及 `ui.layout: "full"` 完整 HTML 界面。页面 `pages: ["*"]` 可覆盖 status、persona、stickers、voice、moments、reminders、bridge、diagnostics、plugins、settings。轻量与局部页面主题的 `minAppVersion` 下限由 `registry.themes.minAppVersion` 决定（当前 4.5.0）；完整 HTML 布局的下限由 `registry.themes.packageSchema.fullLayout.minAppVersion` 决定（当前 4.9.0）。市场 ZIP 校验与作者 `market-check` 均按布局检查最低版本，不能通过降低声明适配旧客户端。
 
 `ui.chrome` 字段均可选，未知字段拒绝。`navigation` 支持 `layout: sidebar|rail|bottom`、`itemStyle: pill|tile|underline`、`showLabels` boolean、`width` 56–280；`labels` 与 `icons` 的键仅允许 status/persona/stickers/voice/moments/reminders/bridge/diagnostics/plugins/settings，标签值 1–24 字符，图标值为 dashboard/person/stickers/voice/moments/reminders/bridge/diagnostics/plugins/settings；`groupLabels` 仅允许 workspace/connection/system 字符串。
 

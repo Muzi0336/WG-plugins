@@ -986,7 +986,7 @@ def _check_theme_metadata(theme, where):
                 check(all(type(v) in (int, float) and math.isfinite(v) for v in values) and values[0] <= values[1] <= values[2], f'{label}: invalid number default or bounds')
 
 
-def check_theme(raw, manifest_id, where):
+def check_theme(raw, manifest_id, where, *, manifest=None, registry=None):
     check(len(raw) <= THEME_LIMIT, f'{where}: theme.json exceeds 64 KiB')
     theme = strict_loads(raw, where)
     check(isinstance(theme, dict), f'{where}: theme.json must be an object')
@@ -995,6 +995,11 @@ def check_theme(raw, manifest_id, where):
     check(theme.get('schema') == 1 and type(theme['schema']) is int,
           f'{where}: theme schema must be 1')
     check(theme.get('id') == manifest_id, f'{where}: theme id must match the manifest id')
+    if manifest is not None and isinstance(theme.get('ui'), dict) and theme['ui'].get('layout') == 'full':
+        minimum = registry['themes']['packageSchema']['fullLayout']['minAppVersion']
+        check(_version_tuple(manifest['minAppVersion'], f'{where}.minAppVersion') >=
+              _version_tuple(minimum, f'{where}.fullLayout.minAppVersion'),
+              f'{where}: full layout themes require minAppVersion >= {minimum}')
     name = theme.get('name')
     check(isinstance(name, str) and 0 < len(name.strip()) <= 40,
           f'{where}.name: must be a non-empty bounded string')
@@ -1250,7 +1255,8 @@ def _read_package(root, manifest, registry, where, report):
         check(len(entry_bytes) <= policy['maxEntryBytes'], f'{where}: {policy["entry"]} exceeds size limit')
         packaged = strict_loads(manifest_bytes, f'{where}/plugin.json')
         check(packaged == manifest, f'{where}: package manifest differs from the index')
-        assets = check_theme(entry_bytes, manifest['id'], f'{where}/theme.json') if is_theme else set()
+        assets = check_theme(entry_bytes, manifest['id'], f'{where}/theme.json',
+                             manifest=manifest, registry=registry) if is_theme else set()
         resource_names = {name for name in names if name.startswith('background/') or name.startswith('ui/')}
         check(set(names) == {'plugin.json', policy['entry']} | resource_names and assets == resource_names,
               f'{where}: ZIP may contain only plugin.json, theme.json and background/ui assets')

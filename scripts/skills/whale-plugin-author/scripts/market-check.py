@@ -15,7 +15,7 @@ is_theme = m.get('kind') == 'theme'
 policy = r['themes'] if is_theme else r['levels'][str(m['level'])]
 v.check(len(entry) <= policy['maxEntryBytes'], 'entry too large')
 if is_theme:
-    assets = v.check_theme(entry, m['id'], 'theme.json')
+    assets = v.check_theme(entry, m['id'], 'theme.json', manifest=m, registry=r)
     packed = set()
     background = v.strict_loads(entry, 'theme.json').get('background') or {}
     for root_name in ('background', 'ui'):
