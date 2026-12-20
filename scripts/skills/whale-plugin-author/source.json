@@ -70,7 +70,7 @@
     },
     {
       "file": "validate.py",
-      "sha256": "546a11b7ab503488b38c3ff0dc6bbcba2ce4392572e81d2e2adb1685cce204d6"
+      "sha256": "b063f08f4bed648d4103ed85d1183573accf02984be205b2e41acad94c27f7e4"
     },
     {
       "file": "protocol.json",
@@ -170,7 +170,7 @@
     "scripts/lib/core/stickerVectors.js": "6344cd52e6656c5ee781c9eceb9da944ff38702285300751ff1b48ad9638a8fc",
     "scripts/lib/host-cli.js": "13b0e4559719f0f8c444c73350551248fd3c0e135d0daf19141432a9f6ca02bc",
     "scripts/lib/market-categories.json": "d63a3c7dcb919830583dd4a8424aea98d3f11e893ba16f903bef4ad8a53ca43f",
-    "scripts/lib/market-validate.py": "546a11b7ab503488b38c3ff0dc6bbcba2ce4392572e81d2e2adb1685cce204d6",
+    "scripts/lib/market-validate.py": "b063f08f4bed648d4103ed85d1183573accf02984be205b2e41acad94c27f7e4",
     "scripts/lib/pluginProtocol.js": "c724d56a96b320d406183df8eb8913803e46081b9e36704bd5ea76ee0e879341",
     "scripts/lib/pluginProtocolRegistry.json": "39d776b4ba283b6b45f3e275b2d17fc97e98979c0f4a5942a6aacc41dcc939df",
     "scripts/lib/protocol.json": "bdb1a6f428d7dec55d5c3600a9d5128ceb3d1f9447bab41ace0948df59fd493e",

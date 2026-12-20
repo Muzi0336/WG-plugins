@@ -20,6 +20,7 @@ test('current plugin and persona downloads come from the new repository without 
   assert.equal(pluginMarket.PREFIX, expectedPrefix);
   const catalogs = collect(root);
   assert.ok(catalogs['index-v5.json'].length > 0);
+  assert.ok(!catalogs['index-v5.json'].some(entry => entry.manifest.id === 'addressing-guard'));
   assert.ok(catalogs['index-personas.json'].length > 0);
   assert.equal(catalogs['index-stickers.json'].format, 'whale-sticker-catalog/1');
   const pluginEntries = [

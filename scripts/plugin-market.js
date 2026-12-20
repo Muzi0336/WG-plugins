@@ -320,6 +320,8 @@ function collectV5(root = ROOT) {
     if (directoryStat.isSymbolicLink()) throw new Error(`plugins/${name}: plugin directory cannot be a link`);
     if (!directoryStat.isDirectory()) continue;
     const entry = entryFor(root, directory);
+    // 群聊归属判断已内置。仍校验历史源码和包，只从可安装目录撤下。
+    if (entry?.manifest.id === 'addressing-guard' && entry.manifest.version === '2.0.0') continue;
     if (entry) entries.push({ ...entry,
       ...(Object.hasOwn(discussions, entry.manifest.id) ? { DiscussionIssue: discussions[entry.manifest.id] } : {}) });
   }
