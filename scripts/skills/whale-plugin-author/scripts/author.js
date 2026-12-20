@@ -26,6 +26,7 @@ function inspectThemeEntries(entries, directoryId = null) {
  check(theme.schema===1&&theme.id===manifest.id,'theme schema/id mismatch');
  const refs=new Set(); const add=value=>{check(typeof value==='string'&&value&&!value.includes('\\')&&!value.startsWith('/')&&!value.includes(':')&&!value.split('/').some(x=>!x||x==='.'||x==='..'),'unsafe theme asset path');check(value.startsWith('background/')||value.startsWith('ui/'),'theme assets must be under background/ or ui/');refs.add(value);};
  if(theme.background){for(const key of ['image','html','script'])if(theme.background[key])add(theme.background[key]);}
+ if(theme.ui?.layout==='full'){add(theme.ui.entry);if(theme.ui.script)add(theme.ui.script);for(const asset of theme.ui.assets||[])add(asset);}
  for(const surface of theme.ui?.surfaces||[]){add(surface.entry);if(surface.script)add(surface.script);}
  const assetNames=Object.keys(entries).filter(name=>name!=='plugin.json'&&name!=='theme.json');
  check(assetNames.length===refs.size&&assetNames.every(name=>refs.has(name)),'declared theme resources must exactly match package files');

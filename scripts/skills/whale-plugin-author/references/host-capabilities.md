@@ -49,3 +49,17 @@ process.start@1 / process.status@1 / process.cancel@1 管理宿主登记的任�
 - array 必须声明 items，可用 minItems/maxItems；items 只允许标量或一层标量字段的 object 表格，不支持嵌套容器及单元格 format。
 - 安装初始设置是空对象；代码提供安全缺省值，README 给可复制的设置示例，测试保存不同值确实改变行为。不要用 required 卡住初始空设置。
 - 控件、权限、预览、手动运行和结果都留在「插件市场 → 已安装 → 设置」，不自行加启动器入口。secret 只是遮挡显示，不表示加密存储；日志不输出 Key、聊天或记忆正文。
+
+
+## HTML 主题完整业务编辑（4.9.0 开发快照）
+
+以下为宿主本地开发契约，尚未发布；旧客户端不能据此调用。主题仍统一 Schema 1，完整布局最低宿主为 4.9.0。候选预加载期间不开放这些业务，先等待主题激活。
+
+- `voice.read/write`：语音有限状态和白名单设置，不返回密钥或本地路径；驱动安装和真实播放仍有独立原生操作边界。
+- `moments.read/write`：朋友圈有限设置读取及修改；`moments.content.read` 单独授权内容读取，不因读取设置而开放帖子正文。实际发表、评论和点赞不得被设置写入替代。
+- `persona.content.read/write`：固定人设正文字段的读取与编辑，与预设名称的 `persona.read` 分开。写入需预期来源标识和宿主人设串行队列，来源变化时返回冲突。
+- `persona.presets.read/write`：读取名称及来源、把当前人设另存、重命名和删除；不接受任意导入导出路径。另存会改变当前来源，成功后宿主淘汰旧草稿。
+- `bridge.read/control`：固定桥接状态与经确认重启，不返回账号、窗口标题、路径或错误正文。
+- `reminders.settings.read/write`：只允许 enabled、maxPerDay、quietAfterMinutes 三个规则字段，不开放任意配置。
+
+所有写操作先由原生宿主确认，再验证活动主题、权限和期限。权限不足、主题失效、排队到期或业务失败不能包装成成功。源码权限快照不代表三端 WebView 或真实业务已经验收。
