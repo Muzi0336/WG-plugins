@@ -1,18 +1,21 @@
 'use strict';
 
 /**
- * 手写字节码生成 followup-window 的 plugin.wasm（Api 3 / Kind=message）。
+ * 手写字节码生成 followup-window 的 plugin.wasm（whale-plugin/1，3 级受限 Wasm）。
  *
  * 本机没有 wasm 工具链，插件又必须是 WebAssembly，所以直接生成模块字节。
- * 逻辑与 src/reference.js 等价，test/run.js 里做逐字节差分。
+ * 逻辑与 src/reference.js 等价，用同一份信封做差分验证。
  *
- * 模块形状（对齐 src/services/messagePlugins.js 的 WORKER）：
- *   导入 whale.input_size() -> i32 / input_byte(i32) -> i32 / output_byte(i32)
+ * 模块形状（原生 v5 契约）：
+ *   导入 whale_plugin.input_size() -> i32 / input_byte(i32) -> i32 / output_byte(i32)
  *   导出 run() -> i32（0 = 成功）
  *   1 页线性内存：常量在数据段，字符串解码用 4 KiB 之后的缓冲区
  *
- * 输入是宿主 JSON.stringify 出来的定形对象，键名唯一，因此用「找键 + 取值」定位，
- * 不实现完整 JSON 解析器。
+ * 输入信封固定为 {capability,input,settings,state}。capability 决定输出形状：
+ *   chat.pre_reply@1（gate）→ {action:"pass"|"wake"|"skip", state?}
+ *   chat.reply@1（enhance）→ {text:<原样回显>, state?}
+ * 会话额度 state 在信封顶层，不在 input 里；now/lastBot/message 在 input 里。
+ * 按宿主 JSON.stringify 的字段形状扫描键名，不实现完整 JSON 解析器。
  */
 
 const ACKS = ['好', '好的', '好滴', '好吧', '嗯', '嗯嗯', '哦', '行', '可以', '收到',
@@ -101,9 +104,15 @@ function pack() {
     urls: putTable(['http://', 'https://', 'HTTP://', 'HTTPS://']),
   };
   const K = {
+    capability: putText('"capability":"'),
+    replyCap: putText('"capability":"chat.reply@1"'),
+    input: putText('"input":{'),
+    message: putText('"message":{'),
+    state: putText('"state":{'),
     sender: putText('"senderId":"'),
     target: putText('"targetId":"'),
     text: putText('"text":"'),
+    textKey: putText('text'),
     atMe: putText('"atMe":true'),
     mentioned: putText('"mentionedNames":['),
     now: putText('"now":'),
@@ -112,8 +121,6 @@ function pack() {
     left: putText('"left":'),
     interrupted: putText('"interrupted":true'),
     following: putText('"following":true'),
-    replyHook: putText('"hook":"chat.reply"'),
-    message: putText('"message":{"'),
     you: putText('你'),
     nin: putText('您'),
   };
@@ -396,163 +403,234 @@ function replyState(e) {
   e.c32(0).ret();
 }
 
-// 17: run()
-function fRun(K, T) {
+// 17: findLast(ptr, len) -> i32 —— 从尾部找键，顶层 state 在信封末尾，避免命中 input.text 里的同名片段
+function fFindLast() {
   const e = new E();
-  const N = 0, P = 1, LB = 2, SLEN = 3, TLEN = 4, XLEN = 5, BLEN = 6,
-    ATME = 7, MSG = 8, INTR = 9, LEFT = 10, TMP = 11, H = 12;
-  const NOW = 13, AT = 14, DIFF = 15;
-
-  // 从常量 0 开始找；另有一个从局部变量开始找的版本
-  const find0 = (key) => { e.c32(0).c32(key.ptr).c32(key.len).call(4); };
-  const findFrom = (local, key) => { e.l(local).c32(key.ptr).c32(key.len).call(4); };
-
-  // 由本插件唤醒的回复沿用扣减后的额度，避免每次回复重新获得三次。
-  find0(K.following);
-  e.c32(-1).op(I32_NE).set(TMP);
-  find0(K.left);
-  e.set(P);
-  find0(K.replyHook);
-  e.c32(-1).op(I32_NE).if_(t => {
-    t.l(TMP).l(P).c32(-1).op(I32_NE).op(I32_AND).if_(u => {
-      emitStr(u, '{"state":{"left":');
-      u.l(P).c32(K.left.len).op(I32_ADD).call(14).call(16);
-      emitStr(u, ',"interrupted":false}}');
-      u.c32(0).ret();
-    });
-    replyState(t);
-  });
-
-  e.call(0).set(N);
-
-  // message 对象：字段都从它内部取，避免 lastBot 里的同名字段被先命中
-  find0(K.message);
-  e.set(MSG);
-  e.l(MSG).c32(-1).op(I32_EQ).if_(t => passPlain(t));
-
-  // state.left
-  e.c32(0).set(LEFT);
-  find0(K.left);
-  e.set(P);
-  e.l(P).c32(-1).op(I32_NE).if_(t => {
-    t.l(P).c32(K.left.len).op(I32_ADD).call(14).set(LEFT);
-  });
-
-  // state.interrupted
-  find0(K.interrupted);
-  e.c32(-1).op(I32_NE).set(INTR);
-
-  // atMe
-  findFrom(MSG, K.atMe);
-  e.c32(-1).op(I32_NE).set(ATME);
-
-  // lastBot
-  find0(K.lastBot);
-  e.set(LB);
-  e.l(LB).c32(-1).op(I32_EQ).if_(t => passPlain(t));
-
-  // 被明确叫到：重置窗口
-  e.l(ATME).if_(t => passConst(t, TURNS, 'false'));
-
-  // targetId
-  findFrom(LB, K.target);
-  e.set(P);
-  e.l(P).c32(-1).op(I32_EQ).if_(t => passPlain(t));
-  e.l(P).c32(K.target.len).op(I32_ADD).c32(TARGET).c32(64).call(5).set(TLEN);
-
-  // senderId
-  findFrom(MSG, K.sender);
-  e.set(P);
-  e.l(P).c32(-1).op(I32_EQ).if_(t => passPlain(t));
-  e.l(P).c32(K.sender.len).op(I32_ADD).c32(SENDER).c32(64).call(5).set(SLEN);
-
-  // 别人插话 → 收口
-  e.l(SLEN).l(TLEN).op(I32_NE).if_(t => passLocal(t, LEFT, 'true'));
-  e.c32(SENDER).c32(0).c32(TARGET).l(TLEN).call(6).op(EQZ)
-    .if_(t => passLocal(t, LEFT, 'true'));
-
-  // 已收口 / 额度用完
-  e.l(INTR).if_(t => passPlain(t));
-  e.l(LEFT).c32(1).op(I32_GE_S).op(EQZ).if_(t => passPlain(t));
-
-  // 窗口过期
-  e.c64(0).set(NOW);
-  find0(K.now);
-  e.set(P);
-  e.l(P).c32(-1).op(I32_NE).if_(t => {
-    t.l(P).c32(K.now.len).op(I32_ADD).call(15).set(NOW);
-  });
-  findFrom(LB, K.at);
-  e.set(P);
-  e.l(P).c32(-1).op(I32_EQ).if_(t => passPlain(t));
-  e.l(P).c32(K.at.len).op(I32_ADD).call(15).set(AT);
-  e.l(AT).c64(0).op(I64_EQ).if_(t => passPlain(t));
-  e.l(NOW).l(AT).op(I64_SUB).set(DIFF);
-  e.l(DIFF).c64(WINDOW_MS).op(I64_GT_S).if_(t => passPlain(t));
-
-  // 在叫别人 → 收口
-  findFrom(MSG, K.mentioned);
-  e.set(P);
-  e.l(P).c32(-1).op(I32_NE).if_(t => {
-    t.l(P).c32(K.mentioned.len).op(I32_ADD).call(13).call(1).c32(93).op(I32_EQ).op(EQZ)
-      .if_(u => passLocal(u, LEFT, 'true'));
-  });
-
-  // 正文
-  findFrom(MSG, K.text);
-  e.set(P);
-  e.l(P).c32(-1).op(I32_EQ).if_(t => passPlain(t));
-  e.l(P).c32(K.text.len).op(I32_ADD).c32(TEXT).c32(901).call(5).set(XLEN);
-  e.l(XLEN).op(EQZ).if_(t => passPlain(t));
-  e.l(XLEN).c32(901).op(I32_GE_S).if_(t => passPlain(t));
-
-  // 链接不接（原逻辑排在捧场之前）
-  e.c32(TEXT).l(XLEN).c32(T.urls.ptr).call(11).if_(t => passPlain(t));
-
-  // 纯捧场
-  e.c32(TEXT).l(XLEN).c32(T.acks.ptr).call(10).if_(t => passPlain(t));
-
-  // 她上一句是不是问句
-  e.c32(0).set(BLEN);
-  findFrom(LB, K.text);
-  e.set(P);
-  e.l(P).c32(-1).op(I32_NE).if_(t => {
-    t.l(P).c32(K.text.len).op(I32_ADD).c32(BOTTEXT).c32(900).call(5).set(BLEN);
-  });
-  e.c32(0).set(TMP);
-  e.l(BLEN).c32(1).op(I32_GE_S).if_(t => {
-    t.c32(BOTTEXT).l(BLEN).op(I32_ADD).c32(1).op(I32_SUB).load8().c32(63).op(I32_EQ)
-      .if_(u => u.c32(1).set(TMP));
-  });
-  e.l(BLEN).c32(3).op(I32_GE_S).if_(t => {
-    t.c32(BOTTEXT).l(BLEN).op(I32_ADD).c32(3).op(I32_SUB).load8().c32(0xEF).op(I32_EQ);
-    t.c32(BOTTEXT).l(BLEN).op(I32_ADD).c32(2).op(I32_SUB).load8().c32(0xBC).op(I32_EQ).op(I32_AND);
-    t.c32(BOTTEXT).l(BLEN).op(I32_ADD).c32(1).op(I32_SUB).load8().c32(0x9F).op(I32_EQ).op(I32_AND);
-    t.if_(u => u.c32(1).set(TMP));
-  });
-  // 她问了问号 且 对方短句 → 接
-  e.l(TMP).l(XLEN).c32(240).op(I32_LE_S).op(I32_AND)
-    .if_(t => wakeLocal(t, LEFT));
-
-  // 追问线索
-  e.c32(TEXT).l(XLEN).c32(T.cues.ptr).call(9).if_(t => wakeLocal(t, LEFT));
-
-  // 「你/您」+ 问句或请求动词
-  e.c32(TEXT).l(XLEN).c32(K.you.ptr).c32(K.you.len).call(7);
-  e.c32(TEXT).l(XLEN).c32(K.nin.ptr).c32(K.nin.len).call(7).op(I32_OR).set(H);
-  e.l(H).if_(t => {
-    t.c32(TEXT).l(XLEN).c32(T.qmarks.ptr).call(9);
-    t.c32(TEXT).l(XLEN).c32(T.verbs.ptr).call(9).op(I32_OR);
-    t.if_(u => wakeLocal(u, LEFT));
-  });
-
-  // 句首连接词
-  e.c32(TEXT).l(XLEN).c32(T.connectives.ptr).call(11).if_(t => wakeLocal(t, LEFT));
-
-  passPlain(e);
+  // params: 0=ptr, 1=len; locals: 2=pos, 3=unused
+  e.call(0).l(1).op(I32_SUB).set(2);
+  e.l(2).c32(0).op(I32_LT_S).if_(t => t.c32(-1).ret());
+  e.block(b => b.loop(l => {
+    l.l(2).c32(0).op(I32_LT_S).brIf(1);
+    l.l(2).l(0).l(1).call(3).if_(t => t.l(2).ret());
+    l.l(2).c32(1).op(I32_SUB).set(2);
+    l.br(0);
+  }));
+  e.c32(-1);
   return e.b;
 }
 
+
+
+// 18: emitJsonString(pos) -> () —— 从开引号原样输出一段 JSON 字符串（含引号）
+function fEmitJsonString() {
+  const e = new E();
+  const POS = 1, B = 2, ESC = 3;
+  e.l(0).set(POS);
+  e.c32(0).set(ESC);
+  e.block(b => b.loop(l => {
+    l.l(POS).call(1).set(B);
+    l.l(B).c32(-1).op(I32_EQ).if_(t => t.ret());
+    l.l(B).call(2);
+    l.l(POS).c32(1).op(I32_ADD).set(POS);
+    l.l(ESC).if_(t => t.c32(0).set(ESC), t => {
+      t.l(B).c32(92).op(I32_EQ).if_(u => u.c32(1).set(ESC));
+      t.l(ESC).op(EQZ).if_(u => {
+        u.l(B).c32(34).op(I32_EQ).if_(v => v.ret());
+      });
+    });
+    l.br(0);
+  }));
+  return e.b;
+}
+
+// 19: findInputText(objPos) -> i32 —— 在 input 对象内只取直属 text 键的开引号位置
+function fFindInputText(K) {
+  const e = new E();
+  const POS = 1, DEPTH = 2, STR = 3, ESC = 4, START = 5, B = 6;
+  e.l(0).set(POS);
+  e.c32(0).set(DEPTH);
+  e.c32(0).set(STR);
+  e.c32(0).set(ESC);
+  e.block(b => b.loop(l => {
+    l.l(POS).call(1).set(B);
+    l.l(B).c32(-1).op(I32_EQ).if_(t => t.c32(-1).ret());
+    l.l(STR).if_(t => {
+      t.l(ESC).if_(u => u.c32(0).set(ESC), u => {
+        u.l(B).c32(92).op(I32_EQ).if_(v => v.c32(1).set(ESC));
+        u.l(ESC).op(EQZ).if_(v => {
+          u.l(B).c32(34).op(I32_EQ).if_(w => {
+            w.c32(0).set(STR);
+            w.l(DEPTH).c32(1).op(I32_EQ).if_(x => {
+              x.l(POS).l(START).op(I32_SUB).c32(4).op(I32_EQ).if_(y => {
+                y.l(START).c32(K.textKey.ptr).c32(4).call(3).if_(z => {
+                  z.l(POS).c32(1).op(I32_ADD).call(1).c32(58).op(I32_EQ).if_(a => {
+                    a.l(POS).c32(2).op(I32_ADD).ret(); // 冒号后的值开引号
+                  });
+                });
+              });
+            });
+          });
+        });
+      });
+    }, t => {
+      t.l(B).c32(34).op(I32_EQ).if_(u => {
+        u.c32(1).set(STR);
+        u.l(POS).c32(1).op(I32_ADD).set(START);
+      });
+      t.l(B).c32(123).op(I32_EQ).if_(u => u.l(DEPTH).c32(1).op(I32_ADD).set(DEPTH));
+      t.l(B).c32(125).op(I32_EQ).if_(u => {
+        u.l(DEPTH).c32(1).op(I32_SUB).set(DEPTH);
+        u.l(DEPTH).op(EQZ).if_(v => v.c32(-1).ret());
+      });
+    });
+    l.l(POS).c32(1).op(I32_ADD).set(POS);
+    l.br(0);
+  }));
+  e.c32(-1);
+  return e.b;
+}
+
+// 20: run()
+function fRun(K, T) {
+  const e = new E();
+  const N = 0, P = 1, LB = 2, SLEN = 3, TLEN = 4, XLEN = 5, BLEN = 6,
+    ATME = 7, MSG = 8, INTR = 9, LEFT = 10, TMP = 11, H = 12, STATE = 13,
+    PIN = 14, AFTER = 15, PTEXT = 16;
+  const NOW = 17, AT = 18, DIFF = 19;
+
+  const find0 = (key) => { e.c32(0).c32(key.ptr).c32(key.len).call(4); return e; };
+  const findFrom = (local, key) => { e.l(local).c32(key.ptr).c32(key.len).call(4); return e; };
+  const replyFallback = () => {
+    emitStr(e, '""}'); // state 前缀已输出，只补空 text 与闭合
+    e.c32(0).ret();
+  };
+
+  e.call(0).set(N);
+
+  // 信封顶层 capability 决定输出形状，不依赖任何 compat 层。
+  find0(K.replyCap);
+  e.c32(-1).op(I32_NE).if_(t => {
+    // ===== chat.reply@1（enhance）：回显 input.text，确认额度 =====
+    e.c32(K.state.ptr).c32(K.state.len).call(17).set(STATE);
+    e.c32(0).set(TMP);
+    findFrom(STATE, K.following).c32(-1).op(I32_NE).set(TMP);
+    e.c32(0).set(LEFT);
+    findFrom(STATE, K.left).set(P);
+    e.l(P).c32(-1).op(I32_NE).if_(u => {
+      u.l(P).c32(K.left.len).op(I32_ADD).call(14).set(LEFT);
+    });
+    e.l(TMP).op(EQZ).if_(u => u.c32(TURNS).set(LEFT));
+
+    // 输出顺序与 reference.js 一致：state 在前，text 在后。
+    emitStr(e, '{"state":{"left":');
+    e.l(LEFT).call(16);
+    emitStr(e, ',"interrupted":false},"text":');
+
+    find0(K.input).set(PIN);
+    e.l(PIN).c32(-1).op(I32_EQ).if_(replyFallback);
+    e.l(PIN).c32(K.input.len).op(I32_ADD).c32(1).op(I32_SUB).call(19).set(PTEXT);
+    e.l(PTEXT).c32(-1).op(I32_EQ).if_(replyFallback);
+    e.l(PTEXT).call(1).call(2); // 先输出开引号
+    e.l(PTEXT).c32(1).op(I32_ADD).call(18); // 从内容起扫描至闭引号
+    emitStr(e, '}');
+    e.c32(0).ret();
+  }, t => {
+    // ===== chat.pre_reply@1（gate）：接话判定 =====
+    find0(K.message).set(MSG);
+    e.l(MSG).c32(-1).op(I32_EQ).if_(passPlain);
+
+    e.c32(K.state.ptr).c32(K.state.len).call(17).set(STATE);
+    e.c32(0).set(LEFT);
+    findFrom(STATE, K.left).set(P);
+    e.l(P).c32(-1).op(I32_NE).if_(u => {
+      u.l(P).c32(K.left.len).op(I32_ADD).call(14).set(LEFT);
+    });
+    findFrom(STATE, K.interrupted).c32(-1).op(I32_NE).set(INTR);
+
+    findFrom(MSG, K.atMe).c32(-1).op(I32_NE).set(ATME);
+    find0(K.lastBot).set(LB);
+    e.l(LB).c32(-1).op(I32_EQ).if_(passPlain);
+
+    e.l(ATME).if_(u => passConst(u, TURNS, 'false'));
+
+    findFrom(LB, K.target).set(P);
+    e.l(P).c32(-1).op(I32_EQ).if_(passPlain);
+    e.l(P).c32(K.target.len).op(I32_ADD).c32(TARGET).c32(64).call(5).set(TLEN);
+
+    findFrom(MSG, K.sender).set(P);
+    e.l(P).c32(-1).op(I32_EQ).if_(passPlain);
+    e.l(P).c32(K.sender.len).op(I32_ADD).c32(SENDER).c32(64).call(5).set(SLEN);
+
+    e.l(SLEN).l(TLEN).op(I32_NE).if_(u => passLocal(u, LEFT, 'true'));
+    e.c32(SENDER).c32(0).c32(TARGET).l(TLEN).call(6).op(EQZ)
+      .if_(u => passLocal(u, LEFT, 'true'));
+
+    e.l(INTR).if_(u => passPlain(u));
+    e.l(LEFT).c32(1).op(I32_GE_S).op(EQZ).if_(u => passPlain(u));
+
+    e.c64(0).set(NOW);
+    find0(K.now).set(P);
+    e.l(P).c32(-1).op(I32_NE).if_(u => {
+      u.l(P).c32(K.now.len).op(I32_ADD).call(15).set(NOW);
+    });
+    findFrom(LB, K.at).set(P);
+    e.l(P).c32(-1).op(I32_EQ).if_(u => passPlain(u));
+    e.l(P).c32(K.at.len).op(I32_ADD).call(15).set(AT);
+    e.l(AT).c64(0).op(I64_EQ).if_(u => passPlain(u));
+    e.l(NOW).l(AT).op(I64_SUB).set(DIFF);
+    e.l(DIFF).c64(WINDOW_MS).op(I64_GT_S).if_(u => passPlain(u));
+
+    findFrom(MSG, K.mentioned).set(P);
+    e.l(P).c32(-1).op(I32_NE).if_(u => {
+      u.l(P).c32(K.mentioned.len).op(I32_ADD).call(13).call(1).c32(93).op(I32_EQ).op(EQZ)
+        .if_(v => passLocal(v, LEFT, 'true'));
+    });
+
+    findFrom(MSG, K.text).set(P);
+    e.l(P).c32(-1).op(I32_EQ).if_(u => passPlain(u));
+    e.l(P).c32(K.text.len).op(I32_ADD).c32(TEXT).c32(901).call(5).set(XLEN);
+    e.l(XLEN).op(EQZ).if_(u => passPlain(u));
+    e.l(XLEN).c32(901).op(I32_GE_S).if_(u => passPlain(u));
+
+    e.c32(TEXT).l(XLEN).c32(T.urls.ptr).call(11).if_(u => passPlain(u));
+    e.c32(TEXT).l(XLEN).c32(T.acks.ptr).call(10).if_(u => passPlain(u));
+
+    e.c32(0).set(BLEN);
+    findFrom(LB, K.text).set(P);
+    e.l(P).c32(-1).op(I32_NE).if_(u => {
+      u.l(P).c32(K.text.len).op(I32_ADD).c32(BOTTEXT).c32(900).call(5).set(BLEN);
+    });
+    e.c32(0).set(TMP);
+    e.l(BLEN).c32(1).op(I32_GE_S).if_(u => {
+      u.c32(BOTTEXT).l(BLEN).op(I32_ADD).c32(1).op(I32_SUB).load8().c32(63).op(I32_EQ)
+        .if_(v => v.c32(1).set(TMP));
+    });
+    e.l(BLEN).c32(3).op(I32_GE_S).if_(u => {
+      u.c32(BOTTEXT).l(BLEN).op(I32_ADD).c32(3).op(I32_SUB).load8().c32(0xEF).op(I32_EQ);
+      u.c32(BOTTEXT).l(BLEN).op(I32_ADD).c32(2).op(I32_SUB).load8().c32(0xBC).op(I32_EQ).op(I32_AND);
+      u.c32(BOTTEXT).l(BLEN).op(I32_ADD).c32(1).op(I32_SUB).load8().c32(0x9F).op(I32_EQ).op(I32_AND);
+      u.if_(v => v.c32(1).set(TMP));
+    });
+    e.l(TMP).l(XLEN).c32(240).op(I32_LE_S).op(I32_AND)
+      .if_(u => wakeLocal(u, LEFT));
+
+    e.c32(TEXT).l(XLEN).c32(T.cues.ptr).call(9).if_(u => wakeLocal(u, LEFT));
+
+    e.c32(TEXT).l(XLEN).c32(K.you.ptr).c32(K.you.len).call(7);
+    e.c32(TEXT).l(XLEN).c32(K.nin.ptr).c32(K.nin.len).call(7).op(I32_OR).set(H);
+    e.l(H).if_(u => {
+      u.c32(TEXT).l(XLEN).c32(T.qmarks.ptr).call(9);
+      u.c32(TEXT).l(XLEN).c32(T.verbs.ptr).call(9).op(I32_OR);
+      u.if_(v => wakeLocal(v, LEFT));
+    });
+
+    e.c32(TEXT).l(XLEN).c32(T.connectives.ptr).call(11).if_(u => wakeLocal(u, LEFT));
+
+    passPlain(e);
+  });
+  e.c32(0); // 两支均已 ret，此处仅满足验证器的函数返回栈要求
+  return e.b;
+}
 function vec(items) {
   const out = [];
   const uleb = (n) => { let v = n >>> 0; do { let b = v & 0x7f; v >>>= 7; if (v) b |= 0x80; out.push(b); } while (v); };
@@ -573,7 +651,8 @@ function build() {
   const { data, T, K } = pack();
   const bodies = [
     fEq(), fFind(), fCopy(), fEqAt(), fBufHas(), fBufEqLower(), fTableHas(), fTableEq(),
-    fTableStarts(), fStrlen(), fSkipSpaces(), fNum32(), fNum64(), fEmitNum(), fRun(K, T),
+    fTableStarts(), fStrlen(), fSkipSpaces(), fNum32(), fNum64(), fEmitNum(),
+    fFindLast(), fEmitJsonString(), fFindInputText(K), fRun(K, T),
   ];
   const types = [
     [0x60, 0x00, 0x01, 0x7f],                            // 0 () -> i32
@@ -582,12 +661,13 @@ function build() {
     [0x60, 0x03, 0x7f, 0x7f, 0x7f, 0x01, 0x7f],          // 3 (i32,i32,i32) -> i32
     [0x60, 0x04, 0x7f, 0x7f, 0x7f, 0x7f, 0x01, 0x7f],    // 4 (i32 x4) -> i32
     [0x60, 0x01, 0x7f, 0x01, 0x7e],                      // 5 (i32) -> i64
+    [0x60, 0x02, 0x7f, 0x7f, 0x01, 0x7f],                // 6 (i32,i32) -> i32
   ];
-  const funcTypes = [3, 3, 3, 4, 4, 4, 3, 3, 3, 1, 1, 1, 5, 2, 0];
+  const funcTypes = [3, 3, 3, 4, 4, 4, 3, 3, 3, 1, 1, 1, 5, 2, 6, 2, 1, 0];
   const imports = [
-    [...str('whale'), ...str('input_size'), 0x00, 0x00],
-    [...str('whale'), ...str('input_byte'), 0x00, 0x01],
-    [...str('whale'), ...str('output_byte'), 0x00, 0x02],
+    [...str('whale_plugin'), ...str('input_size'), 0x00, 0x00],
+    [...str('whale_plugin'), ...str('input_byte'), 0x00, 0x01],
+    [...str('whale_plugin'), ...str('output_byte'), 0x00, 0x02],
   ];
   // 局部声明：vec( (count, type) ... )
   const locals = [
@@ -605,7 +685,10 @@ function build() {
     [0x01, 0x03, 0x7f],                                  // 14 i,v,d
     [0x02, 0x02, 0x7f, 0x01, 0x7e],                      // 15 i,d + i64 acc
     [0x01, 0x02, 0x7f],                                  // 16 i,d
-    [0x02, 0x0d, 0x7f, 0x03, 0x7e],                      // 17 run: 13 i32 + 3 i64
+    [0x01, 0x02, 0x7f],                                  // 17 findLast: pos, b
+    [0x01, 0x03, 0x7f],                                  // 19 emitJsonString: pos,b,esc
+    [0x01, 0x06, 0x7f],                                  // 20 findInputText: 6 i32
+    [0x02, 0x11, 0x7f, 0x03, 0x7e],                      // 21 run: 17 i32 + 3 i64
   ];
 
   const codeVec = bodies.map((body, i) => {
@@ -628,14 +711,17 @@ function build() {
     ...section(0x02, vec(imports)),
     ...section(0x03, vec(funcTypes.map((t) => [t]))),
     ...section(0x05, vec([[0x01, 0x01, 0x01]])),
-    ...section(0x07, vec([[...str('run'), 0x00, 0x11]])),
+    ...section(0x07, vec([[...str('run'), 0x00, 0x14]])),
     ...section(0x0a, vec(codeVec)),
     ...section(0x0b, vec([dataSegment])),
   ];
   return Buffer.from(module);
 }
 
-function run(wasmBytes, inputBytes) {
+function run(wasmBytes, payload) {
+  const inputBytes = Buffer.isBuffer(payload)
+    ? payload
+    : Buffer.from(JSON.stringify(payload), 'utf8');
   const out = [];
   const imports = {
     input_size: () => inputBytes.length,
@@ -643,9 +729,10 @@ function run(wasmBytes, inputBytes) {
     output_byte: (v) => { out.push(v & 0xff); },
   };
   const module = new WebAssembly.Module(wasmBytes);
-  const instance = new WebAssembly.Instance(module, { whale: imports });
+  const instance = new WebAssembly.Instance(module, { whale_plugin: imports });
   if (instance.exports.run() !== 0) throw new Error('run 返回非 0');
-  return Buffer.from(out);
+  const result = Buffer.from(out);
+  return Buffer.isBuffer(payload) ? result : JSON.parse(result.toString('utf8'));
 }
 
 module.exports = { build, run };
