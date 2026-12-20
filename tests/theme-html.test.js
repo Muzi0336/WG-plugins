@@ -12,7 +12,7 @@ const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'theme-html-package-'));
 const fixture = path.join(temp, 'fixture-source');
 fs.mkdirSync(path.join(fixture, 'ui'), {recursive: true});
 const fixtureManifest = {format: 'whale-plugin/1', kind: 'theme', id: 'fixture-html', name: 'HTML fixture', author: 'Tests', version: '1.0.0', minAppVersion: '4.9.0', description: 'HTML theme packaging regression', entry: 'theme.json', runtime: 'theme-runtime'};
-const fixtureTheme = {schema: 1, id: fixtureManifest.id, name: fixtureManifest.name, type: 'full', permissions: ['storage'], ui: {layout: 'full', engine: 'html', entry: 'ui/index.html', script: 'ui/app.js', fallback: 'native', assets: ['ui/style.css']}};
+const fixtureTheme = {schema: 1, id: fixtureManifest.id, name: fixtureManifest.name, type: 'full', permissions: ['storage', 'stickers.read', 'stickers.write', 'diagnostics.read', 'plugins.read'], ui: {layout: 'full', engine: 'html', entry: 'ui/index.html', script: 'ui/app.js', fallback: 'native', assets: ['ui/style.css']}};
 fs.writeFileSync(path.join(fixture, 'plugin.json'), JSON.stringify(fixtureManifest));
 fs.writeFileSync(path.join(fixture, 'theme.json'), JSON.stringify(fixtureTheme));
 fs.writeFileSync(path.join(fixture, 'ui/index.html'), '<html><body>Fixture</body></html>');

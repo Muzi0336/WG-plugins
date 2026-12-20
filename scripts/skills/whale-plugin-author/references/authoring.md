@@ -142,6 +142,15 @@ exports.providers = {
 
 `settings` 最多 50 项，支持 `boolean` 和 `number`；数值设置必须同时给出有限的 `min/default/max`。主题元数据权限与插件清单权限是不同入口，实际 SDK 和最低版本以对应客户端文档为准。制作后按下文的 `test`、`market-check`、`pack` 检查，打出的 ZIP 再做 `test`。打包成功仅证明静态资源闭环，仍需客户端安装、权限拒绝、应用、升级与回滚验收。
 
+本轮 4.9.0 宿主开发快照还提供以下固定业务接口；本地协议快照与校验通过不代表这些能力已经随正式客户端发布。先查询 `whale.capabilities.get()`，再调用已授权接口。候选预加载期间不开放这些业务读取与写入。
+
+| 主题权限 | JavaScript 接口与范围 |
+| --- | --- |
+| `stickers.read` | `whale.stickers.getStatus()` 返回分类计数，`whale.stickers.list({limit, category})` 返回逻辑标识、分类与标签；列表最多 100 项，不提供图片正文或本地路径。 |
+| `stickers.write` | `whale.stickers.rescan()` 请求宿主确认后重新扫描图库；声明权限不代表可以静默执行。 |
+| `diagnostics.read` | `whale.diagnostics.summary()` 读取固定运行状态、桥接状态与脱敏计数，不读取日志正文、账号、凭据或本地路径。 |
+| `plugins.read` | `whale.plugins.list({limit})` 最多返回 100 项，仅含 `id/name/version/kind/enabled`；不返回完整清单、插件配置或安装路径。 |
+
 ## 主题 chrome
 
 独立主题可在 `theme.json` 的 `ui.chrome` 中声明启动器外观 token。字段均可选；未知字段、非法枚举、类型错误或越界数字会被市场静态校验拒绝。轻量与局部页面主题的 `minAppVersion` 不得低于 `protocol.json` 的 `registry.themes.minAppVersion`（当前 4.5.0）；`ui.layout: "full"` 完整 HTML 主题不得低于 `registry.themes.packageSchema.fullLayout.minAppVersion`（当前 4.9.0）。两者统一使用 `schema: 1`，布局能力决定客户端最低要求。市场 ZIP 校验与作者 `market-check` 都会拒绝完整布局低报最低版本的包。

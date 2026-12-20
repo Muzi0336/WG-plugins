@@ -21,6 +21,11 @@ class HtmlThemeSchemaTests(unittest.TestCase):
     def test_full_schema_one_assets(self):
         self.assertEqual(self.check(self.theme()), {'ui/index.html', 'ui/app.js', 'ui/style.css', 'ui/preview.png'})
 
+    def test_accepts_registered_business_permissions(self):
+        theme = self.theme()
+        theme['permissions'] = ['stickers.read', 'stickers.write', 'diagnostics.read', 'plugins.read']
+        self.assertTrue(self.check(theme))
+
     def test_full_layout_requires_registered_host_version(self):
         from pathlib import Path
         registry = json.loads((Path(__file__).parent / 'protocol.json').read_text(encoding='utf-8'))['registry']

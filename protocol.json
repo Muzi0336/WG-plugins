@@ -1,11 +1,11 @@
 {
   "_source": {
     "repo": "https://github.com/Muzi0336/whale_girl",
-    "commit": "53c910581a337d77e0129906fc38c589ae92a780",
+    "commit": "f0dec5e87a28fb005faa4df15ca0644e8a851aeb",
     "path": "src/services/pluginProtocolRegistry.json",
-    "sha256": "aa901f23ba480d9388d99a93fdce883330b35be15cc31d58e1aab9f16254cbf9",
-    "copiedAt": "2026-12-21",
-    "commitNote": "同步 Schema 1 HTML 完整布局、主题元数据、预览与提醒权限；宿主提交仅本地固定，尚未推送。"
+    "sha256": "7aa60d44585bd45a7cb8d4242d655871d788aed7ff9cb6eaaad07889200091c9",
+    "copiedAt": "2026-12-20",
+    "commitNote": "同步 Schema 1 表情包读取与扫描、脱敏诊断和插件摘要权限；宿主提交仅本地固定，尚未推送。"
   },
   "registry": {
     "format": "whale-plugin/1",
@@ -3051,6 +3051,10 @@
           "persona.write",
           "reminders.read",
           "reminders.write",
+          "stickers.read",
+          "stickers.write",
+          "diagnostics.read",
+          "plugins.read",
           "navigation",
           "storage",
           "window"

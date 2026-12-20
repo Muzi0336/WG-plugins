@@ -78,6 +78,8 @@
 
 主题清单固定 `entry: "theme.json"`、`runtime: "theme-runtime"`，不得写 `level`、`provides`、`calls`、`settingsSchema`、`dataAccess` 或 Agent/Node 执行字段。包除 `plugin.json`、`theme.json` 外只含入口引用的 `background/` 或 `ui/` 文件；路径必须安全、资源必须完整且无未声明文件。详细 schema 与资源限制见 `protocol.json` 及宿主 `launcher_flutter/docs/theme-packages.md`。
 
+主题的 `permissions` 允许值见 `registry.themes.packageSchema.permissions`。当前开发快照新增 `stickers.read`、`stickers.write`、`diagnostics.read` 和 `plugins.read`：分别用于图库逻辑列表与计数、经宿主确认的重新扫描、脱敏诊断摘要和固定字段的已安装插件列表。不提供任意 API 调用、日志正文、账号、凭据、完整插件清单或本地路径。使用前查询客户端能力；固定的开发来源提交不证明旧正式客户端已经支持，候选预加载期间拒绝这些业务接口。
+
 `background.image` 与 `background.html` 二选一；HTML 可配 `script` 实现动态壁纸。页面引擎为 `widget`、`dart`、`html`，`replace` / `overlay` 只作用于页面主体；主题可改导航外观，但宿主仍保留危险操作确认。HTML/JS 是可执行数据，客户端隔离 WebView；可信市场门禁只静态校验，绝不执行候选 HTML/JS。
 
 旧 `level: 0`、`theme-data` 和 `level: 1 + theme-runtime` 一律拒绝，不做兼容迁移。当前市场没有已发布的 0 级主题包需要转换。

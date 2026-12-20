@@ -965,7 +965,7 @@ def _check_theme_metadata(theme, where):
             check(isinstance(values, list) and values and all(isinstance(v, str) and v in ('windows', 'linux', 'macos') for v in values) and len(set(values)) == len(values), f'{where}.compatibility.platforms: invalid platforms')
     if 'permissions' in theme:
         values = theme['permissions']
-        allowed = {'runtime.read', 'runtime.control', 'settings.read', 'settings.write', 'persona.read', 'persona.write', 'reminders.read', 'reminders.write', 'navigation', 'storage', 'window'}
+        allowed = {'runtime.read', 'runtime.control', 'settings.read', 'settings.write', 'persona.read', 'persona.write', 'reminders.read', 'reminders.write', 'stickers.read', 'stickers.write', 'diagnostics.read', 'plugins.read', 'navigation', 'storage', 'window'}
         check(isinstance(values, list) and all(isinstance(v, str) and v in allowed for v in values) and len(set(values)) == len(values), f'{where}.permissions: invalid permissions')
     if 'settings' in theme:
         items = theme['settings']
