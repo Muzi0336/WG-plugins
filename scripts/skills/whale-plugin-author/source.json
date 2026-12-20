@@ -11,11 +11,11 @@
   },
   "host": {
     "repo": "https://github.com/Muzi0336/whale_girl",
-    "commit": "be7d0646c4e21e9e861594ad880be6294fa6db65",
+    "commit": "53c910581a337d77e0129906fc38c589ae92a780",
     "path": "src/services/pluginProtocolRegistry.json",
-    "sha256": "39d776b4ba283b6b45f3e275b2d17fc97e98979c0f4a5942a6aacc41dcc939df",
-    "copiedAt": "2026-12-13",
-    "commitNote": "同步固定宿主提交的注册表、清单校验与受限 Wasm 实现；作者文档按当前市场规则维护。"
+    "sha256": "aa901f23ba480d9388d99a93fdce883330b35be15cc31d58e1aab9f16254cbf9",
+    "copiedAt": "2026-12-21",
+    "commitNote": "同步 Schema 1 HTML 完整布局、主题元数据、预览与提醒权限；宿主提交仅本地固定，尚未推送。"
   },
   "marketCommit": "d009ef6c6a96b4441ce29351e452f5f6e2ce65f2548c48c521319e9a7a0de5ce",
   "upstream": [
@@ -40,8 +40,8 @@
     {
       "source": "src/services/pluginProtocolRegistry.json",
       "file": "scripts/lib/pluginProtocolRegistry.json",
-      "sha256": "39d776b4ba283b6b45f3e275b2d17fc97e98979c0f4a5942a6aacc41dcc939df",
-      "commit": "be7d0646c4e21e9e861594ad880be6294fa6db65"
+      "sha256": "aa901f23ba480d9388d99a93fdce883330b35be15cc31d58e1aab9f16254cbf9",
+      "commit": "53c910581a337d77e0129906fc38c589ae92a780"
     },
     {
       "source": "docs/插件协议.md",
@@ -70,11 +70,11 @@
     },
     {
       "file": "validate.py",
-      "sha256": "b063f08f4bed648d4103ed85d1183573accf02984be205b2e41acad94c27f7e4"
+      "sha256": "2177d715094451682f447b712b2e1c41e21205642f235459b98d3addcbd7c14b"
     },
     {
       "file": "protocol.json",
-      "sha256": "bdb1a6f428d7dec55d5c3600a9d5128ceb3d1f9447bab41ace0948df59fd493e"
+      "sha256": "7d03329d9817671d08ecd235ef92d6624bef9df72f09f2221d4150c3bf0d52c9"
     },
     {
       "file": "docs/submission.md",
@@ -152,10 +152,10 @@
     "assets/templates/theme/test.js": "996bea3930dd1eb78f6753273fa772277036e06af64c8b7fbd12acca86d4f1d7",
     "assets/templates/theme/theme.json": "8f62e4bf7aa34aa68fc148e1f2d52212521166da011e0d9651e437d531909c03",
     "assets/templates/theme/ui/page.html": "4b0f9aa6a68ef44d4f9351e4179e2b78faecb1537ad856b5a54143ad5092f0de",
-    "protocol.json": "bdb1a6f428d7dec55d5c3600a9d5128ceb3d1f9447bab41ace0948df59fd493e",
+    "protocol.json": "7d03329d9817671d08ecd235ef92d6624bef9df72f09f2221d4150c3bf0d52c9",
     "references/adaptation.md": "e5febaecea8231ac743f05825fb6335cb534fb1ab8c594e0ae4c3a64f1a920de",
     "references/agent-tools.md": "aa8eadb6124352e506b6afc3edb7ce69e8d89d15c253538fda593680bb28447d",
-    "references/authoring.md": "b587c9d1dc2d7f068fcea946afcd56c6d2dec99d4357e6d261cb9b32e03c1cd7",
+    "references/authoring.md": "d5b505a935252e0d2472cd6828f7183760bf28e5a1326955ba8e6dafe09daa7b",
     "references/host-capabilities.md": "b6fdcfc5207b5798870f328a48d2820410ae0f1299f5bedf3a058a3be69d30db",
     "references/market.md": "ad298547b5f047288a480d263e32af98a0b18aae03f6a45d7465851999829c4e",
     "references/node-plugins.md": "b698c36038fc091f34d6b5425b346879b0cf699485eb4e6b3c68564461d2b7fd",
@@ -164,16 +164,16 @@
     "references/sticker-packs.md": "a51571b3cc647746be6079ab7ab9871fcdb6110e51ce95eb6a3f28688e8203ee",
     "references/submission.md": "2d96fa7a191d16b6c5666e76096be016a9dd524aa80f8818038f7dac86df53db",
     "references/workflow.md": "701f3f9d2e819767a3800faac606f4b4945696643d41f857bf5407a2c2e16237",
-    "scripts/author.js": "4c9a027cf0dc30163ded020a1aa474a18e4f3383b2fe64038c460ea5ffe06d8b",
+    "scripts/author.js": "366ec08952c0df6f5336958f6ffebce3170840021320106220e2fa3af294f00d",
     "scripts/install.py": "d8b408536ac0b52f537185fc5a36e7ccf76416240654614983f130571517defd",
     "scripts/lib/adapters/stickerPackArchive.js": "14eb4346c9385a10a58f7de10d6b70180aeb72c4ef73d1aee9430708088f98e8",
     "scripts/lib/core/stickerVectors.js": "6344cd52e6656c5ee781c9eceb9da944ff38702285300751ff1b48ad9638a8fc",
     "scripts/lib/host-cli.js": "13b0e4559719f0f8c444c73350551248fd3c0e135d0daf19141432a9f6ca02bc",
     "scripts/lib/market-categories.json": "d63a3c7dcb919830583dd4a8424aea98d3f11e893ba16f903bef4ad8a53ca43f",
-    "scripts/lib/market-validate.py": "b063f08f4bed648d4103ed85d1183573accf02984be205b2e41acad94c27f7e4",
+    "scripts/lib/market-validate.py": "2177d715094451682f447b712b2e1c41e21205642f235459b98d3addcbd7c14b",
     "scripts/lib/pluginProtocol.js": "c724d56a96b320d406183df8eb8913803e46081b9e36704bd5ea76ee0e879341",
-    "scripts/lib/pluginProtocolRegistry.json": "39d776b4ba283b6b45f3e275b2d17fc97e98979c0f4a5942a6aacc41dcc939df",
-    "scripts/lib/protocol.json": "bdb1a6f428d7dec55d5c3600a9d5128ceb3d1f9447bab41ace0948df59fd493e",
+    "scripts/lib/pluginProtocolRegistry.json": "aa901f23ba480d9388d99a93fdce883330b35be15cc31d58e1aab9f16254cbf9",
+    "scripts/lib/protocol.json": "7d03329d9817671d08ecd235ef92d6624bef9df72f09f2221d4150c3bf0d52c9",
     "scripts/lib/unifiedWasm.js": "310efc7c79f9a477835494126dde17ac29e61c44b9ab950c9b484fd53a4a4a4c",
     "scripts/market-check.py": "ee99887638ed7d0978a686823dfcf2fceb1c183cb1de4fd25ba8d66612ccb4ba",
     "scripts/select-level.js": "06b35331b99c60e5ad597a09f290c109eaed925feabb8c4d9e8041c96a7a9fa1",

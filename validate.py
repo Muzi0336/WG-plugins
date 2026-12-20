@@ -57,7 +57,7 @@ IMAGE_MAGIC = {
     'image/jpeg': b'\xff\xd8\xff',
     'image/gif': b'GIF87a',
 }
-THEME_TOP = {'schema', 'id', 'name', 'author', 'version', 'colors', 'font', 'metrics', 'dialog', 'background', 'ui'}
+THEME_TOP = {'schema', 'id', 'name', 'author', 'version', 'colors', 'font', 'metrics', 'dialog', 'background', 'ui', 'type', 'compatibility', 'permissions', 'settings', 'preview'}
 THEME_COLORS = ('accent', 'background', 'surface', 'text', 'muted', 'border', 'field')
 THEME_FONTS = ('Microsoft YaHei UI', 'Microsoft YaHei', 'Segoe UI', 'SimSun')
 THEME_FONT_KEYS = {'family', 'scale'}
@@ -952,6 +952,40 @@ def _contrast(first, second):
     return (light + 0.05) / (dark + 0.05)
 
 
+def _check_theme_metadata(theme, where):
+    if 'type' in theme:
+        check(theme['type'] in ('light', 'partial', 'full'), f'{where}.type: invalid type')
+    if 'compatibility' in theme:
+        compat = theme['compatibility']
+        _theme_object(compat, f'{where}.compatibility', {'sdk', 'platforms'})
+        if 'sdk' in compat:
+            check(isinstance(compat['sdk'], str) and re.fullmatch(r'\^?\d+\.\d+\.\d+', compat['sdk']), f'{where}.compatibility.sdk: invalid range')
+        if 'platforms' in compat:
+            values = compat['platforms']
+            check(isinstance(values, list) and values and all(isinstance(v, str) and v in ('windows', 'linux', 'macos') for v in values) and len(set(values)) == len(values), f'{where}.compatibility.platforms: invalid platforms')
+    if 'permissions' in theme:
+        values = theme['permissions']
+        allowed = {'runtime.read', 'runtime.control', 'settings.read', 'settings.write', 'persona.read', 'persona.write', 'reminders.read', 'reminders.write', 'navigation', 'storage', 'window'}
+        check(isinstance(values, list) and all(isinstance(v, str) and v in allowed for v in values) and len(set(values)) == len(values), f'{where}.permissions: invalid permissions')
+    if 'settings' in theme:
+        items = theme['settings']
+        check(isinstance(items, list) and len(items) <= 50, f'{where}.settings: at most 50 items')
+        seen = set()
+        for i, item in enumerate(items):
+            label = f'{where}.settings[{i}]'
+            _theme_object(item, label, {'key', 'type', 'label', 'default', 'min', 'max'})
+            key = item.get('key')
+            check(isinstance(key, str) and re.fullmatch(r'[a-zA-Z][a-zA-Z0-9_]{0,47}', key) and key not in seen, f'{label}.key: invalid or duplicate key')
+            seen.add(key)
+            check(isinstance(item.get('label'), str) and 0 < len(item['label'].strip()) <= 80, f'{label}.label: invalid label')
+            if item.get('type') == 'boolean':
+                check(type(item.get('default')) is bool and 'min' not in item and 'max' not in item, f'{label}: invalid boolean default or bounds')
+            else:
+                check(item.get('type') == 'number', f'{label}: unsupported setting type')
+                values = [item.get(k) for k in ('min', 'default', 'max')]
+                check(all(type(v) in (int, float) and math.isfinite(v) for v in values) and values[0] <= values[1] <= values[2], f'{label}: invalid number default or bounds')
+
+
 def check_theme(raw, manifest_id, where):
     check(len(raw) <= THEME_LIMIT, f'{where}: theme.json exceeds 64 KiB')
     theme = strict_loads(raw, where)
@@ -973,6 +1007,7 @@ def check_theme(raw, manifest_id, where):
         check(VERSION.fullmatch(theme['version'].strip()),
               f'{where}.version: invalid version')
 
+    _check_theme_metadata(theme, where)
     colors = {}
     if 'colors' in theme:
         check(isinstance(theme['colors'], dict), f'{where}.colors: must be an object')
@@ -1011,7 +1046,7 @@ def check_theme(raw, manifest_id, where):
     assets = set()
     def add_asset(value, label):
         check(isinstance(value, str) and value and not value.startswith('/')
-              and '\\' not in value and all(part not in ('', '.', '..') for part in value.split('/')),
+              and '\\' not in value and ':' not in value and '\x00' not in value and all(part not in ('', '.', '..') for part in value.split('/')),
               f'{label}: unsafe package-relative resource path')
         assets.add(value)
     if 'background' in theme:
@@ -1030,8 +1065,23 @@ def check_theme(raw, manifest_id, where):
         if 'opacity' in bg: check(type(bg['opacity']) in (int, float) and 0 <= bg['opacity'] <= 1, f'{where}.background.opacity: out of range')
     if 'ui' in theme:
         ui = theme['ui']
-        _theme_object(ui, f'{where}.ui', {'surfaces', 'chrome'})
-        check('surfaces' in ui or 'chrome' in ui, f'{where}.ui: must declare surfaces or chrome')
+        full = isinstance(ui, dict) and ui.get('layout') == 'full'
+        _theme_object(ui, f'{where}.ui', {'layout', 'engine', 'entry', 'script', 'fallback', 'assets'} if full else {'surfaces', 'chrome'})
+        check(full or 'surfaces' in ui or 'chrome' in ui, f'{where}.ui: must declare layout, surfaces or chrome')
+        if full:
+            check(ui.get('engine') == 'html' and ui.get('fallback') == 'native', f'{where}.ui: full layout requires html and native fallback')
+            add_asset(ui.get('entry'), f'{where}.ui.entry')
+            check(Path(ui['entry']).suffix.lower() == '.html', f'{where}.ui.entry: must be HTML')
+            if 'script' in ui:
+                add_asset(ui['script'], f'{where}.ui.script')
+                check(Path(ui['script']).suffix.lower() == '.js', f'{where}.ui.script: must be JavaScript')
+            extra = ui.get('assets', [])
+            check(isinstance(extra, list) and len(extra) <= 50, f'{where}.ui.assets: at most 50 assets')
+            seen_assets = set()
+            for asset in extra:
+                add_asset(asset, f'{where}.ui.assets')
+                check(asset not in seen_assets and Path(asset).suffix.lower() in {'.css', '.js', '.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg', '.woff', '.woff2', '.ttf'}, f'{where}.ui.assets: duplicate or unsupported asset')
+                seen_assets.add(asset)
         if 'surfaces' in ui:
             surfaces = ui['surfaces']
             check(isinstance(surfaces, list) and 1 <= len(surfaces) <= 10,
@@ -1053,6 +1103,9 @@ def check_theme(raw, manifest_id, where):
                     check(Path(surface['entry']).suffix.lower() in {'.html', '.htm'}, f'{label}.entry: must be HTML')
         if 'chrome' in ui:
             _check_theme_chrome(ui['chrome'], f'{where}.ui.chrome')
+    if 'preview' in theme:
+        preview = theme['preview']
+        check(isinstance(preview, str) and preview in assets and Path(preview).suffix.lower() in {'.png', '.jpg', '.jpeg', '.webp', '.gif'}, f'{where}.preview: must reference a declared package image')
     visual = bool(colors) or bool(font) or bool(metrics) or bool(dialog)
     check(assets, f'{where}: theme must include a background or page surface resource')
     if len(colors.get('text', '')) == 7 and len(colors.get('background', '')) == 7:

@@ -116,6 +116,32 @@ exports.providers = {
 
 代码必须消费用户保存的设置，并测试缺项、非法值和改变设置后的行为。需要系统提示词或历史时显式申请 `dataAccess` 中的 `model.prompt` / `chat.history`；不要用文件访问绕过宿主数据授权。插件 README 应包含用途、最低版本、等级、provides/calls、设置表、可复制 JSON、故障处理及未实现能力。
 
+## HTML 完整主题（Schema 1）
+
+完整主题和轻量外观共用 `schema: 1`。主题不是分级插件，`plugin.json` 使用 `kind: "theme"`、`runtime: "theme-runtime"`、`entry: "theme.json"`，省略 `level`、`provides`、`calls`、`settingsSchema` 和 `dataAccess`。完整 HTML 主题要求支持该运行时的客户端（本轮开发目标 4.9.0；未发布能力不能当作旧客户端已有能力）。
+
+```json
+{
+  "schema": 1,
+  "id": "my-html-theme",
+  "name": "我的工作台",
+  "type": "full",
+  "compatibility": {"sdk": "^1.0.0", "platforms": ["windows", "linux", "macos"]},
+  "permissions": ["storage"],
+  "settings": [{"key": "compact", "type": "boolean", "label": "紧凑视图", "default": false}],
+  "preview": "ui/preview.png",
+  "ui": {
+    "layout": "full", "engine": "html", "entry": "ui/index.html",
+    "script": "ui/app.js", "fallback": "native",
+    "assets": ["ui/style.css", "ui/preview.png"]
+  }
+}
+```
+
+入口和清单脚本由宿主加载，HTML 不要重复引用 `ui.script`。CSS、图片、字体及其他脚本逐一列入 `ui.assets`（最多 50 项），使用包内相对路径；预览图必须同时列入资源清单。资源只放在 `ui/` 或 `background/`，未声明文件、重复资源、不安全路径和不支持的类型都会被拒绝。主题业务接口使用宿主注入的 `window.whale`，不用直接请求内核地址；初始化完成调用 `whale.theme.ready()`。候选预加载期间只能读取初始化信息，业务写入应在激活后由用户触发并交给宿主确认。
+
+`settings` 最多 50 项，支持 `boolean` 和 `number`；数值设置必须同时给出有限的 `min/default/max`。主题元数据权限与插件清单权限是不同入口，实际 SDK 和最低版本以对应客户端文档为准。制作后按下文的 `test`、`market-check`、`pack` 检查，打出的 ZIP 再做 `test`。打包成功仅证明静态资源闭环，仍需客户端安装、权限拒绝、应用、升级与回滚验收。
+
 ## 主题 chrome
 
 独立主题可在 `theme.json` 的 `ui.chrome` 中声明启动器外观 token。字段均可选；未知字段、非法枚举、类型错误或越界数字会被市场静态校验拒绝。当前主题最低客户端版本仍由 `protocol.json` 的 `registry.themes.minAppVersion` 决定（4.5.0）；只有宿主正式提升主题协议版本时才同步提高。
