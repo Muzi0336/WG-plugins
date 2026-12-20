@@ -652,9 +652,13 @@ function searchOutput(value) {
 async function search(host, input, settings, state, signal) {
   throwIfAborted(signal);
   const message = input && input.message && typeof input.message === 'object' ? input.message : {};
+  const text = safeText(message.text, 16000);
+  // 总开关关闭时不外呼、不改活跃记录、不写状态；返回协议合法的 empty 结果。
+  if (!settings.enabled) {
+    return searchOutput({ text: '', items: [], status: 'empty' });
+  }
   recordActiveChat(state, message);
   saveState(state);
-  const text = safeText(message.text, 16000);
   const queries = buildQueries(text, interests(settings));
   if (!queries.length) {
     const fallback = await call(host, 'search.query@1', { query: text.slice(0, 2000), timeoutMs: 8000 });
@@ -687,10 +691,15 @@ async function search(host, input, settings, state, signal) {
 async function prompt(input, ctx) {
   input = input && typeof input === 'object' ? input : {};
   const settings = normalizeSettings(ctx.settings);
+  // 总开关关闭时完全不干预：不读取、不结算、不写状态文件。
+  if (!settings.enabled) {
+    if (typeof input.system !== 'string') throw new Error('system_unavailable');
+    return { system: input.system };
+  }
   const state = loadState();
   resolvePending(state, input.message, settings);
   recordActiveChat(state, input.message);
-  if (!settings.enabled || !settings.angryEnabled) {
+  if (!settings.angryEnabled) {
     saveState(state);
     if (typeof input.system !== 'string') throw new Error('system_unavailable');
     return { system: input.system };
