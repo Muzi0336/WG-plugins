@@ -68,7 +68,7 @@
 - `version` / `minAppVersion` / `maxAppVersion` 为三段或四段数字版本。只写 minAppVersion 表示跟随该代次的更新，不要求每个补丁都改包；只在确认更高版本不兼容时设 maxAppVersion，或用 appCompatibility 按代次列范围，不臆造上限。
 ### 独立主题包（`kind: "theme"`）
 
-主题是全局 UI 包，不属于数字等级。`theme.json` 保留颜色、字体、间距、圆角和对话框 token，并支持 `background` 动态/静态壁纸、`ui.surfaces` 页面覆盖及 `ui.chrome` 启动器外观。页面 `pages: ["*"]` 可覆盖 status、persona、stickers、voice、moments、reminders、bridge、diagnostics、plugins、settings。当前主题最低版本仍是 `registry.themes.minAppVersion`（4.5.0）。
+主题是全局 UI 包，不属于数字等级。`theme.json` 统一使用 `schema: 1`，保留颜色、字体、间距、圆角和对话框 token，并支持 `background` 动态/静态壁纸、`ui.surfaces` 页面覆盖、`ui.chrome` 启动器外观及 `ui.layout: "full"` 完整 HTML 界面。页面 `pages: ["*"]` 可覆盖 status、persona、stickers、voice、moments、reminders、bridge、diagnostics、plugins、settings。轻量与局部页面主题的 `minAppVersion` 下限由 `registry.themes.minAppVersion` 决定（当前 4.5.0）；完整 HTML 布局的下限由 `registry.themes.packageSchema.fullLayout.minAppVersion` 决定（当前 4.9.0）。市场 ZIP 校验与作者 `market-check` 均按布局检查最低版本，不能通过降低声明适配旧客户端。
 
 `ui.chrome` 字段均可选，未知字段拒绝。`navigation` 支持 `layout: sidebar|rail|bottom`、`itemStyle: pill|tile|underline`、`showLabels` boolean、`width` 56–280；`labels` 与 `icons` 的键仅允许 status/persona/stickers/voice/moments/reminders/bridge/diagnostics/plugins/settings，标签值 1–24 字符，图标值为 dashboard/person/stickers/voice/moments/reminders/bridge/diagnostics/plugins/settings；`groupLabels` 仅允许 workspace/connection/system 字符串。
 
@@ -77,6 +77,8 @@
 `typography` 允许 `navigation` / `title` / `body` / `control` / `input` / `caption` / `label` / `value` / `dialog` / `code` / `table` / `menu` / `tooltip` / `brand` / `navigationGroup` / `icon` 角色，每项可写 `size` 9–40、100–900 的百位整数 `weight`、`lineHeight` 0.8–2.2、`letterSpacing` -2–8；`icon` 用于导航/顶栏 glyph 尺寸。`controls.button.style` 为 `filled|outline|ghost|text`，`controls.input.style` 为 `filled|outline|underline`；button/input `radius` 0–28、button `height` 28–72。`controls.input.height` 为 28–72，严格固定所有单行输入框高度；多行输入框保留内容自适应高度，不受该值约束。`checkbox` 支持 `size` 12–28、`radius` 0–12、`gap` 2–20；`dropdown` 支持 `height` 28–72、`radius` 0–28、`padding` 4–24；`slider` 支持 `trackHeight` 2–12、`thumbRadius` 6–18；`chip` 支持 `height` 24–48、`radius` 0–24；`switch` 支持 `padding` 0–16、`tapTarget: shrink|padded`；`progress` 支持 `thickness` 1–12、`radius` 0–12。
 
 主题清单固定 `entry: "theme.json"`、`runtime: "theme-runtime"`，不得写 `level`、`provides`、`calls`、`settingsSchema`、`dataAccess` 或 Agent/Node 执行字段。包除 `plugin.json`、`theme.json` 外只含入口引用的 `background/` 或 `ui/` 文件；路径必须安全、资源必须完整且无未声明文件。详细 schema 与资源限制见 `protocol.json` 及宿主 `launcher_flutter/docs/theme-packages.md`。
+
+主题的 `permissions` 允许值见 `registry.themes.packageSchema.permissions`。当前开发快照新增 `stickers.read`、`stickers.write`、`diagnostics.read` 和 `plugins.read`：分别用于图库逻辑列表与计数、经宿主确认的重新扫描、脱敏诊断摘要和固定字段的已安装插件列表。不提供任意 API 调用、日志正文、账号、凭据、完整插件清单或本地路径。使用前查询客户端能力；固定的开发来源提交不证明旧正式客户端已经支持，候选预加载期间拒绝这些业务接口。
 
 `background.image` 与 `background.html` 二选一；HTML 可配 `script` 实现动态壁纸。页面引擎为 `widget`、`dart`、`html`，`replace` / `overlay` 只作用于页面主体；主题可改导航外观，但宿主仍保留危险操作确认。HTML/JS 是可执行数据，客户端隔离 WebView；可信市场门禁只静态校验，绝不执行候选 HTML/JS。
 

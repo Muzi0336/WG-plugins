@@ -1,11 +1,11 @@
 {
   "_source": {
     "repo": "https://github.com/Muzi0336/whale_girl",
-    "commit": "be7d0646c4e21e9e861594ad880be6294fa6db65",
+    "commit": "5fc55d34fa9b38ddbc9a992277f0bcca083eac15",
     "path": "src/services/pluginProtocolRegistry.json",
-    "sha256": "39d776b4ba283b6b45f3e275b2d17fc97e98979c0f4a5942a6aacc41dcc939df",
-    "copiedAt": "2026-12-13",
-    "commitNote": "同步固定宿主提交的注册表、清单校验与受限 Wasm 实现；作者文档按当前市场规则维护。"
+    "sha256": "dacb580e4044d7d25cf34970e07b7301f57a23577cfd602e1774cc75a75900c5",
+    "copiedAt": "2026-12-21",
+    "commitNote": "同步主题完整业务编辑与独立授权；本地开发提交，尚未推送或发布。"
   },
   "registry": {
     "format": "whale-plugin/1",
@@ -3010,6 +3010,95 @@
     "themes": {
       "runtime": "theme-runtime",
       "entry": "theme.json",
+      "packageSchema": {
+        "version": 1,
+        "requiredFields": [
+          "schema",
+          "id",
+          "name"
+        ],
+        "optionalFields": [
+          "type",
+          "compatibility",
+          "permissions",
+          "settings",
+          "author",
+          "version",
+          "colors",
+          "font",
+          "metrics",
+          "dialog",
+          "background",
+          "preview",
+          "ui"
+        ],
+        "typeValues": [
+          "light",
+          "partial",
+          "full"
+        ],
+        "platforms": [
+          "windows",
+          "linux",
+          "macos"
+        ],
+        "permissions": [
+          "runtime.read",
+          "runtime.control",
+          "settings.read",
+          "settings.write",
+          "persona.read",
+          "persona.write",
+          "reminders.read",
+          "reminders.write",
+          "stickers.read",
+          "stickers.write",
+          "diagnostics.read",
+          "plugins.read",
+          "voice.read",
+          "voice.write",
+          "moments.read",
+          "moments.write",
+          "persona.content.read",
+          "persona.content.write",
+          "bridge.read",
+          "reminders.settings.read",
+          "reminders.settings.write",
+          "persona.presets.read",
+          "persona.presets.write",
+          "bridge.control",
+          "moments.content.read",
+          "navigation",
+          "storage",
+          "window"
+        ],
+        "settings": {
+          "maxItems": 50,
+          "types": [
+            "boolean",
+            "number"
+          ],
+          "keyPattern": "^[a-zA-Z][a-zA-Z0-9_]{0,47}$",
+          "maxLabelChars": 80
+        },
+        "fullLayout": {
+          "fields": [
+            "layout",
+            "engine",
+            "entry",
+            "script",
+            "fallback",
+            "assets"
+          ],
+          "layout": "full",
+          "engine": "html",
+          "fallback": "native",
+          "minAppVersion": "4.9.0",
+          "entryExtension": ".html",
+          "scriptExtension": ".js",
+          "maxAssets": 50
+        }
+      },
       "minAppVersion": "4.5.0",
       "maxEntryBytes": 65536,
       "maxAssetBytes": 2097152,

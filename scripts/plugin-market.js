@@ -188,7 +188,7 @@ function displayFor(root, directory, manifest) {
 function themeAssets(theme) {
   const assets = new Set();
   const add = value => {
-    if (typeof value !== 'string' || !value || value.includes('\\') || value.startsWith('/')
+    if (typeof value !== 'string' || !value || value.includes('\\') || value.includes(':') || value.includes('\0') || value.startsWith('/')
       || value.split('/').some(part => !part || part === '.' || part === '..')) throw new Error('theme.json 含无效资源路径');
     assets.add(value);
   };
@@ -196,6 +196,11 @@ function themeAssets(theme) {
   if (bg?.image) add(bg.image);
   if (bg?.html) add(bg.html);
   if (bg?.script) add(bg.script);
+  if (theme?.ui?.layout === 'full') {
+    add(theme.ui.entry);
+    if (theme.ui.script) add(theme.ui.script);
+    for (const asset of theme.ui.assets || []) add(asset);
+  }
   for (const surface of theme?.ui?.surfaces || []) {
     add(surface.entry);
     if (surface.script) add(surface.script);
