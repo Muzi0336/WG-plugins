@@ -104,6 +104,26 @@ class RuntimeVerifyTests(unittest.TestCase):
         self.assertIn('`verified`', readme)
         self.assertIn('(verification/', readme)
 
+    def test_blocked_runtime_reports_preserve_oom_evidence_and_restore_pin(self):
+        evidence = {'exit_code': 137, 'oom_killed': True, 'memory_limit_bytes': 268435456}
+
+        def fail(*args, **kwargs):
+            raise runtime_verify.isolated.Blocked('isolation_oom', 'sample@1.0.0 OOMKilled=true', evidence)
+
+        output = self.root / 'output'
+        pin = self.root / 'security/plugin-runtime.json'
+        original = pin.read_bytes()
+        report, code = runtime_verify.verify(self.root, output, runtime=Path('runtime'), isolate_fn=fail)
+        self.assertEqual(code, 2)
+        self.assertEqual(pin.read_bytes(), original)
+        result = report['result']
+        self.assertEqual(result['status'], 'blocked')
+        self.assertEqual(result['error']['code'], 'runtime_verification_failed')
+        self.assertEqual(result['error']['isolation_code'], 'isolation_oom')
+        self.assertEqual(result['error']['container'], evidence)
+        self.assertEqual(runtime_verify.read_json(output / 'isolation-report.json'), result)
+        self.assertEqual(runtime_verify.read_json(output / 'runtime-verification.json')['result'], result)
+
     def test_record_rejects_pin_changed_after_verification(self):
         output = self.root / 'output'
         report, _ = runtime_verify.verify(

@@ -3,8 +3,8 @@
   "purpose": "Pinned host runtime used only by the credential-less isolation job. Files are fetched read-only at this commit and verified by SHA-256 before use; the container adapter re-hashes them inside the image before running.",
   "repository": "Banan1cee/whale_girl",
   "branch": "main",
-  "commit": "75e0b3996e005c6bcd9352a1e8cf6f6fe6486ded",
-  "commit_note": "Pinned current public host main after repository history refresh; rerun fixed-image verification before restoring verified state.",
+  "commit": "a72a6a3087400cdf9a4f784f94543a26b85f65a1",
+  "commit_note": "Verify the host that checks Node entries in chunks and revalidates the worker snapshot before compilation.",
   "protocol": "whale-plugin/1",
   "image": "node:24-bookworm-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54",
   "contract": {
@@ -32,7 +32,7 @@
       "chat.reply@1"
     ],
     "providerSetSha256": "2b0fd97155a025e43c351c055a4da2a2a4146327ee69c893f20184337da97e29",
-    "registrySha256": "ac32e708c0c4b52e5d54293ae96e5a75a4f45420999e7955aa1ee6b0405bfa4e"
+    "registrySha256": "4d4dc2ff3426b8d81a6ab832537e0793cca6a142db2b3aeef4a052081b3e9483"
   },
   "container": {
     "network": "none",
@@ -48,21 +48,21 @@
     "tmpfs": "/tmp:rw,noexec,nosuid,size=16m"
   },
   "files": {
-    "package.json": "a7d6640bab088954d483af915c60ed9ca0b9a52607b7b34040f2bf9bd0d0b5fe",
-    "src/services/capabilitySchema.js": "727877de992f7bc688786fea4a0e5c4d3e4b486ef670b249941a93c173797468",
+    "package.json": "8d6687125e5a70a973ce25347eae9aa50189b3dcef2d8d2fd15c2ef389fd41bf",
+    "src/services/capabilitySchema.js": "75003ab4a5db6537750af4c70586e686cbb045181111450cbf535856b14321ae",
     "src/services/isolatedRunner.js": "95954561ea49c1821e1259f3afd73dd23a5ceecbc4e92d976a0a31c423d70898",
-    "src/services/pluginProtocol.js": "0913d3c77aaefcb1d331d2d17d5ea8e4a7ba1992674b630ac836b245b2166729",
-    "src/services/pluginProtocolRegistry.json": "ac32e708c0c4b52e5d54293ae96e5a75a4f45420999e7955aa1ee6b0405bfa4e",
+    "src/services/pluginProtocol.js": "6e570ff9480749b606a2b973a337688726c7f55ea2e8183f19350da9ae4c7188",
+    "src/services/pluginProtocolRegistry.json": "4d4dc2ff3426b8d81a6ab832537e0793cca6a142db2b3aeef4a052081b3e9483",
     "src/services/pluginTaskAuthorization.js": "47256af015d92612778748cb4c639b3349bcf563a34325ef09fdce8997d2b0bf",
-    "src/services/unifiedCapabilityDispatcher.js": "1663fbe8cac477b8bdd508c1e12fc1c0353105c1191d9009ff61ebdbf50b87e9",
-    "src/services/unifiedPluginRuntime.js": "32b1e0079774ff24914608af0be40b57487e01ccb220874a6be1e8ec3efc048c",
-    "src/services/unifiedPluginWorker.js": "a731667ef2b04cab7efd58792d2d26b23f8218dd1878d3bb5297688574ee5463",
+    "src/services/unifiedCapabilityDispatcher.js": "93ee12ffe227939e76dd0fecdd172130340c9720c0a5d7caeb6a08b176ac13a8",
+    "src/services/unifiedPluginRuntime.js": "cc6345bd06da5257b48f4d7b2a22b3626064727c7362ff576c332594ebbeda29",
+    "src/services/unifiedPluginWorker.js": "a6f62153dc6ecf8035c714d7984c528e1e7d39d744f261134d261d7057980d95",
     "src/services/unifiedWasm.js": "310efc7c79f9a477835494126dde17ac29e61c44b9ab950c9b484fd53a4a4a4c",
     "src/services/unifiedWasmWorker.js": "6a6e609d6c18e78434cd026b2fedc31967c567a1a253e786ac7c22986f6f94f3",
     "src/services/pluginProcessManager.js": "1cf0640076d557e5020d6d14c48cdd8e44c8e2d645df02b41f64e88349c2ce04"
   },
   "harness": {
-    "state": "verified",
+    "state": "pending",
     "adapter": "security/harness/run.cjs",
     "adapter_sha256": "525b6676dee3953ffb539e17545d3c7c4c11c027c37a08356b2047e49a0ea320",
     "required_files": [
@@ -77,15 +77,13 @@
       "src/services/unifiedWasm.js",
       "src/services/unifiedWasmWorker.js"
     ],
-    "reason": "Fixed-image runtime verification passed for all current executable market entries.",
-    "verified_at": "2026-12-09T05:04:47.951704Z",
-    "verified_by": "GitHub Actions runtime-verify"
+    "reason": "Run runtime-verify manually against all executable market entries before enabling the new pin."
   },
   "verification": {
-    "file_hashes": "sha256 of blob bytes at candidate host commit 75e0b3996e005c6bcd9352a1e8cf6f6fe6486ded, read with git show; no runtime code was executed to produce the file hashes.",
+    "file_hashes": "SHA-256 of git blob bytes at host commit a72a6a3087400cdf9a4f784f94543a26b85f65a1.",
     "image_digest": "fixed OCI digest; the gate refuses tag-only images and runs with --pull=never so it never downloads an unpinned image.",
-    "image_status": "Verified by GitHub Actions against all current executable market entries.",
-    "source_binding": "75e0b3996e005c6bcd9352a1e8cf6f6fe6486ded. The pinned registry is generated from the public host plugin runtime and must match the current market protocol snapshot.",
+    "image_status": "Pending GitHub Actions verification for this host commit.",
+    "source_binding": "a72a6a3087400cdf9a4f784f94543a26b85f65a1. The registry hash and provider set are bound to this host commit.",
     "harness_result_binding": "One stdout line is HMAC-signed with a per-run stdin secret known to isolated.py and the adapter; the worker environment is a fixed minimal set. This binds output to one run and detects tampering/mixups, but it is not a complete adversarial isolation claim: candidate and adapter run under the same non-root uid. The host independently rechecks package/runtime hashes and revalidates every provider output schema (outputJson + outputSha256) from the pinned registry.",
     "does_not_prove": "A pass means the declared providers ran inside the constrained container with the pinned runtime. It is not an antivirus result and does not prove the plugin harmless.",
     "bootstrap_record": "security/verification/2026-12-09-runtime-75e0b39.json"

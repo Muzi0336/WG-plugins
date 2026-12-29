@@ -137,16 +137,21 @@ def verify(root, output, runtime=None, fetch_runtime=None,
         report['result'] = result
         code = 0
     except Exception as error:
+        failure = (error.report('runtime_verification_failed') if isinstance(error, isolated.Blocked)
+                   else {'code': 'runtime_verification_failed', 'message': str(error)[:300]})
         report['result'] = {
             'schema': 1,
             'status': 'blocked',
             'entries': [],
-            'error': {'code': 'runtime_verification_failed', 'message': str(error)[:300]},
+            'error': failure,
         }
         code = 2
     write_json(output / 'runtime-verification.json', report)
     write_json(output / 'isolation-report.json', report['result'])
-    print(json.dumps({'status': report['result']['status'], 'entries': len(report['result'].get('entries') or [])}))
+    summary = {'status': report['result']['status'], 'entries': len(report['result'].get('entries') or [])}
+    if 'container' in (report['result'].get('error') or {}):
+        summary['error'] = report['result']['error']
+    print(json.dumps(summary))
     return report, code
 
 

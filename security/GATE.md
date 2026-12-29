@@ -17,12 +17,14 @@
 ## 固定运行时与镜像
 
 <!-- runtime-pin-status:start -->
-`plugin-runtime.json` 固定宿主提交 `75e0b3996e005c6bcd9352a1e8cf6f6fe6486ded`、依赖文件哈希、适配器 SHA-256 及容器镜像摘要。当前 `harness.state` 为 `verified`。2026-12-09T05:04:47.951704Z 已在固定镜像验证当前市场全部可执行条目，记录见[运行验证记录](verification/2026-12-09-runtime-75e0b39.json)。
+`plugin-runtime.json` 固定宿主提交 `a72a6a3087400cdf9a4f784f94543a26b85f65a1`、依赖文件哈希、适配器 SHA-256 及容器镜像摘要。当前 `harness.state` 为 `pending`。固定镜像全部重跑通过前不能标记 `verified`；旧验证记录见[2026-12-09-runtime-75e0b39.json](verification/2026-12-09-runtime-75e0b39.json)，只属于旧提交，不能复用。
 <!-- runtime-pin-status:end -->
 
 维护者在 Actions 手动运行 `runtime-verify`。验证 job 只消费可信输入且无仓库 token；记录 job 不执行插件，只在验证成功后更新 pin、证据与状态说明。自动路径触发只验证，不提交。
 
 镜像由隔离任务按可信 pin 的 digest 预拉取；随后 `docker run --pull=never`，运行时不联网。容器采用非 root、只读根、只读包与宿主挂载、受限 tmpfs、CPU/内存/进程数限制及超时清理。pin 无效、镜像不可用或任务失败时 fail closed。0 级静态主题不依赖可执行运行时 pin。
+
+隔离容器退出 137 时，清理前只读取 Docker 的 OOMKilled、退出码和内存上限。报告的 `error.container` 保留 pin 指定的上限、Docker 返回的上限字节数及终止状态。只有 Docker 确认 `oom_killed: true` 才标为 `isolation_oom`。读取失败时该值为 `null`，保留退出码并阻止通过。运行时复检报告沿用 `runtime_verification_failed`，具体原因见 `error.isolation_code`。无论执行结果如何都尝试强制清理容器，清理失败也会阻止通过。
 
 ## 验证内容
 
