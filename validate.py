@@ -966,7 +966,19 @@ def _check_theme_metadata(theme, where):
     if 'permissions' in theme:
         values = theme['permissions']
         allowed = {'runtime.read', 'runtime.control', 'settings.read', 'settings.write', 'persona.read', 'persona.write', 'reminders.read', 'reminders.write', 'stickers.read', 'stickers.write', 'diagnostics.read', 'plugins.read', 'voice.read', 'voice.write', 'moments.read', 'moments.write', 'moments.content.read', 'persona.content.read', 'persona.content.write', 'persona.presets.read', 'persona.presets.write', 'bridge.read', 'bridge.control', 'reminders.settings.read', 'reminders.settings.write', 'navigation', 'storage', 'window'}
+        allowed.update({'features.embed', 'features.invoke', 'settings.fields.read', 'settings.fields.write'})
         check(isinstance(values, list) and all(isinstance(v, str) and v in allowed for v in values) and len(set(values)) == len(values), f'{where}.permissions: invalid permissions')
+        if {'features.invoke', 'settings.fields.read', 'settings.fields.write'}.intersection(values):
+            check('features.embed' in values, f'{where}: commands and fields require features.embed')
+        if 'features.embed' in values:
+            ui = theme.get('ui')
+            check(isinstance(ui, dict) and ui.get('layout') == 'full' and ui.get('engine') == 'html',
+                  f'{where}: features.embed requires a full HTML theme')
+            compat = theme.get('compatibility', {})
+            check('platforms' not in compat or 'windows' in compat['platforms'],
+                  f'{where}: features.embed requires Windows')
+            check('sdk' not in compat or re.fullmatch(r'(?:\^1\.0\.\d+|\^?1\.1\.0)', compat['sdk']),
+                  f'{where}: incompatible with theme SDK 1.1.0')
     if 'settings' in theme:
         items = theme['settings']
         check(isinstance(items, list) and len(items) <= 50, f'{where}.settings: at most 50 items')
@@ -1013,6 +1025,10 @@ def check_theme(raw, manifest_id, where, *, manifest=None, registry=None):
               f'{where}.version: invalid version')
 
     _check_theme_metadata(theme, where)
+    if manifest is not None and 'features.embed' in theme.get('permissions', []):
+        # 同版本号的开发者配套版可本地安装，公开市场按主线客户端能力判断。
+        check(_version_tuple(manifest['minAppVersion'], f'{where}.minAppVersion') >= (4, 10, 0, 0),
+              f'{where}: features.embed requires minAppVersion >= 4.10.0 in the public market')
     colors = {}
     if 'colors' in theme:
         check(isinstance(theme['colors'], dict), f'{where}.colors: must be an object')
@@ -1071,7 +1087,10 @@ def check_theme(raw, manifest_id, where, *, manifest=None, registry=None):
     if 'ui' in theme:
         ui = theme['ui']
         full = isinstance(ui, dict) and ui.get('layout') == 'full'
-        _theme_object(ui, f'{where}.ui', {'layout', 'engine', 'entry', 'script', 'fallback', 'assets'} if full else {'surfaces', 'chrome'})
+        allowed_ui = {'layout', 'engine', 'entry', 'script', 'fallback', 'assets'} if full else {'surfaces', 'chrome'}
+        if full and 'features.embed' in theme.get('permissions', []):
+            allowed_ui.add('chrome')
+        _theme_object(ui, f'{where}.ui', allowed_ui)
         check(full or 'surfaces' in ui or 'chrome' in ui, f'{where}.ui: must declare layout, surfaces or chrome')
         if full:
             check(ui.get('engine') == 'html' and ui.get('fallback') == 'native', f'{where}.ui: full layout requires html and native fallback')
@@ -1111,8 +1130,11 @@ def check_theme(raw, manifest_id, where, *, manifest=None, registry=None):
     if 'preview' in theme:
         preview = theme['preview']
         check(isinstance(preview, str) and preview in assets and Path(preview).suffix.lower() in {'.png', '.jpg', '.jpeg', '.webp', '.gif'}, f'{where}.preview: must reference a declared package image')
-    visual = bool(colors) or bool(font) or bool(metrics) or bool(dialog)
-    check(assets, f'{where}: theme must include a background or page surface resource')
+    # 纯配色模板直接使用宿主令牌，无运行页面，不能借此省略可执行主题的资源。
+    palette = (bool(colors) and theme.get('type', 'light') == 'light'
+               and not {'ui', 'background', 'settings'}.intersection(theme)
+               and not theme.get('permissions'))
+    check(assets or palette, f'{where}: theme requires a color palette or a declared background or page resource')
     if len(colors.get('text', '')) == 7 and len(colors.get('background', '')) == 7:
         check(_contrast(colors['text'], colors['background']) >= 4.5,
               f'{where}: text/background contrast is below 4.5')

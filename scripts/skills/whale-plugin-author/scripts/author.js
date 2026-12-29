@@ -7,7 +7,7 @@ const { nodeEntryWarning } = require('./lib/node-entry-warning');
 const registry = require('./lib/pluginProtocolRegistry.json');
 const { categories } = require('./lib/market-categories.json');
 const ROOT = path.resolve(__dirname,'..');
-const themeTemplates = ['theme', 'theme-partial', 'theme-full'];
+const themeTemplates = ['theme', 'theme-partial', 'theme-full', 'theme-workspace'];
 const initUsage = `init <new-dir> <${themeTemplates.join('|')}|1..4|agent-tool|agent-tool-node> [--category <id>]`;
 function check(c,m) { if (!c) throw new Error(m); }
 function marketCheck(directory) {
@@ -27,6 +27,7 @@ function inspectThemeEntries(entries, directoryId = null) {
  check(!Object.hasOwn(manifest,'settingsSchema')&&!Object.hasOwn(manifest,'dataAccess'),'themes cannot declare settingsSchema/dataAccess');
  const theme=JSON.parse(entries['theme.json'].toString('utf8'));
  check(theme.schema===1&&theme.id===manifest.id,'theme schema/id mismatch');
+ require('./theme-dev').validatePermissions(theme);
  const refs = new Set();
  const add = value => {
   // Flutter 只接收这些包内路径字符。作者项目的父目录仍可含中文和空格。
@@ -53,7 +54,13 @@ function inspectTheme(directory) {
 
 function main([cmd,target,...args]) {
  check(Number(process.versions.node.split('.')[0])>=18,'Node >=18 required');
- if(['--help','-h'].includes(cmd))return {commands:['doctor','sticker-pack <project.json>','sticker-check <id>-<version>.zip','select <requirements.json>',initUsage,'categories','validate/test/trial <dir-or-zip>','pack <dir> --out <new.zip>','market-check <dir>']};
+ if(['--help','-h'].includes(cmd))return {commands:['doctor','theme list [keyword]','theme serve <dir> [port]','sticker-pack <project.json>','sticker-check <id>-<version>.zip','select <requirements.json>',initUsage,'categories','validate/test/trial <dir-or-zip>','pack <dir> --out <new.zip>','market-check <dir>']};
+ if(cmd==='theme') {
+  check((target==='list' && args.length<=1) || (target==='serve' && args.length>=1 && args.length<=2),
+   'theme list [keyword] | theme serve <dir> [port]');
+  // 复用启动器作者工具的参数解析、输出和预览生命周期。
+  return require('./theme-dev').run([target,...args]);
+ }
  if(cmd==='categories') {
   check(!target,'categories takes no arguments');
   return { categories };
@@ -79,6 +86,12 @@ function main([cmd,target,...args]) {
   }
   const dest=path.resolve(target); check(!fs.existsSync(dest),'Destination exists; refusing overwrite');
   const id=path.basename(dest); check(/^[a-z][a-z0-9-]{0,47}$/.test(id)&&!/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/.test(id),'Directory basename must be a valid plugin id');
+  if (isTheme && args[0]==='theme-workspace') {
+   const dev = require('./theme-dev');
+   dev.initialize(dest,'workspace');
+   return {ok:true,directory:dest,kind:'theme',sdk:dev.developerCatalog().sdk,
+    next:'node .whale-dev/theme-dev.js serve . 4173'};
+  }
   const template=isTheme?args[0]:agentTool?'agent-tool':agentToolNode?'agent-tool-node':String(level);
   fs.cpSync(path.join(ROOT,'assets/templates',template),dest,{recursive:true,errorOnExist:true,force:false});
   const mf=path.join(dest,'plugin.json'), m=JSON.parse(fs.readFileSync(mf,'utf8'));m.id=id;m.name=id;fs.writeFileSync(mf,JSON.stringify(m,null,2)+'\n');
@@ -111,5 +124,5 @@ function main([cmd,target,...args]) {
  if(cmd==='pack') {const out=path.resolve(args[1]);check(out.endsWith('.zip'),'Output must end with .zip');const bytes=core.packZip(result.entries);fs.writeFileSync(out,bytes,{flag:'wx'});return {ok:true,...diagnostics,file:out,bytes:bytes.length,sha256:crypto.createHash('sha256').update(bytes).digest('hex')};}
  return {ok:true,id:result.manifest.id,executed:false,syntaxChecked:cmd==='test',...diagnostics};
 }
-if(require.main===module) {try {console.log(JSON.stringify(main(process.argv.slice(2)),null,2));} catch(e){console.error(e.message);process.exitCode=1;}}
+if(require.main===module) {try {const result=main(process.argv.slice(2));if(result!==undefined)console.log(JSON.stringify(result,null,2));} catch(e){console.error(e.message);process.exitCode=1;}}
 module.exports={main};
