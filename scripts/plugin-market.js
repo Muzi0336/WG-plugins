@@ -223,7 +223,7 @@ function compareVersions(left, right) {
 }
 
 /** Build the index-v5 entry for one source directory, or null when it is not a v5 package. */
-function entryFor(root, directory) {
+function entryFor(root, directory, onNodeEntry) {
   const manifestFile = path.join(directory, 'plugin.json');
   if (!fs.existsSync(manifestFile)) return null;
   const manifestStat = fs.lstatSync(manifestFile);
@@ -291,6 +291,7 @@ function entryFor(root, directory) {
   if (!Buffer.from(packagedManifest).equals(sourceBytes)) {
     throw new Error(`packages/${zipName}: 包内 plugin.json 必须与 plugins/${pluginId}/plugin.json 完全一致`);
   }
+  if (manifest.level === 4) onNodeEntry?.(pluginId, byName.get(policy.entry));
   return {
     manifest,
     manifestSha256: sha256(packagedManifest),
@@ -305,7 +306,7 @@ function entryFor(root, directory) {
 }
 
 /** Collect all whale-plugin/1 entries for index-v5.json. */
-function collectV5(root = ROOT) {
+function collectV5(root = ROOT, onNodeEntry) {
   const plugins = path.join(root, 'plugins');
   const entries = [];
   const mappingFile = path.join(root, 'discussion-issues.json');
@@ -324,7 +325,7 @@ function collectV5(root = ROOT) {
     const directoryStat = fs.lstatSync(directory);
     if (directoryStat.isSymbolicLink()) throw new Error(`plugins/${name}: plugin directory cannot be a link`);
     if (!directoryStat.isDirectory()) continue;
-    const entry = entryFor(root, directory);
+    const entry = entryFor(root, directory, onNodeEntry);
     // 群聊归属判断已内置。仍校验历史源码和包，只从可安装目录撤下。
     if (entry?.manifest.id === 'addressing-guard' && entry.manifest.version === '2.0.0') continue;
     if (entry) entries.push({ ...entry,

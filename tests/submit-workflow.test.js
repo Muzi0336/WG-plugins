@@ -148,3 +148,54 @@ test('市场拒绝把 Node 项目改标为受限 Wasm，拒绝给主题加等级
     assert.ok(!fs.existsSync(path.join(temp, 'packages', manifest.id + '-' + manifest.version + '.zip')));
   }
 });
+
+test('四级插件资源预警覆盖作者工具和市场包，不输出源码、不改变验收结果', t => {
+  const temp = market(t);
+  const project = 'plugins/size-check';
+  const entry = path.join(temp, project, 'plugin.js');
+  run(temp, [cli, 'init', project, '4']);
+  const inspect = (...args) => JSON.parse(run(temp, [cli, ...args]).stdout);
+  assert.equal(inspect('test', project).warnings, undefined);
+  const chunk = 'AA+/'.repeat(32 * 1024 - 1) + 'AA==';
+  fs.writeFileSync(entry, `throw Error('不得执行');\nconst first='data:image/png;base64,${chunk}', second='${chunk}';\n`);
+  const expected = inspect('test', project);
+  assert.equal(expected.ok, true);
+  assert.equal(expected.executed, false);
+  assert.equal(expected.warnings?.length, 1);
+  const [warning] = expected.warnings;
+  assert.equal(warning.code, 'node_entry_memory');
+  assert.equal(warning.entryBytes, fs.statSync(entry).size);
+  assert.equal(warning.base64Bytes, 256 * 1024);
+  assert.equal(warning.segments, 2);
+  assert.ok(!JSON.stringify(warning).includes(chunk.slice(0, 32)));
+  for (const args of [
+    ['validate', project], ['market-check', project], ['pack', project, '--out', 'test.zip'],
+    ['test', 'test.zip'], ['trial', 'test.zip'],
+  ]) {
+    const result = inspect(...args);
+    assert.equal(result.ok, true);
+    assert.deepEqual(result.warnings, expected.warnings);
+  }
+  const submission = run(temp, ['scripts/submit.js', project]);
+  assert.match(submission.stdout, /Validated 1 market entries/);
+  assert.ok(submission.stderr.includes(warning.message));
+  assert.match(submission.stderr, /size-check/);
+  assert.ok(!submission.stderr.includes(chunk.slice(0, 32)));
+  const [item] = collect(temp)['index-v5.json'];
+  assert.equal(item.warnings, undefined);
+  assert.deepEqual(readZip(fs.readFileSync(path.join(temp, item.package.path)))['plugin.js'], fs.readFileSync(entry));
+
+  run(temp, [cli, 'init', 'plugins/small-entry', '4']);
+  const other = run(temp, ['scripts/submit.js', 'plugins/small-entry']);
+  assert.ok(!other.stderr.includes(warning.message));
+  const all = run(temp, ['scripts/build-index.js', '--out', 'build']);
+  assert.ok(all.stderr.includes(warning.message));
+
+  fs.writeFileSync(entry, ' '.repeat(1024 * 1024 - 2) + '0');
+  assert.equal(inspect('test', project).warnings, undefined);
+  fs.appendFileSync(entry, ';');
+  const [large] = inspect('test', project).warnings;
+  assert.equal(large.entryBytes, 1024 * 1024);
+  assert.equal(large.base64Bytes, 0);
+  assert.equal(large.segments, 0);
+});

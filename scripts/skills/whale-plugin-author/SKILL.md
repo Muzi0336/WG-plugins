@@ -2,7 +2,7 @@
 name: whale-plugin-author
 description: 制作、测试、打包和投稿鲸鲸插件、主题包（轻量壁纸、局部页面、完整 HTML 工作台）及表情资源包。支持从图片和逐图标注离线生成语义向量、校验 whale-sticker-pack/1 ZIP。功能插件优先选择最低充分等级。
 metadata:
-  version: 1.5.0
+  version: 1.5.1
 ---
 
 # 鲸鲸插件作者
@@ -42,7 +42,7 @@ metadata:
 
 1. 定范围和等级，主题按[主题包指南](references/theme-packs.md)选择模板；插件选择 `assets/templates/1` 至 `4`。2 级只读 Agent 工具用 `agent-tool`；需要联网的 4 级 Agent 工具用 `agent-tool-node`；额外 Node 示例为 host-tool、scheduled-task，不能作为低等级需求的默认模板。
 2. 用 `scripts/author.js init <新目录> <theme|theme-partial|theme-full|等级|agent-tool|agent-tool-node>` 初始化独立作者目录，修改清单、入口、设置和 README。功能插件按主要用途选择分类，用 `author.js categories` 查看取值，并用 `--category <id>` 写入 `market.json`。详见 [展示元数据](references/market.md#展示元数据)。
-3. 用项目 build/test 验证真实行为，另跑 author 的 test、market-check、pack、trial。后四者均为静态，不安装、不授权、不执行插件；Wasm 编译检查不实例化。
+3. 用项目 build/test 验证真实行为，另跑 author 的 test、market-check、pack、trial。后四者均为静态，不安装、不授权、不执行插件；Wasm 编译检查不实例化。4 级遇到 `node_entry_memory` 预警时按[入口体积与内存](references/node-plugins.md#入口体积与内存)复核并说明风险。
 4. 插件 ZIP 只有清单和插件等级入口；主题 ZIP 含清单、`theme.json` 与其声明的 UI/壁纸资源；源码、测试、README、`market.json` 与展示图片留在作者项目。需要展示图片时把文件放进插件目录并列入 `market.json.images`，README 引用本地图片时也必须先列入；作者提供合法爱发电主页时才写 `donation.afdian`，只接受 `https://afdian.com/a/<名称>`，不要填占位链接。`plugin.json.description` 的市场卡片只展示前 30 个 Unicode 文本元素，超过时显示前 29 字加省略号，核心用途必须放在前 30 字。
 5. 需要聊天模型按需查插件自带数据时用 `agent-tool` / 2 级 `agent.tool@1`；需要联网查询时用 `agent-tool-node` / 4 级 `agent.tool@1`。不要把手动 `tool.run@1` 误当成 Agent 接口。
 6. 交付等级或主题布局、声明用途、数据/系统权限、构建命令、ZIP SHA-256、测试证据和未验证项。queued/submitted/confirmed:false 不是微信送达。需要路由组合时优先核对 route/pass，不把多个 replace 当成可串联。

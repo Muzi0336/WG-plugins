@@ -3,6 +3,7 @@
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const {spawnSync} = require('node:child_process');
 const core = require('./lib/host-cli');
+const { nodeEntryWarning } = require('./lib/node-entry-warning');
 const registry = require('./lib/pluginProtocolRegistry.json');
 const { categories } = require('./lib/market-categories.json');
 const ROOT = path.resolve(__dirname,'..');
@@ -103,10 +104,12 @@ function main([cmd,target,...args]) {
   return {ok:true,id:result.manifest.id,kind:'theme',executed:false,assets:result.entries.length-2};
  }
  const result=core.inspect(path.resolve(target),{syntax:cmd!=='validate',projectOnly:['pack','market-check'].includes(cmd)});
- if(cmd==='trial') return core.trial(result.manifest);
- if(cmd==='market-check') return marketCheck(path.resolve(target));
- if(cmd==='pack') {const out=path.resolve(args[1]);check(out.endsWith('.zip'),'Output must end with .zip');const bytes=core.packZip(result.entries);fs.writeFileSync(out,bytes,{flag:'wx'});return {ok:true,file:out,bytes:bytes.length,sha256:crypto.createHash('sha256').update(bytes).digest('hex')};}
- return {ok:true,id:result.manifest.id,executed:false,syntaxChecked:cmd==='test'};
+ const warning=result.manifest.level===4 && nodeEntryWarning(result.entries[result.manifest.entry]);
+ const diagnostics=warning ? {warnings:[warning]} : {};
+ if(cmd==='trial') return {...core.trial(result.manifest),...diagnostics};
+ if(cmd==='market-check') return {...marketCheck(path.resolve(target)),...diagnostics};
+ if(cmd==='pack') {const out=path.resolve(args[1]);check(out.endsWith('.zip'),'Output must end with .zip');const bytes=core.packZip(result.entries);fs.writeFileSync(out,bytes,{flag:'wx'});return {ok:true,...diagnostics,file:out,bytes:bytes.length,sha256:crypto.createHash('sha256').update(bytes).digest('hex')};}
+ return {ok:true,id:result.manifest.id,executed:false,syntaxChecked:cmd==='test',...diagnostics};
 }
 if(require.main===module) {try {console.log(JSON.stringify(main(process.argv.slice(2)),null,2));} catch(e){console.error(e.message);process.exitCode=1;}}
 module.exports={main};

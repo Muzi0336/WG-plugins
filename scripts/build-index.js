@@ -64,10 +64,10 @@ function manifestFromPackage(file) {
 }
 
 /** 扫描市场数据，返回 { 目录文件名: 条目数组或目录对象 }。 */
-function collect(root = ROOT) {
+function collect(root = ROOT, onNodeEntry) {
   const out = {
     [PERSONA]: [],
-    [V5_INDEX]: pluginMarket.collectV5(root),
+    [V5_INDEX]: pluginMarket.collectV5(root, onNodeEntry),
     [STICKER_INDEX]: stickerPacks.collectStickerCatalog(root),
   };
   const plugins = path.join(root, 'plugins');
@@ -106,7 +106,14 @@ function main(argv) {
   const outIndex = argv.indexOf('--out');
   const outDir = outIndex >= 0 ? path.resolve(argv[outIndex + 1]) : root;
   const check = argv.includes('--check');
-  const catalogs = collect(root);
+  // 投稿只提示本次作品，CI 扫描完整目录。诊断不参与目录序列化和包签名。
+  const warningIndex = argv.indexOf('--warn-plugin');
+  const catalogs = collect(root, (id, entry) => {
+    if (warningIndex >= 0 && argv[warningIndex + 1] !== id) return;
+    const { nodeEntryWarning } = require('./skills/whale-plugin-author/scripts/lib/node-entry-warning');
+    const warning = nodeEntryWarning(entry);
+    if (warning) console.warn(`[预警] ${id} ${warning.message}`);
+  });
 
   let drift = [];
   for (const [file, value] of Object.entries(catalogs)) {

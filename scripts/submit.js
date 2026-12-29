@@ -87,7 +87,7 @@ function main(argv) {
   try {
     copyDir(ROOT, temp);
     // 生成器以脚本目录推导默认根；必须显式指向副本，避免写回原仓库并携带 Git 时间。
-    run('build-index.js', ['--root', temp], { cwd: temp });
+    run('build-index.js', ['--root', temp, '--warn-plugin', manifest.id], { cwd: temp });
 
     console.log('\n[3/3] 市场校验');
     const result = execFileSync('python', ['validate.py'], { cwd: temp, encoding: 'utf8' });
