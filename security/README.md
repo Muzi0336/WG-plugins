@@ -23,7 +23,7 @@ PR 目标为 `Muzi0336/WG-plugins:main`，只提交插件源码目录和固定�
 ## 已验证的固定运行时
 
 <!-- runtime-pin-status:start -->
-`plugin-runtime.json` 固定宿主提交 `a72a6a3087400cdf9a4f784f94543a26b85f65a1`、依赖文件哈希、适配器 SHA-256 及容器镜像摘要。当前 `harness.state` 为 `pending`。固定镜像全部重跑通过前不能标记 `verified`；旧验证记录见[2026-12-09-runtime-75e0b39.json](verification/2026-12-09-runtime-75e0b39.json)，只属于旧提交，不能复用。
+`plugin-runtime.json` 固定宿主提交 `a72a6a3087400cdf9a4f784f94543a26b85f65a1`、依赖文件哈希、适配器 SHA-256 及容器镜像摘要。当前 `harness.state` 为 `verified`。2026-12-29T14:39:01.275879Z 已在固定镜像验证当前市场全部可执行条目，记录见[运行验证记录](verification/2026-12-29-runtime-a72a6a3.json)。
 <!-- runtime-pin-status:end -->
 
 维护者在 Actions 手动运行 `runtime-verify` 可重验当前 pin 和全部已发布可执行插件。Docker 执行 job 无仓库 token；只有手动触发且验证成功时，后续无插件执行的记录 job 才更新 pin、证据和状态说明。
