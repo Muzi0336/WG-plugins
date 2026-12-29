@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "id": "sample-full",
+  "name": "潮汐工作台",
+  "author": "Your Name",
+  "version": "1.0.0",
+  "type": "full",
+  "permissions": [
+    "runtime.read",
+    "navigation"
+  ],
+  "ui": {
+    "layout": "full",
+    "engine": "html",
+    "entry": "ui/index.html",
+    "script": "ui/app.js",
+    "fallback": "native",
+    "assets": [
+      "ui/style.css"
+    ]
+  }
+}

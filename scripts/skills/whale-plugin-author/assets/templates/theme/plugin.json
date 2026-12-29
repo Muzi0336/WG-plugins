@@ -1,11 +1,11 @@
 {
   "format": "whale-plugin/1",
   "id": "sample-plugin",
-  "name": "示例插件",
+  "name": "示例薄荷主题",
   "author": "Your Name",
   "version": "1.0.0",
   "minAppVersion": "4.5.0",
-  "description": "独立作者模板",
+  "description": "薄荷色导航与渐变壁纸，保留原生页面",
   "entry": "theme.json",
   "kind": "theme",
   "runtime": "theme-runtime"

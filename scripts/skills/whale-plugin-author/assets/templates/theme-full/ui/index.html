@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>潮汐工作台</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <template id="whale-topbar" style="background:#0b2536;color:#edf9ff">
+    <span data-slot="brand">潮汐工作台</span>
+  </template>
+  <main>
+    <p id="version">鲸鲸</p>
+    <h1 id="state" aria-live="polite">正在读取状态…</h1>
+    <nav aria-label="打开原生页面">
+      <button disabled data-page="status">运行详情</button>
+      <button disabled data-page="persona">人设</button>
+      <button disabled data-page="reminders">提醒</button>
+      <button disabled data-page="plugins">插件市场</button>
+      <button disabled data-page="settings">设置</button>
+      <button disabled data-page="themes">外观与主题</button>
+    </nav>
+    <p id="notice" role="status"></p>
+  </main>
+</body>
+</html>

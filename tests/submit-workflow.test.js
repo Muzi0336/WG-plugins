@@ -64,8 +64,13 @@ test('Python 校验失败时不输出投稿成功，已有包保持不变', t =>
   assert.deepEqual(fs.readdirSync(temp).filter(name => /^index.*\.json$/.test(name)), []);
 });
 
-for (const kind of ['1', '2', '3', '4', 'theme']) {
-  test(`Skill 生成的 ${kind === 'theme' ? '独立主题' : kind + ' 级插件'}通过市场投稿且两份 ZIP 内容一致`, t => {
+const themeFiles = {
+  theme: ['background/mint.html'],
+  'theme-partial': ['ui/status.html', 'ui/status.js'],
+  'theme-full': ['ui/index.html', 'ui/app.js', 'ui/style.css'],
+};
+for (const kind of ['1', '2', '3', '4', ...Object.keys(themeFiles)]) {
+  test(`Skill 生成的 ${themeFiles[kind] ? kind : kind + ' 级插件'}通过市场投稿且两份 ZIP 内容一致`, t => {
     const temp = market(t);
     const id = 'skill-' + kind;
     const project = 'plugins/' + id;
@@ -76,10 +81,24 @@ for (const kind of ['1', '2', '3', '4', 'theme']) {
     const before = fs.readFileSync(manifestFile);
     const manifest = JSON.parse(before);
     assert.equal(manifest.id, id);
-    if (kind === 'theme') {
+    if (themeFiles[kind]) {
       assert.equal(manifest.kind, 'theme');
       assert.ok(!Object.hasOwn(manifest, 'level'));
-      assert.equal(JSON.parse(fs.readFileSync(path.join(source, 'theme.json'))).id, id);
+      const theme = JSON.parse(fs.readFileSync(path.join(source, 'theme.json')));
+      assert.equal(theme.id, id);
+      assert.equal(theme.name, manifest.name);
+      if (kind === 'theme') {
+        assert.equal(theme.ui.surfaces, undefined);
+        assert.equal(theme.background.html, 'background/mint.html');
+      } else if (kind === 'theme-partial') {
+        assert.deepEqual(theme.ui.surfaces.map(s => s.pages), [['status']]);
+      } else {
+        assert.equal(theme.ui.layout, 'full');
+        assert.equal(theme.ui.fallback, 'native');
+      }
+      run(source, ['test.js']);
+      run(temp, [cli, 'market-check', project]);
+      run(temp, [cli, 'init', project + '-category', kind, '--category', 'memory'], 1);
     } else {
       assert.equal(manifest.level, Number(kind));
     }
@@ -107,7 +126,7 @@ for (const kind of ['1', '2', '3', '4', 'theme']) {
     const entries = readZip(fs.readFileSync(zip));
     assert.deepEqual(entries, readZip(fs.readFileSync(path.join(temp, 'local.zip'))));
     const files = ['plugin.json', manifest.entry];
-    if (kind === 'theme') files.push('ui/page.html');
+    if (themeFiles[kind]) files.push(...themeFiles[kind]);
     assert.deepEqual(Object.keys(entries).sort(), files.sort());
     for (const file of files) assert.deepEqual(entries[file], fs.readFileSync(path.join(source, file)));
     assert.deepEqual(fs.readFileSync(manifestFile), before);

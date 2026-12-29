@@ -1,1 +1,17 @@
-const assert=require('node:assert/strict');const m=require('./plugin.json');const t=require('./theme.json');assert.equal(m.kind,'theme');assert.equal(Object.hasOwn(m,'level'),false);assert.equal(Object.hasOwn(m,'provides'),false);assert.equal(Object.hasOwn(m,'calls'),false);assert.equal(m.entry,'theme.json');assert.equal(m.runtime,'theme-runtime');assert.equal(t.schema,1);assert.equal(t.id,m.id);assert.equal(t.ui.surfaces[0].pages[0],'*');assert.equal(t.ui.chrome.navigation.layout,'rail');assert.equal(t.ui.chrome.navigation.labels.status,'状态');assert.equal(t.ui.chrome.navigation.icons.persona,'person');assert.equal(t.ui.chrome.navigation.groupLabels.system,'系统');assert.equal(t.ui.chrome.topBar.style,'floating');assert.equal(t.ui.chrome.topBar.brandIcon,'whale');assert.equal(new Set(t.ui.chrome.topBar.actions).size,t.ui.chrome.topBar.actions.length);assert.equal(t.ui.chrome.typography.caption.weight,400);assert.equal(t.ui.chrome.controls.button.style,'outline');assert.equal(t.ui.chrome.controls.checkbox.size,18);assert.equal(t.ui.chrome.controls.dropdown.padding,12);assert.equal(t.ui.chrome.controls.slider.thumbRadius,10);assert.equal(t.ui.chrome.controls.chip.radius,14);assert.equal(t.ui.chrome.controls.switch.tapTarget,'padded');assert.equal(t.ui.chrome.controls.progress.thickness,4);console.log('standalone theme identity, wildcard coverage and chrome tokens passed');
+'use strict';
+const assert = require('node:assert/strict');
+const m = require('./plugin.json');
+const t = require('./theme.json');
+
+assert.equal(m.kind, 'theme');
+assert.equal(m.entry, 'theme.json');
+assert.equal(m.runtime, 'theme-runtime');
+for (const key of ['level', 'provides', 'calls', 'dataAccess', 'settingsSchema']) {
+  assert.ok(!Object.hasOwn(m, key), key);
+}
+assert.equal(t.schema, 1);
+assert.equal(t.id, m.id);
+assert.equal(t.ui?.surfaces, undefined, '壁纸主题保留所有原生页面');
+assert.notEqual(t.ui?.layout, 'full');
+assert.ok(t.background?.image || t.background?.html);
+console.log('轻量主题保留原生页面，壁纸声明存在');

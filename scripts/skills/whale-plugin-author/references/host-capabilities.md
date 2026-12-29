@@ -53,7 +53,7 @@ process.start@1 / process.status@1 / process.cancel@1 管理宿主登记的任�
 
 ## HTML 主题完整业务编辑（4.9.0 开发快照）
 
-以下为宿主本地开发契约，尚未发布；旧客户端不能据此调用。主题仍统一 Schema 1，完整布局最低宿主为 4.9.0。候选预加载期间不开放这些业务，先等待主题激活。
+以下是开发快照中的权限分组，实际支持情况需核对目标客户端。完整布局最低宿主为 4.9.0。候选预加载期间不开放这些业务，先等待主题激活。完整权限名以 `registry.themes.packageSchema.permissions` 为准，例如下方 `voice.read/write` 代表 `voice.read` 和 `voice.write` 两项，按需分别声明。布局、资源与初始化顺序见[主题包指南](theme-packs.md)。
 
 - `voice.read/write`：语音有限状态和白名单设置，不返回密钥或本地路径；驱动安装和真实播放仍有独立原生操作边界。
 - `moments.read/write`：朋友圈有限设置读取及修改；`moments.content.read` 单独授权内容读取，不因读取设置而开放帖子正文。实际发表、评论和点赞不得被设置写入替代。

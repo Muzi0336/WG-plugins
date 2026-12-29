@@ -1,0 +1,12 @@
+{
+  "format": "whale-plugin/1",
+  "kind": "theme",
+  "id": "sample-partial",
+  "name": "琥珀状态页",
+  "author": "Your Name",
+  "version": "1.0.0",
+  "minAppVersion": "4.9.0",
+  "description": "仅替换状态页，保留原生导航及其他页面",
+  "entry": "theme.json",
+  "runtime": "theme-runtime"
+}

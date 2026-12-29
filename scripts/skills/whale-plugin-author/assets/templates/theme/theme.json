@@ -17,10 +17,9 @@
   "metrics": {
     "corner": 10,
     "spacing": 1.0
-  }
-,
+  },
+  "background": {"html": "background/mint.html"},
   "ui": {
-    "surfaces": [{"pages": ["*"], "engine": "html", "entry": "ui/page.html", "mode": "replace"}],
     "chrome": {
       "navigation": {
         "layout": "rail",

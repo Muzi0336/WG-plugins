@@ -42,6 +42,12 @@ for (const source of sources) {
   const entries = readZip(fs.readFileSync(zip));
   assert.deepEqual(Object.keys(entries).sort(), ['plugin.json', 'theme.json', ...refs].sort());
   assert.equal(main(['test', zip]).ok, true);
+  const invalid = {...theme, ui: {...theme.ui, assets: [...theme.ui.assets, 'ui/界面.css']}};
+  fs.writeFileSync(path.join(project, 'theme.json'), JSON.stringify(invalid));
+  fs.writeFileSync(path.join(project, 'ui', '界面.css'), 'body{}');
+  assert.throws(() => main(['test', project]), /theme asset path.*ASCII/);
+  fs.unlinkSync(path.join(project, 'ui', '界面.css'));
+  fs.writeFileSync(path.join(project, 'theme.json'), JSON.stringify(theme));
   fs.writeFileSync(path.join(project, 'ui', 'undeclared.css'), 'body{}');
   assert.throws(() => main(['test', project]), /declared theme resources/);
 }
