@@ -2,6 +2,12 @@
 
 面向鲸鲸 4.3 的 `whale-plugin/1`：清单使用 `level: 4`、`runtime: "node-full"`、`entry: "plugin.js"`、`minAppVersion: "4.3.0"`。用户启用前确认完整系统权限。`calls` 限制宿主 SDK 能力，不限制 Node 自身的系统访问；不要把它称为沙箱。
 
+## 入口体积与内存
+
+`author.js` 的 validate、test、market-check、pack、trial 会检查实际入口。源码达到 1 MiB，或疑似 Base64 的连续长片段（每段至少 4 KiB）累计达到 256 KiB，就在 JSON 的 `warnings` 中返回 `node_entry_memory`。市场自检 `submit.js` 对 ZIP 内的入口给出同样提示。这是静态估计，可能包含普通长字符串，也可能漏掉拆分存储的资源。预警不阻止投稿，协议大小上限仍然生效。
+
+先核对 `entryBytes`（源码字节数）、`segments`（长片段数）和 `base64Bytes`（疑似编码文本字节数）。加载和编译会产生额外开销，无法从 ZIP 大小推算实际内存峰值。只用于展示的图片可放在 `market.json.images`，运行必需的图片应压缩并去重。保留原有功能，勿在插件 ZIP 中增加未声明文件。优化后重新打包、检查实际 ZIP，在隔离环境验证各处理器并记录结果。退出码 137 单独不足以证明内存耗尽，需结合容器的 `OOMKilled` 状态判断。
+
 ## 调用契约
 
 插件用 UTF-8 CommonJS，按清单的 provides 导出处理器：

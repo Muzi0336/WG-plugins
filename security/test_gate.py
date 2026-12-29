@@ -444,6 +444,68 @@ class IsolationTests(unittest.TestCase):
                     self.assertIn('sample@1.0.0', str(raised.exception))
                     self.assertIn('no stdout/stderr', str(raised.exception))
 
+    def test_exit_137_inspects_only_container_state_before_cleanup(self):
+        def result(text, code=0):
+            return subprocess.CompletedProcess([], code, text, '')
+
+        with _tmp() as root, patch.object(isolated, 'verify_runtime'), \
+                patch.object(isolated, 'verify_runtime_supports'), patch.object(isolated, 'pinned_registry'):
+            file, manifest = make_package(root)
+            entry = dict(entry_for(file, manifest), provides=['tool.run@1'])
+            for inspection, expected in (
+                    (result('true 137 268435456\n'), True),
+                    (result('false 137 268435456\n'), False),
+                    (result('true 1 268435456'), None),
+                    (result('true 137 268435456', 1), None),
+                    (result('malformed'), None),
+                    (subprocess.TimeoutExpired('inspect', 5), None),
+                    (OSError('inspect failed'), None)):
+                with self.subTest(inspection=inspection), patch.object(isolated.subprocess, 'run') as cli:
+                    cli.side_effect = [result('OOMKilled=true', 137), inspection, result('')]
+                    with self.assertRaises(isolated.Blocked) as raised:
+                        isolated.isolate([entry], root / 'packages', Path('.'), self.pin('verified'),
+                                         docker=lambda: True, run=cli)
+                    run, inspect, cleanup = cli.call_args_list
+                    command = run.args[0]
+                    self.assertNotIn('--rm', command)
+                    name = command[command.index('--name') + 1]
+                    self.assertEqual(inspect.args[0], ['docker', 'inspect', '--type', 'container', '--format',
+                                     '{{.State.OOMKilled}} {{.State.ExitCode}} {{.HostConfig.Memory}}', name])
+                    self.assertEqual(inspect.kwargs['env'], isolated.safe_env())
+                    self.assertNotIn('input', inspect.kwargs)
+                    self.assertEqual(cleanup.args[0], ['docker', 'rm', '-f', name])
+                    error = raised.exception
+                    self.assertEqual(error.code, 'isolation_oom' if expected else 'isolation_failed')
+                    self.assertIn('exit code 137', str(error))
+                    self.assertIn('sample@1.0.0', str(error))
+                    self.assertIn('256m', str(error))
+                    self.assertEqual('OOMKilled=true' in str(error), expected is True)
+                    self.assertIs(error.container['oom_killed'], expected)
+                    self.assertEqual(error.container['memory_limit_bytes'], 268435456 if expected is not None else None)
+
+    def test_cleanup_runs_after_timeout_and_cannot_turn_failure_into_success(self):
+        with _tmp() as root, patch.object(isolated, 'verify_runtime'), \
+                patch.object(isolated, 'verify_runtime_supports'), patch.object(isolated, 'pinned_registry'), \
+                patch.object(isolated.subprocess, 'run') as cli:
+            file, manifest = make_package(root)
+            entry = dict(entry_for(file, manifest), provides=['tool.run@1'])
+            ok = subprocess.CompletedProcess([], 0)
+            timeout = subprocess.TimeoutExpired('docker', 90)
+            for result, cleanup, expected in (
+                    (timeout, ok, 'isolation_timeout'),
+                    (timeout, OSError('remove failed'), 'isolation_timeout'),
+                    (ok, subprocess.CompletedProcess([], 1), 'isolation_cleanup_failed'),
+                    (ok, subprocess.TimeoutExpired('rm', 15), 'isolation_cleanup_failed')):
+                with self.subTest(expected=expected, cleanup=cleanup):
+                    cli.reset_mock()
+                    cli.side_effect = [result, cleanup]
+                    with self.assertRaises(isolated.Blocked) as raised:
+                        isolated.isolate([entry], root / 'packages', Path('.'), self.pin('verified'),
+                                         docker=lambda: True, run=cli)
+                    self.assertEqual(raised.exception.code, expected)
+                    self.assertEqual([call.args[0][1] for call in cli.call_args_list], ['run', 'rm'])
+                    self.assertEqual(cli.call_args.args[0][2], '-f')
+
     def test_static_only_submission_skips_isolation(self):
         with _tmp() as root:
             entry, = gate.verify_entries(root, {'entries': [theme_candidate(root)]}, POLICY)

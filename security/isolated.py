@@ -84,9 +84,18 @@ HARNESS_FILES = (
 
 
 class Blocked(Exception):
-    def __init__(self, code, message):
+    def __init__(self, code, message, container=None):
         super().__init__(message)
         self.code = code
+        self.container = container
+
+    def report(self, wrapper=None):
+        error = {'code': wrapper or self.code, 'message': str(self)[:300]}
+        if wrapper:
+            error['isolation_code'] = self.code
+        if self.container is not None:
+            error['container'] = self.container
+        return error
 
 
 def ascii_text(value, limit):
@@ -238,7 +247,8 @@ def docker_available():
 def container_command(name, pin, package_dir, runtime, harness, timeout_ms):
     limits = pin.get('container') or {}
     pin_file = (SECURITY / 'plugin-runtime.json').resolve()
-    return ['docker', 'run', '--rm', '--interactive', '--name', name,
+    # --rm 会在读取 OOMKilled 前销毁证据。由 isolate 的 finally 统一清理。
+    return ['docker', 'run', '--interactive', '--name', name,
             '--pull=never', '--platform', 'linux/amd64',
             '--network', 'none', '--read-only',
             '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges',
@@ -568,6 +578,36 @@ def verify_outcome(outcome, secret, entry, source, pin, registry=None):
             'scope': 'Synthetic isolated run; not an antivirus certification'}
 
 
+def inspect_exit_137(name, memory_limit):
+    # SIGKILL 也可能是外部终止。只信任 Docker 的状态，不采信插件输出或暴露完整 inspect。
+    evidence = {'exit_code': 137, 'oom_killed': None, 'memory_limit': memory_limit, 'memory_limit_bytes': None}
+    try:
+        result = subprocess.run(['docker', 'inspect', '--type', 'container', '--format',
+                                 '{{.State.OOMKilled}} {{.State.ExitCode}} {{.HostConfig.Memory}}', name],
+                                capture_output=True, text=True, errors='replace', timeout=5, env=safe_env())
+    except (OSError, subprocess.TimeoutExpired):
+        return evidence
+    if result.returncode == 0:
+        match = re.fullmatch(r'(true|false) 137 ([0-9]{1,20})', result.stdout.strip())
+        if match:
+            evidence.update(oom_killed=match[1] == 'true', memory_limit_bytes=int(match[2]))
+    return evidence
+
+
+def container_failure(child, entry, name, limits):
+    subject = ascii_text(str(entry.get('id')) + '@' + str(entry.get('version')), 96)
+    message = f'isolated runtime failed for {subject} (exit code {child.returncode})'
+    output = child.stderr or child.stdout or ''
+    if child.returncode == 137:
+        evidence = inspect_exit_137(name, limits.get('memory', '256m'))
+        state = {True: 'true', False: 'false', None: 'unknown'}[evidence['oom_killed']]
+        message += f": OOMKilled={state}, memory limit {evidence['memory_limit']}"
+        if not output:
+            message += ', no stdout/stderr'
+        return Blocked('isolation_oom' if evidence['oom_killed'] else 'isolation_failed', message, evidence)
+    return Blocked('isolation_failed', message + ': ' + (ascii_text(output, 160) or 'no stdout/stderr'))
+
+
 def isolate(entries, packages, runtime, pin=None, docker=docker_available, run=subprocess.run):
     if not isinstance(entries, list) or not entries:
         raise Blocked('entries_missing', 'submission report has no entries; refusing an empty isolation pass')
@@ -609,18 +649,21 @@ def isolate(entries, packages, runtime, pin=None, docker=docker_available, run=s
             try:
                 child = run(command, capture_output=True, text=True, timeout=min(180, max(10, timeout // 1000 + 30)),
                             env=safe_env(), input=secret + '\n')
+                if child.returncode != 0:
+                    raise container_failure(child, entry, name, limits)
             except subprocess.TimeoutExpired:
                 raise Blocked('isolation_timeout', 'isolated container timed out for ' + str(entry.get('id')))
             except OSError as error:
                 raise Blocked('isolation_unavailable', 'isolated container could not start: ' + str(error)[:120])
             finally:
-                subprocess.run(['docker', 'rm', '-f', name], capture_output=True, timeout=15, env=safe_env())
-            if child.returncode != 0:
-                tail = ascii_text((child.stderr or child.stdout or ''), 160) or 'no stdout/stderr'
-                subject = ascii_text(str(entry.get('id')) + '@' + str(entry.get('version')), 96)
-                raise Blocked('isolation_failed',
-                              'isolated runtime failed for ' + subject
-                              + ' (exit code ' + str(child.returncode) + '): ' + tail)
+                # 清理异常不覆盖原始失败，也不能把未完成清理的任务记为通过。
+                try:
+                    cleanup = subprocess.run(['docker', 'rm', '-f', name], capture_output=True, timeout=15, env=safe_env())
+                    removed = cleanup.returncode == 0
+                except (OSError, subprocess.TimeoutExpired):
+                    removed = False
+            if not removed:
+                raise Blocked('isolation_cleanup_failed', 'could not remove isolated container ' + name)
             outcome = parse_harness_stdout(child.stdout)
             results.append(verify_outcome(outcome, secret, entry, source, pin, registry))
     return {'status': 'passed', 'entries': results}
@@ -698,7 +741,7 @@ def main():
                 result.update(outcome)
                 code = 0
     except Blocked as error:
-        result.update(status='blocked', error={'code': error.code, 'message': str(error)[:300]})
+        result.update(status='blocked', error=error.report())
         code = 2
     finally:
         (output / 'isolation-report.json').write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n',
