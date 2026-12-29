@@ -2,7 +2,7 @@
 name: whale-plugin-author
 description: 制作、测试、打包和投稿鲸鲸插件、主题包（轻量壁纸、局部页面、完整 HTML 工作台）及表情资源包。支持从图片和逐图标注离线生成语义向量、校验 whale-sticker-pack/1 ZIP。功能插件优先选择最低充分等级。
 metadata:
-  version: 1.5.1
+  version: 1.5.2
 ---
 
 # 鲸鲸插件作者

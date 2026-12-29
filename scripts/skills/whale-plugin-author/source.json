@@ -1,5 +1,5 @@
 {
-  "version": "1.5.1",
+  "version": "1.5.2",
   "stickerHost": {
     "commit": "fd9c723a0601e4061a39b5e1a10f1380130c5074",
     "repo": "https://github.com/Banan1cee/whale_girl",
@@ -11,13 +11,13 @@
   },
   "host": {
     "repo": "https://github.com/Banan1cee/whale_girl",
-    "commit": "5fc55d34fa9b38ddbc9a992277f0bcca083eac15",
+    "commit": "d320b0cb7a0c3bb4c39fffa36343f5d83e929a49",
     "path": "src/services/pluginProtocolRegistry.json",
-    "sha256": "cd634d46152d4faefad3ef2e4f13fedc94ce96978fa922af91771736524e8f7a",
+    "sha256": "d0e667b99bf7f6f80bf11df6e4c7c1bb8cdb1a870ceb392665bde025d36376b1",
     "copiedAt": "2026-12-29",
     "commitNote": "同步固定宿主提交的注册表、清单校验与受限 Wasm 实现；作者文档按当前市场规则维护。"
   },
-  "marketCommit": "603e5dc4f4e960beb88ba696b302e7589e6926edfab1584c20d2be131b32ac6a",
+  "marketCommit": "13ea237fa6df79d03820acd342cfd910ddce8c9c89bd5b1a6f1f305d5a5d9ccb",
   "upstream": [
     {
       "source": "scripts/plugin-cli.js",
@@ -28,20 +28,20 @@
     {
       "source": "src/services/pluginProtocol.js",
       "file": "scripts/lib/pluginProtocol.js",
-      "sha256": "4b2a44d1c01d933f38def172eac60267b248ead459af470a859839099f16b50c",
-      "commit": "5fc55d34fa9b38ddbc9a992277f0bcca083eac15"
+      "sha256": "0801127ef357943f1d08920bba5971026545a642e1cc0db49efe90a8236961ec",
+      "commit": "d320b0cb7a0c3bb4c39fffa36343f5d83e929a49"
     },
     {
       "source": "src/services/unifiedWasm.js",
       "file": "scripts/lib/unifiedWasm.js",
       "sha256": "310efc7c79f9a477835494126dde17ac29e61c44b9ab950c9b484fd53a4a4a4c",
-      "commit": "5fc55d34fa9b38ddbc9a992277f0bcca083eac15"
+      "commit": "d320b0cb7a0c3bb4c39fffa36343f5d83e929a49"
     },
     {
       "source": "src/services/pluginProtocolRegistry.json",
       "file": "scripts/lib/pluginProtocolRegistry.json",
-      "sha256": "cd634d46152d4faefad3ef2e4f13fedc94ce96978fa922af91771736524e8f7a",
-      "commit": "5fc55d34fa9b38ddbc9a992277f0bcca083eac15"
+      "sha256": "d0e667b99bf7f6f80bf11df6e4c7c1bb8cdb1a870ceb392665bde025d36376b1",
+      "commit": "d320b0cb7a0c3bb4c39fffa36343f5d83e929a49"
     },
     {
       "source": "docs/插件协议.md",
@@ -61,7 +61,7 @@
     "independentAI": "not-run",
     "officialRemoteInstall": "passed at 6cef87f6b13b46fae936a408c3f42cf9f91883a5 via skills@1.10.0; see verification.json for scope"
   },
-  "hostVersion": "4.9.0",
+  "hostVersion": "4.9.3",
   "hostEpoch": 1,
   "marketUpstream": [
     {
@@ -70,11 +70,11 @@
     },
     {
       "file": "validate.py",
-      "sha256": "6add0eaa3603c15b11c993a4f2e594c0e0c98e38d9dd135904ca1ee9f2091368"
+      "sha256": "bc0b4695ba78806d4f99b0f9648e61cec34b8f59d60548260147ca6dd9f8ddec"
     },
     {
       "file": "protocol.json",
-      "sha256": "c4cefa3d3a01a730562a857b26ecf0420b3bf5985cc26bb86f809e35051c6e20"
+      "sha256": "3e52737f3c502c8f0b42ad1f1f6e50100c1915e53f7d3607a2a2dbaf39b24cc5"
     },
     {
       "file": "docs/submission.md",
@@ -82,7 +82,7 @@
     },
     {
       "file": "security/README.md",
-      "sha256": "eae8e372a87fc14be63e522fc145490f0177ca9ac3fe64fc58bd39174aecaccc"
+      "sha256": "4e260983970bdb2849998c4a66bb0197fab759138987aca4936ff715ad919861"
     },
     {
       "file": ".github/workflows/security.yml",
@@ -99,7 +99,7 @@
   ],
   "contentHashes": {
     "LICENSE": "7859fd3e0031dae28e146820427050c1976843048b4f43c7cb6ee0b241c8791c",
-    "SKILL.md": "82cf8f7c16bb6cc2a1a20ec9ffd607bca0b47753735b9477b396433e6f1b7365",
+    "SKILL.md": "1aab9a950255daf987981a3042f93e6245b56c60a6fb672bc93e430863500806",
     "agents/openai.yaml": "c8af60b40bf013301c6d2ccdd6f3c0b313e362fd58fb3dae9b68ebbcb55abbe8",
     "assets/templates/1/README.md": "00451dc54de6f51e9ed46a91809d5b2772cda3966143bb450c408bcd304194b4",
     "assets/templates/1/build-c.js": "41baeef07bb0f52dca1c8dba44dc4f5e5dc10598285de12fca9aff507c9e4b96",
@@ -167,7 +167,7 @@
     "assets/templates/theme/plugin.json": "3916eca13c3b5cb51ccca9e1c68c190d5ffc0ef45d78ff60fc774d79e7b760f3",
     "assets/templates/theme/test.js": "bfc492816c18d0b889b0ee589cde053e83d78ae614e03a32ad80970c05f52595",
     "assets/templates/theme/theme.json": "3358c4d57f574b293d005c2b1b232738930b3ee4754cd5676abda3075a35ea53",
-    "protocol.json": "c4cefa3d3a01a730562a857b26ecf0420b3bf5985cc26bb86f809e35051c6e20",
+    "protocol.json": "3e52737f3c502c8f0b42ad1f1f6e50100c1915e53f7d3607a2a2dbaf39b24cc5",
     "references/adaptation.md": "e5febaecea8231ac743f05825fb6335cb534fb1ab8c594e0ae4c3a64f1a920de",
     "references/agent-tools.md": "aa8eadb6124352e506b6afc3edb7ce69e8d89d15c253538fda593680bb28447d",
     "references/authoring.md": "6eaa23b737a9a9457b0d338e6b62e36bfa4bd90f215119691f8a351b6c396581",
@@ -186,11 +186,11 @@
     "scripts/lib/core/stickerVectors.js": "6344cd52e6656c5ee781c9eceb9da944ff38702285300751ff1b48ad9638a8fc",
     "scripts/lib/host-cli.js": "13b0e4559719f0f8c444c73350551248fd3c0e135d0daf19141432a9f6ca02bc",
     "scripts/lib/market-categories.json": "d63a3c7dcb919830583dd4a8424aea98d3f11e893ba16f903bef4ad8a53ca43f",
-    "scripts/lib/market-validate.py": "6add0eaa3603c15b11c993a4f2e594c0e0c98e38d9dd135904ca1ee9f2091368",
+    "scripts/lib/market-validate.py": "bc0b4695ba78806d4f99b0f9648e61cec34b8f59d60548260147ca6dd9f8ddec",
     "scripts/lib/node-entry-warning.js": "ec3b77a8348069539b7ff3497de83a19ffb8d649860d45e07105105b5405a04d",
-    "scripts/lib/pluginProtocol.js": "c724d56a96b320d406183df8eb8913803e46081b9e36704bd5ea76ee0e879341",
-    "scripts/lib/pluginProtocolRegistry.json": "cd634d46152d4faefad3ef2e4f13fedc94ce96978fa922af91771736524e8f7a",
-    "scripts/lib/protocol.json": "c4cefa3d3a01a730562a857b26ecf0420b3bf5985cc26bb86f809e35051c6e20",
+    "scripts/lib/pluginProtocol.js": "e4d2b40fdd9607949796915cf43ac8939a9865634af0a247edaa73fcd9b85f60",
+    "scripts/lib/pluginProtocolRegistry.json": "d0e667b99bf7f6f80bf11df6e4c7c1bb8cdb1a870ceb392665bde025d36376b1",
+    "scripts/lib/protocol.json": "3e52737f3c502c8f0b42ad1f1f6e50100c1915e53f7d3607a2a2dbaf39b24cc5",
     "scripts/lib/unifiedWasm.js": "310efc7c79f9a477835494126dde17ac29e61c44b9ab950c9b484fd53a4a4a4c",
     "scripts/market-check.py": "12f7c37108c468723634389242f9a41e05689a3a19c6d46b88602efc0af1fecd",
     "scripts/select-level.js": "06b35331b99c60e5ad597a09f290c109eaed925feabb8c4d9e8041c96a7a9fa1",

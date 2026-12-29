@@ -360,7 +360,9 @@ def check_entry(root, entry, api, seen, persona=False):
 
 def _version_tuple(value, where, minimum_parts=3):
     check(isinstance(value, str) and VERSION.fullmatch(value), f'{where}: invalid version')
-    parts = tuple(int(part) for part in value.split('.'))
+    # 宿主与启动器都只接受有符号 32 位整数范围内的版本段。
+    parts = tuple(int(part.lstrip('0') or '0') for part in value.split('.'))
+    check(all(part <= 2147483647 for part in parts), f'{where}: invalid version')
     check(len(parts) >= minimum_parts, f'{where}: version needs 3 or 4 parts')
     return parts + (0,) * (4 - len(parts))
 
@@ -369,19 +371,16 @@ def _check_manifest_versions(manifest, registry, where, level):
     policy = registry['manifest']
     for field in ('version', 'minAppVersion'):
         _version_tuple(manifest.get(field), f'{where}.{field}')
-    maximum = manifest.get('maxAppVersion')
-    if maximum is not None:
-        check(_version_tuple(maximum, f'{where}.maxAppVersion') >=
+    if 'maxAppVersion' in manifest:
+        check(_version_tuple(manifest['maxAppVersion'], f'{where}.maxAppVersion') >=
               _version_tuple(manifest['minAppVersion'], f'{where}.minAppVersion'),
               f'{where}: maxAppVersion is below minAppVersion')
-    epoch = manifest.get('appEpoch')
-    if epoch is not None:
-        check(type(epoch) is int and epoch in (1, 2), f'{where}: appEpoch must be 1 or 2')
+    # 只有省略可选字段才能使用默认值，显式 null 会被宿主拒绝。
+    epoch = manifest.get('appEpoch', 1)
+    check(type(epoch) is int and epoch in (1, 2), f'{where}: appEpoch must be 1 or 2')
     ranges = manifest.get('appCompatibility')
-    if ranges is None:
-        minimum = _version_tuple(manifest['minAppVersion'], f'{where}.minAppVersion')
-        ranges = [{'appEpoch': epoch or 1, 'minAppVersion': manifest['minAppVersion'],
-                   'maxAppVersion': manifest.get('maxAppVersion')}]
+    if 'appCompatibility' not in manifest:
+        ranges = [{'appEpoch': epoch, 'minAppVersion': manifest['minAppVersion']}]
     else:
         check(isinstance(ranges, list) and 1 <= len(ranges) <= 2,
               f'{where}: appCompatibility must have 1 or 2 ranges')
@@ -397,7 +396,7 @@ def _check_manifest_versions(manifest, registry, where, level):
         minimum = _version_tuple(item.get('minAppVersion'), f'{label}.minAppVersion')
         floor = (1, 0, 0, 0) if generation == 2 else (4, 1, 2, 0)
         check(minimum >= floor, f'{label}: minAppVersion below this app epoch floor')
-        if item.get('maxAppVersion') is not None:
+        if 'maxAppVersion' in item:
             check(_version_tuple(item['maxAppVersion'], f'{label}.maxAppVersion') >= minimum,
                   f'{label}: maxAppVersion is below minAppVersion')
 

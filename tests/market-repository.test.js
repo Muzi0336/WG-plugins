@@ -2,6 +2,7 @@
 
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
+const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
@@ -14,6 +15,55 @@ const root = path.resolve(__dirname, '..');
 const repository = 'Muzi0336/WG-plugins';
 const expectedPrefix = `https://raw.githubusercontent.com/${repository}/main/packages/`;
 const read = name => fs.readFileSync(path.join(root, name), 'utf8');
+
+test('bridge capabilities keep their request and response constraints in the author registry', () => {
+  const { registry, validateSchemaValue } = require('../scripts/skills/whale-plugin-author/scripts/lib/pluginProtocol');
+  const calls = registry.levels['4'].calls;
+  assert.equal(calls.filter(name => name === 'message.sendImage@1').length, 1);
+  for (const name of ['wechat.status@1', 'bridge.status@1']) {
+    const input = registry.schemas[registry.calls[name].inputSchema];
+    assert.equal(validateSchemaValue({}, input), true, name);
+    assert.equal(validateSchemaValue({ account: 'unexpected' }, input), false, name);
+  }
+  const voice = registry.schemas[registry.calls['voice.settings@1'].outputSchema];
+  assert.ok(voice.required.includes('config') && voice.required.includes('presets'));
+  const probability = voice.properties.config.properties.Probability;
+  assert.equal(validateSchemaValue(100, probability), true);
+  assert.equal(validateSchemaValue(101, probability), false);
+});
+
+test('market and author tool agree on host version boundaries and explicit nulls', () => {
+  const { validateManifest } = require('../scripts/skills/whale-plugin-author/scripts/lib/pluginProtocol');
+  const template = require('../scripts/skills/whale-plugin-author/assets/templates/4/plugin.json');
+  const range = { appEpoch: 1, minAppVersion: '4.1.2' };
+  const cases = [
+    [true, {}], [true, { version: '2147483647.0.0.1', appCompatibility: [range] }],
+    [false, { version: '2147483648.0.0' }], [false, { minAppVersion: '4.1.1' }],
+    [false, { maxAppVersion: null }], [false, { appEpoch: null }], [false, { appCompatibility: null }],
+    [false, { appCompatibility: [{ ...range, maxAppVersion: null }] }],
+  ];
+  const manifests = cases.map(([, change]) => ({ ...template, ...change }));
+  const expected = cases.map(([accepted]) => accepted);
+  // 同一组清单走市场和作者工具的实际入口，避免各自的测试只验证自己的假设。
+  const market = execFileSync(process.env.PYTHON || 'python', ['-B', '-X', 'utf8', '-c', `
+import json, sys, validate
+with open('protocol.json', encoding='utf-8') as stream:
+    registry = json.load(stream)['registry']
+def accepts(manifest):
+    try:
+        validate.check_v5_manifest(manifest, registry, 'fixture')
+        return True
+    except ValueError:
+        return False
+print(json.dumps([accepts(item) for item in json.load(sys.stdin)]))
+`], { cwd: root, input: JSON.stringify(manifests), encoding: 'utf8' });
+  assert.deepEqual(JSON.parse(market), expected, 'market validator');
+  for (const [index, manifest] of manifests.entries()) {
+    const check = () => validateManifest(Buffer.from(JSON.stringify(manifest)), { appVersion: '4.9.3' });
+    if (expected[index]) assert.doesNotThrow(check);
+    else assert.throws(check, /manifest_.*invalid/);
+  }
+});
 
 test('current plugin and persona downloads come from the new repository without repacking', () => {
   assert.equal(PREFIX, expectedPrefix);
