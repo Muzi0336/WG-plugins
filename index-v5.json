@@ -623,6 +623,49 @@
   {
     "manifest": {
       "format": "whale-plugin/1",
+      "level": 3,
+      "id": "followup-window",
+      "name": "接话窗口",
+      "author": "Banan1cee",
+      "version": "2.0.2",
+      "minAppVersion": "4.3.0",
+      "description": "她回完一句后，只对刚回的那个人开一段接话窗口：最多再顺接 3 句、180 秒内有效；别人一插话立刻收口，纯捧场、叫别人、超窗口都不接。替代「被 @ 一次就谁说话都回」。",
+      "entry": "plugin.wasm",
+      "runtime": "wasm-restricted",
+      "provides": {
+        "chat.pre_reply@1": {
+          "mode": "gate",
+          "scope": "all"
+        },
+        "chat.reply@1": {
+          "mode": "enhance",
+          "scope": "all"
+        }
+      },
+      "calls": [],
+      "dataAccess": []
+    },
+    "manifestSha256": "754079af7665d51907cfa1dd987fb11f63d44f0f0e6a6b7bef8c5b8701c9ee36",
+    "package": {
+      "path": "packages/followup-window-2.0.2.zip",
+      "download": "https://raw.githubusercontent.com/Muzi0336/WG-plugins/main/packages/followup-window-2.0.2.zip",
+      "sha256": "c445556104c73bba20f63cde6dcd76bab14eb4418c38c9378f13c73d613a3017",
+      "bytes": 7936
+    },
+    "display": {
+      "category": "chat",
+      "readme": {
+        "path": "plugins/followup-window/README.md",
+        "sha256": "acfecc874468fefafe76750329ed212d09132e8e50de21a30823bd5027c512c5",
+        "bytes": 1379
+      },
+      "updatedAt": "2026-12-20T20:38:59+08:00"
+    },
+    "DiscussionIssue": 14
+  },
+  {
+    "manifest": {
+      "format": "whale-plugin/1",
       "level": 4,
       "id": "gengwiki",
       "name": "梗 Wiki",
