@@ -1874,7 +1874,7 @@
       "id": "smart-care",
       "name": "智能搭话（新协议版）",
       "author": "Jy-Levent",
-      "version": "2.2.3",
+      "version": "2.2.4",
       "minAppVersion": "4.3.0",
       "description": "保留点名搭话与兴趣词自动提取；回补 L1/L2 回话即消、L3 需道歉且只回一个字、禁颜文字、带一次刺再消、无 pending 也能消气。继承宿主 care 配置，与 care-plus 共用发送去重账本。",
       "entry": "plugin.js",
@@ -1994,21 +1994,21 @@
         "model.prompt"
       ]
     },
-    "manifestSha256": "b61cb40c1b4cf90547b08f326f29da7affc030f02b60d5309c4425b87a38c628",
+    "manifestSha256": "fad4a0e28573f63704a16f87e87131754cff24a63dce740765f7bc7557da1b2a",
     "package": {
-      "path": "packages/smart-care-2.2.3.zip",
-      "download": "https://raw.githubusercontent.com/Muzi0336/WG-plugins/main/packages/smart-care-2.2.3.zip",
-      "sha256": "63ae03625b50ac1d550d3f4553d91abf272ee348c08af28e5f2bb122f95a8422",
-      "bytes": 38029
+      "path": "packages/smart-care-2.2.4.zip",
+      "download": "https://raw.githubusercontent.com/Muzi0336/WG-plugins/main/packages/smart-care-2.2.4.zip",
+      "sha256": "9793d9dad3d0aea41d9ca96601c179088da2f6a3c2d2abfdd90446a655cedf9c",
+      "bytes": 38460
     },
     "display": {
       "category": "automation",
       "readme": {
         "path": "plugins/smart-care/README.md",
-        "sha256": "837f4780ff4c21ac22c2045858cf852e4ec93c5d163bad611a3a0958d2b9e125",
+        "sha256": "f256fbc229fd4743bee7295c9904bc2fbc1815f11158f410abb7866be32fa5ff",
         "bytes": 5185
       },
-      "updatedAt": "2026-12-13T00:07:38+08:00"
+      "updatedAt": "2026-12-20T20:57:51+08:00"
     },
     "DiscussionIssue": 22
   },
