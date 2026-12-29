@@ -2,7 +2,7 @@
 
 让鲸鲸主动找人聊天，被无视久了会生气；谁无视她，她生谁的气，不会波及其他会话。
 
-- 版本：`2.2.3`
+- 版本：`2.2.4`
 - 最低宿主：`4.3.0`
 - 等级：`4`（`node-full` / `plugin.js`）
 - provides：`task.tick@1`、`chat.pre_reply@1`、`chat.prompt@1`、`chat.search@1`
