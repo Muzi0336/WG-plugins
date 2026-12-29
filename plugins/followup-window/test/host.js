@@ -1,6 +1,7 @@
 'use strict';
 
-// WHALE_APP_ROOT 指向 4.3 宿主源码。只调用 Wasm 加载器，不打开微信或修改授权。
+// WHALE_APP_ROOT 指向 4.6.1（或接口相同的 4.3+）宿主源码。只调用 Wasm 加载器，不打开微信或修改授权。
+// 原生 whale_plugin/1：导入 whale_plugin、信封 {capability,input,settings,state}，不声明 compat:api3。
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
@@ -9,28 +10,36 @@ const { compileRestricted, executeRestricted } = require(path.resolve(process.en
 const bytes = fs.readFileSync(path.join(__dirname, '../plugin.wasm'));
 assert.deepEqual(bytes, require('../src/wasm').build());
 const wasm = compileRestricted(bytes, 3);
-const pre = 'chat.pre_reply@1', reply = 'chat.reply@1';
+const PRE = 'chat.pre_reply@1', REPLY = 'chat.reply@1';
+const lastBot = { targetId: 'u1', at: 10000, text: '好' };
 let state = {};
+
 function turn(capability, over = {}) {
   const message = { platform: 'wechat', chatId: 'g1', chatType: 'group', senderId: 'u1',
     text: '然后呢', atMe: false, mentionedNames: [], ...over };
-  const result = executeRestricted(wasm, 3, capability, {
-    message, text: '好', now: 20000, lastBot: { targetId: 'u1', at: 10000, text: '好' },
-  }, {}, 'api3', state);
+  const input = { message, now: 20000, lastBot };
+  if (capability === REPLY) input.text = '好';
+  // 第 6 个参数是 compat：原生插件不声明，必须传 undefined，否则走 api3 旧信封。
+  const result = executeRestricted(wasm, 3, capability, input, {}, undefined, state);
   state = result.state || state;
-  if (capability === reply) assert.equal(result.text, '好');
+  if (capability === REPLY) assert.equal(result.text, '好');
   return result.action;
 }
-turn(reply);
+turn(REPLY);
 for (const text of ['他说："为啥"', '"为什么"', '再来']) {
-  assert.equal(turn(pre, { text }), 'wake');
-  turn(reply);
+  assert.equal(turn(PRE, { text }), 'wake');
+  turn(REPLY);
 }
-assert.equal(turn(pre), 'pass');
-assert.equal(turn(pre, { atMe: true }), 'pass');
-turn(reply);
+assert.equal(turn(PRE), 'pass');
+assert.equal(turn(PRE, { atMe: true }), 'pass');
+turn(REPLY);
 assert.equal(state.left, 3);
-assert.equal(turn(pre, { text: '好的' }), 'pass');
-assert.equal(turn(pre, { senderId: 'u2' }), 'pass');
-assert.equal(turn(pre), 'pass');
-console.log('4.3 Wasm 宿主通过引号、连续接话、重开、捧场和插话测试');
+assert.equal(turn(PRE, { text: '好的' }), 'pass');
+assert.equal(turn(PRE, { senderId: 'u2' }), 'pass');
+assert.equal(turn(PRE), 'pass');
+for (const text of ['引号"和换行\n第二行\\ 😼', 'a'.repeat(16000), '鲸'.repeat(16000)]) {
+  const message = { chatType: 'group', senderId: 'u1', text: '包含 "text":"假值" 的原消息' };
+  const result = executeRestricted(wasm, 3, REPLY, { message, text, now: 20000, lastBot }, {}, undefined, {});
+  assert.equal(result.text, text);
+}
+console.log('4.6.1 原生 whale_plugin/1 Wasm 宿主通过引号、连续接话、重开、捧场和插话测试');

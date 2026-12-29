@@ -1,16 +1,12 @@
 'use strict';
 
 /**
- * 接话窗口（followup-window）——Api 3 消息插件。
+ * 接话窗口（followup-window）—— whale-plugin/1 3 级受限 Wasm 参考实现。
  *
- * 把 PR #104 的判定逻辑搬成插件：
- *   · chat.reply     她刚回完一句 → 记下「还能再顺接 3 句」
- *   · chat.pre_reply 判断这条要不要接：不同人插话就收口；纯捧场、叫别人、超窗口都不接
- *
+ * 输入信封 {capability, input, settings, state}；输出与 plugin.wasm 逐字节一致：
+ *   chat.reply@1      → {state:{left,interrupted}, text:<input.text>}
+ *   chat.pre_reply@1  → {action:'pass'|'wake', state?}
  * 状态由宿主按「插件 + 会话」隔离保存，插件每次把完整 state 交回去。
- *
- * 这是**参考实现**：WASM 版是手写字节码，没有编译器兜底，
- * 测试里用这份 JS 做差分对比（逐字节比较输出），两边不一致就是字节码写错了。
  */
 
 const TURNS = 3;
@@ -70,60 +66,46 @@ function hasCue(text) {
 }
 
 /**
- * @param {object} input Api 3 输入（api/hook/message/now/lastBot/state/settings）
- * @returns {{action?:string, state?:object}}
+ * @param {object} envelope 原生信封 {capability, input, settings, state}
+ * @returns {{action?:string, state?:object, text?:string}}
  */
-function decide(input) {
-  const hook = String((input && input.hook) || '');
-
-  // 插件唤醒后的回复只确认本次扣减，普通回复开启新窗口。
-  if (hook === 'chat.reply' && input.state?.following === true) {
-    return { state: { left: input.state.left, interrupted: false } };
-  }
-  if (hook === 'chat.reply') return { state: { left: TURNS, interrupted: false } };
-
-  const msg = (input && input.message) || {};
-  const st = (input && input.state) || {};
+function decide(envelope) {
+  const capability = String(envelope?.capability || '');
+  const input = envelope?.input || {};
+  const st = envelope?.state || {};
+  const msg = input.message || {};
   const left = Number.isInteger(st.left) ? st.left : 0;
   const interrupted = st.interrupted === true;
-  const last = (input && input.lastBot) || null;
+  const last = input.lastBot || null;
 
-  // 没有上一条机器人回复 → 不接管
+  // 被插件唤醒的回复沿用扣减后的额度，普通回复开启新窗口。
+  if (capability === 'chat.reply@1') {
+    const replyLeft = st.following === true ? left : TURNS;
+    return {
+      state: { left: replyLeft, interrupted: false },
+      text: typeof input.text === 'string' ? input.text : '',
+    };
+  }
+
   if (!last || !last.targetId) return pass();
-
-  // 被明确叫到：宿主本来就会回，这里只把窗口重置
   if (msg.atMe === true) return pass({ left: TURNS, interrupted: false });
-
-  // 别人插话 → 当场收口（原逻辑最核心的一条）
   if (String(msg.senderId || '') !== String(last.targetId)) return pass({ left, interrupted: true });
-
   if (interrupted || left <= 0) return pass();
 
-  // 窗口过期：她上一条回复太久远了
   const now = Number(input.now) || 0;
   const at = Number(last.at) || 0;
   if (!at || now - at > WINDOW_MS) return pass();
 
-  // 在叫别人（@ 了别人 / 出现其他成员名字）
   if (Array.isArray(msg.mentionedNames) && msg.mentionedNames.length) {
     return pass({ left, interrupted: true });
   }
 
   const text = String(msg.text || '');
   if (!text || bytes(text) > MAX_TEXT_BYTES) return pass();
-
-  // 链接不接（原逻辑：一段网址多半不是接话）
   if (/^https?:\/\//i.test(text)) return pass();
-
-  // 纯捧场不接
   if (isAck(text)) return pass();
-
-  // 她刚问了个问号，对方短句回答 → 接
   if (endsWithQuestion(last.text) && bytes(text) <= MAX_QUESTION_BYTES) return wake(left);
-
-  // 有明显的追问线索 → 接
   if (hasCue(text)) return wake(left);
-
   return pass();
 }
 

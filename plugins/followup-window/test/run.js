@@ -1,12 +1,17 @@
 'use strict';
 
 /**
- * 差分测试：生成的 WASM 必须和 src/reference.js 输出完全相同的 JSON 字符串。
+ * 差分测试：原生 whale_plugin/1 v5 的 Wasm 必须和 src/reference.js 输出完全相同的 JSON 字符串。
+ *
+ * 原生契约（不声明 compat:api3）：
+ *   - 导入模块固定 whale_plugin，三个字节接口 input_size / input_byte / output_byte；
+ *   - 输入信封 {capability, input, settings, state}，now/lastBot 放在 input 内；
+ *   - chat.reply@1 输出必须自带 text（不再由宿主 compatOutput 投影补上）。
  *
  * 覆盖三类：
  *   1. 手写样例（窗口、插话、捧场、问句、叫别人、过期、atMe、chat.reply）；
  *   2. 边界（缺 lastBot / 缺 targetId / 缺 now / 缺 at / 空 state / 空正文）；
- *   3. 随机组合（固定种子，可复现）。
+ *   3. 随机组合（固定种子，可复现）+ 连续驱动两钩子的额度闭环。
  */
 
 const assert = require('node:assert/strict');
@@ -14,9 +19,14 @@ const { build } = require('../src/wasm');
 const { decide } = require('../src/reference');
 
 const wasm = build();
+const PRE = 'chat.pre_reply@1';
+const REPLY = 'chat.reply@1';
+const hookOf = (hook) => hook === 'chat.reply' || hook === REPLY ? REPLY : PRE;
+const INPUT_KEYS = new Set(['message', 'now', 'lastBot', 'text', 'system', 'history']);
 
-function runWasm(input) {
-  const buf = Buffer.from(JSON.stringify(input), 'utf8');
+/** 原生导入模块实例化；信封由 toEnvelope 统一构造。 */
+function runWasm(envelope) {
+  const buf = Buffer.from(JSON.stringify(envelope), 'utf8');
   const out = [];
   const imports = {
     input_size: () => buf.length,
@@ -24,16 +34,32 @@ function runWasm(input) {
     output_byte: (v) => { out.push(v & 0xff); },
   };
   const module = new WebAssembly.Module(wasm);
-  const instance = new WebAssembly.Instance(module, { whale: imports });
+  const instance = new WebAssembly.Instance(module, { whale_plugin: imports });
   const code = instance.exports.run();
   if (code !== 0) throw new Error('run 返回 ' + code);
   return Buffer.from(out).toString('utf8');
 }
 
-function check(input, label) {
-  const expected = JSON.stringify(decide(input));
-  const actual = runWasm(input);
-  assert.equal(actual, expected, `${label}\n输入：${JSON.stringify(input)}\n期望：${expected}\n实际：${actual}`);
+/** 用例沿用扁平描述，按原字段顺序收进原生信封的 input；顺序变化不能被判定依赖。 */
+function toEnvelope(flat) {
+  const input = {};
+  for (const key of Object.keys(flat || {})) {
+    if (INPUT_KEYS.has(key)) input[key] = flat[key];
+  }
+  if (hookOf(flat.hook) === REPLY && input.text === undefined) input.text = '好';
+  return {
+    capability: hookOf(flat.hook),
+    input,
+    settings: (flat && flat.settings) || {},
+    state: (flat && flat.state) || {},
+  };
+}
+
+function check(flat, label) {
+  const envelope = toEnvelope(flat);
+  const want = JSON.stringify(decide(envelope));
+  const actual = runWasm(envelope);
+  assert.equal(actual, want, `${label}\n输入：${JSON.stringify(envelope)}\n期望：${want}\n实际：${actual}`);
 }
 
 const NOW = 1762812400000;
@@ -43,8 +69,8 @@ const MSG = {
   text: '今天加班吗', atMe: false, replyToBot: false, mentionedNames: [],
 };
 const base = () => ({
-  api: 3, hook: 'chat.pre_reply', message: { ...MSG }, now: NOW,
-  lastBot: { ...BOT }, state: { left: 3, interrupted: false }, settings: {}, decision: 'pass',
+  hook: 'chat.pre_reply', message: { ...MSG }, now: NOW,
+  lastBot: { ...BOT }, state: { left: 3, interrupted: false }, settings: {},
 });
 
 const CASES = [
@@ -86,7 +112,7 @@ const CASES = [
   // 字段顺序：message 排在 lastBot 后面（宿主以外的实现可能这么排）
   ['message 在 lastBot 之后', () => {
     const m = { ...MSG };
-    return { api: 3, hook: 'chat.pre_reply', now: NOW, lastBot: { ...BOT }, state: { left: 3, interrupted: false }, message: m, settings: {} };
+    return { hook: 'chat.pre_reply', now: NOW, lastBot: { ...BOT }, state: { left: 3, interrupted: false }, message: m, settings: {} };
   }],
 ];
 
@@ -100,7 +126,7 @@ const TEXTS = ['', '好的', '嗯', 'why', '为啥', '你觉得呢', '然后呢'
 const BOTS = ['在的', '怎么啦？', '你说呢', '好的', '我在听', '嗯嗯', '要不要一起', '行'];
 const SENDERS = ['u1', 'u2', 'u3'];
 
-// 字段顺序随机化：插件是按「键名定位」取值，顺序变化不应该影响结果
+// 字段顺序随机化：插件按「键名定位」取值，顺序变化不应该影响结果
 function shuffleKeys(obj) {
   const keys = Object.keys(obj);
   for (let i = keys.length - 1; i > 0; i -= 1) {
@@ -116,7 +142,6 @@ for (let i = 0; i < 300; i += 1) {
   const senderId = SENDERS[rand(SENDERS.length)];
   const targetId = rand(6) === 0 ? undefined : SENDERS[rand(3)];
   const input = {
-    api: 3,
     hook: rand(7) === 0 ? 'chat.reply' : 'chat.pre_reply',
     message: {
       platform: 'wechat', chatId: 'g' + rand(3), chatType: rand(4) === 0 ? 'private' : 'group',
@@ -129,19 +154,19 @@ for (let i = 0; i < 300; i += 1) {
     },
     state: rand(8) === 0 ? undefined : { left: rand(5), interrupted: rand(4) === 0 },
     settings: {},
-    decision: 'pass',
   };
+  if (input.hook === 'chat.reply') input.text = '好的呀';
   // 一半的用例打乱字段顺序（message 可能排到 lastBot 后面）
   const ordered = rand(2) ? shuffleKeys({ ...input, message: shuffleKeys(input.message) }) : input;
   check(ordered, '随机 #' + i);
 }
 
-// 连续驱动两种钩子，单独测试每个钩子无法发现额度被回复重置。
+// 连续驱动两个能力，单独校验每个能力无法发现额度被回复重置。
 let state = {};
 function turn(hook, atMe = false) {
-  const input = { ...base(), hook, state, message: { ...MSG, text: '然后呢', atMe } };
-  check(input, hook);
-  const result = JSON.parse(runWasm(input));
+  const flat = { ...base(), hook, state, message: { ...MSG, text: '然后呢', atMe } };
+  check(flat, hook);
+  const result = JSON.parse(runWasm(toEnvelope(flat)));
   state = result.state || state;
   return result.action;
 }
@@ -156,4 +181,4 @@ turn('chat.pre_reply', true);
 turn('chat.reply');
 assert.equal(state.left, 3);
 
-console.log(`✓ 差分测试通过：${CASES.length} 个样例 + 300 组随机，wasm ${wasm.length} 字节`);
+console.log(`✓ 原生 whale_plugin/1 差分测试通过：${CASES.length} 个样例 + 300 组随机，wasm ${wasm.length} 字节`);
