@@ -6,7 +6,8 @@
 
 ```text
 node <skill>/scripts/author.js doctor
-node <skill>/scripts/author.js init <新目录/my-plugin> <theme|1..4>
+node <skill>/scripts/author.js init <新目录/my-plugin> <1..4>
+node <skill>/scripts/author.js init <新目录/my-theme> <theme|theme-partial|theme-full>
 node <skill>/scripts/author.js init <新目录/my-agent-tool> agent-tool
 node <skill>/scripts/author.js init <新目录/my-agent-tool-node> agent-tool-node
 node <项目>/build.js             # 仅 1–3 级

@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "id": "sample-partial",
+  "name": "琥珀状态页",
+  "author": "Your Name",
+  "version": "1.0.0",
+  "type": "partial",
+  "permissions": [
+    "runtime.read",
+    "navigation"
+  ],
+  "ui": {
+    "surfaces": [
+      {
+        "pages": [
+          "status"
+        ],
+        "engine": "html",
+        "entry": "ui/status.html",
+        "script": "ui/status.js",
+        "mode": "replace"
+      }
+    ]
+  }
+}

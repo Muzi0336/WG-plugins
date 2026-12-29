@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>琥珀状态页</title>
+  <style>
+    body { margin: 0; padding: 8vw; color: #40281a; background: #fff8ed; font: 16px/1.6 system-ui, sans-serif }
+    h1 { margin: .4em 0; font-size: clamp(24px, 6vw, 52px) }
+    button { padding: 10px 22px; font: inherit; color: white; background: #91420d; border: none; border-radius: 8px; cursor: pointer }
+    button:focus-visible { outline: 3px solid #40281a; outline-offset: 4px }
+  </style>
+</head>
+<body>
+  <main>
+    <p>鲸鲸 · 运行概览</p>
+    <h1 id="state" aria-live="polite">正在读取状态…</h1>
+    <button id="native" disabled>原生状态页</button>
+    <p id="notice" role="status"></p>
+  </main>
+</body>
+</html>

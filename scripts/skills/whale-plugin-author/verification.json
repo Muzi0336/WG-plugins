@@ -1,4 +1,17 @@
 {
+  "themeTemplates": {
+    "date": "2026-12-29",
+    "skillVersion": "1.5.0",
+    "marketBaseCommit": "b266a21b2962eceef20030b8e35b166513c146dd45ee61c08daaeeea7d205a74",
+    "hostTestCommit": "a0fb9af7389161005deb62a0935c4fdca14aa9b6",
+    "templates": ["theme", "theme-partial", "theme-full"],
+    "checks": [
+      "Standalone author ZIP contents matched local market submission in disposable directories",
+      "Flutter PluginMarketService validated, installed, reopened and uninstalled each ZIP under a temporary root",
+      "LauncherExecutableTheme parsed installed assets with checkFiles enabled"
+    ],
+    "scope": "Windows local tests with mock SDK. No desktop WebView rendering, public submission or release. The original base failed the canonical protocol digest test before the registry was resynchronized."
+  },
   "stickerPack": {
     "date": "2026-12-15",
     "skillVersion": "1.3.0",

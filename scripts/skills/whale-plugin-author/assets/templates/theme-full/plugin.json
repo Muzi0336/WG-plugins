@@ -1,0 +1,12 @@
+{
+  "format": "whale-plugin/1",
+  "kind": "theme",
+  "id": "sample-full",
+  "name": "潮汐工作台",
+  "author": "Your Name",
+  "version": "1.0.0",
+  "minAppVersion": "4.9.0",
+  "description": "完整工作台，显示运行状态并直达原生页面",
+  "entry": "theme.json",
+  "runtime": "theme-runtime"
+}

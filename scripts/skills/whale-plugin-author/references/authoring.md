@@ -1,14 +1,14 @@
 # 插件创作指南（whale-plugin/1）
 
-本文面向鲸鲸 4.5 插件市场。先确定用户要完成的行为，再选择等级、扩展点和授权。当前协议的事实源是本 Skill 根目录的 `protocol.json`：使用 `registry.levels`、`registry.providers`、`registry.calls` 和 `registry.schemas`，不要凭相近名称猜接口。
+先确定用户要完成的行为，再选择等级、扩展点和授权。当前协议的事实源是本 Skill 根目录的 `protocol.json`：使用 `registry.levels`、`registry.providers`、`registry.calls` 和 `registry.schemas`，不要凭相近名称猜接口。
 
-分享图片、逐图含义和向量时，走[纯数据表情包流程](sticker-packs.md)。用 `whale-sticker-pack/1` 打包，无需插件入口或等级。下文适用于功能插件和主题。
+分享图片、逐图含义和向量时，走[纯数据表情包流程](sticker-packs.md)。用 `whale-sticker-pack/1` 打包，无需插件入口或等级。制作主题时读[主题包制作与验收](theme-packs.md)，下文聚焦功能插件。
 
 ## 选择入口与等级
 
 | 需求 | 等级 | 入口与运行时 | 授权边界 |
 | --- | --- | --- | --- |
-| 全局外观、页面界面与壁纸 | 独立主题类型 | `theme.json` / `theme-runtime` | 无插件等级与宿主能力 |
+| 全局外观、页面界面与壁纸 | 独立主题类型 | `theme.json` / `theme-runtime` | 无插件等级，主题 SDK 按需授权 |
 | 手动整数工具 | 1 | `plugin.wasm` / `wasm-restricted` | 无网络、文件、进程及宿主能力调用 |
 | 手动文本工具 | 2 | `plugin.wasm` / `wasm-restricted` | 同上 |
 | 观察当前消息、拦截回复、增强提示词或草稿 | 3 | `plugin.wasm` / `wasm-restricted` | 按声明授权聊天历史和提示词；`calls` 必须为空 |
@@ -115,44 +115,6 @@ exports.providers = {
 - 保存时宿主会归一化取值（`9:00` → `09:00`、`#a1b2c3` → `#A1B2C3`），插件按归一化后的写法读取。
 
 代码必须消费用户保存的设置，并测试缺项、非法值和改变设置后的行为。需要系统提示词或历史时显式申请 `dataAccess` 中的 `model.prompt` / `chat.history`；不要用文件访问绕过宿主数据授权。插件 README 应包含用途、最低版本、等级、provides/calls、设置表、可复制 JSON、故障处理及未实现能力。
-
-## 主题 chrome
-
-独立主题可在 `theme.json` 的 `ui.chrome` 中声明启动器外观 token。字段均可选；未知字段、非法枚举、类型错误或越界数字会被市场静态校验拒绝。当前主题最低客户端版本仍由 `protocol.json` 的 `registry.themes.minAppVersion` 决定（4.5.0）；只有宿主正式提升主题协议版本时才同步提高。
-
-| 字段 | 类型与范围 |
-| --- | --- |
-| `navigation.layout` | `sidebar` / `rail` / `bottom` |
-| `navigation.itemStyle` | `pill` / `tile` / `underline` |
-| `navigation.showLabels` | boolean |
-| `navigation.width` | number，56–280 |
-| `navigation.labels` | object；键为 `status` / `persona` / `stickers` / `voice` / `moments` / `reminders` / `bridge` / `diagnostics` / `plugins` / `settings`，值为 1–24 字符字符串 |
-| `navigation.icons` | object；键同上；值为 `dashboard` / `person` / `stickers` / `voice` / `moments` / `reminders` / `bridge` / `diagnostics` / `plugins` / `settings` |
-| `navigation.groupLabels` | object；仅允许 `workspace` / `connection` / `system` 键，值为字符串 |
-| `topBar.style` | `solid` / `transparent` / `floating` |
-| `topBar.height` | number，40–100 |
-| `topBar.brandTitle` | 字符串，0–30 字符 |
-| `topBar.brandIcon` | `wave` / `water` / `star` / `heart` / `sparkle` / `leaf` / `whale` |
-| `topBar.showVersion` / `topBar.showStatus` | boolean |
-| `topBar.actions` | 唯一数组，项仅 `announcement` / `theme` / `settings` / `restart` / `power`；省略时使用宿主默认顺序，空数组合法 |
-| `typography.<role>.size` | `role` 为 `navigation` / `title` / `body` / `control` / `input` / `caption` / `label` / `value` / `dialog` / `code` / `table` / `menu` / `tooltip` / `brand` / `navigationGroup` / `icon`；number，9–40 |
-| `typography.<role>.weight` | 100–900 的百位整数 |
-| `typography.<role>.lineHeight` | number，0.8–2.2 |
-| `typography.<role>.letterSpacing` | number，-2–8 |
-| `controls.button.style` | `filled` / `outline` / `ghost` / `text` |
-| `controls.input.style` | `filled` / `outline` / `underline` |
-| `controls.button.radius` / `controls.input.radius` | number，0–28 |
-| `controls.button.height` | number，28–72 |
-| `controls.input.height` | number，28–72；严格固定所有单行输入框高度。多行输入框不使用该高度，继续按内容自适应 |
-| `controls.checkbox.size` / `controls.checkbox.radius` / `controls.checkbox.gap` | number；分别为 12–28 / 0–12 / 2–20 |
-| `controls.dropdown.height` / `controls.dropdown.radius` / `controls.dropdown.padding` | number；分别为 28–72 / 0–28 / 4–24 |
-| `controls.slider.trackHeight` / `controls.slider.thumbRadius` | number；分别为 2–12 / 6–18 |
-| `controls.chip.height` / `controls.chip.radius` | number；分别为 24–48 / 0–24 |
-| `controls.switch.padding` | number，0–16 |
-| `controls.switch.tapTarget` | `shrink` / `padded` |
-| `controls.progress.thickness` / `controls.progress.radius` | number；分别为 1–12 / 0–12 |
-
-完整示例见 `assets/templates/theme/theme.json`。导航布局与控件样式不会移除宿主的危险操作确认。
 
 ## 自测与交付
 

@@ -114,7 +114,8 @@ test('Skill 的独立主题模板符合当前注册表约束', () => {
 test('validate workflow checks protocol against its host source commit', () => {
   const workflow = read('.github/workflows/validate.yml');
   assert.match(workflow, /校验 protocol\.json 与宿主来源提交一致/);
-  assert.match(workflow, /HOST_REPO = 'https:\/\/github\.com\/Muzi0336\/whale_girl'/);
+  assert.match(workflow, /HOST_REPO = 'https:\/\/github\.com\/Banan1cee\/whale_girl'/);
+  assert.match(workflow, /HOST_RAW = 'https:\/\/raw\.githubusercontent\.com\/Banan1cee\/whale_girl'/);
   assert.match(workflow, /HOST_PATH = 'src\/services\/pluginProtocolRegistry\.json'/);
   assert.match(workflow, /host_registry != registry/);
 });

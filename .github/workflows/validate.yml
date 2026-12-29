@@ -107,9 +107,8 @@ jobs:
           from pathlib import Path
           from urllib.request import Request, urlopen
 
-          HOST_REPO = 'https://github.com/Muzi0336/whale_girl'
-          # The canonical _source identity stays Banan1cee; this public mirror contains the same immutable pinned commit.
-          HOST_RAW = 'https://raw.githubusercontent.com/Muzi0336/whale_girl'
+          HOST_REPO = 'https://github.com/Banan1cee/whale_girl'
+          HOST_RAW = 'https://raw.githubusercontent.com/Banan1cee/whale_girl'
           HOST_PATH = 'src/services/pluginProtocolRegistry.json'
 
 
@@ -127,10 +126,13 @@ jobs:
               if not isinstance(registry, dict):
                   print(f'{path}: 缺少 registry 对象')
                   return False
-              if source.get('repo') != HOST_REPO or source.get('path') != HOST_PATH:
-                  print(f'{path}: _source 必须指向 {HOST_REPO}/{HOST_PATH}')
-                  return False
               commit = str(source.get('commit') or '')
+              # 迁移时仅可信 base 的旧快照仍记录旧仓库名。两者均从固定宿主按原提交核对。
+              old_base = path == Path('trusted/protocol.json') and commit == 'be7d0646c4e21e9e861594ad880be6294fa6db65'
+              expected_repo = 'https://github.com/Muzi0336/whale_girl' if old_base else HOST_REPO
+              if source.get('repo') != expected_repo or source.get('path') != HOST_PATH:
+                  print(f'{path}: _source 必须指向 {expected_repo}/{HOST_PATH}')
+                  return False
               if not re.fullmatch(r'[a-f0-9]{40}', commit):
                   print(f'{path}: _source.commit 不是完整提交 SHA')
                   return False

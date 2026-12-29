@@ -1,6 +1,6 @@
 # 插件市场投稿指南
 
-市场接收 `whale-plugin/1` 插件和主题，清单以 `protocol.json` 为准。创作从 [作者指南](authoring.md) 开始；适配现有实现先看 [适配检查](adaptation.md)。
+市场接收 `whale-plugin/1` 插件和主题，清单以 `protocol.json` 为准。功能插件从[作者指南](authoring.md)开始，主题从[主题包指南](theme-packs.md)开始；适配现有实现先看 [适配检查](adaptation.md)。
 
 纯数据表情包按[独立投稿流程](sticker-packs.md)操作，只新增 `sticker-packs/<id>-<version>.zip`。下文的插件源码和入口规则仅适用于插件与主题。
 
@@ -9,7 +9,8 @@
 ```text
 plugins/<id>/
   plugin.json
-  theme.json / plugin.wasm / plugin.js   # 按等级只选一个入口
+  theme.json / plugin.wasm / plugin.js   # 按作品类型只选一个入口
+  background/、ui/                      # 仅主题使用，资源与声明逐项一致
   README.md                              # 用途、声明、设置 JSON、测试与限制
   market.json                            # 可选
   preview.png                            # 可选
@@ -18,7 +19,7 @@ plugins/<id>/
 
 `id` 为小写字母开头，最多 48 个字符，只含小写字母、数字和短横线。清单使用小写 `id` / `version` / `author`，版本为三段或四段数字。更新同 ID 必须保持作者一致并提高 `version`。
 
-展示元数据只允许 `readme`、`images`、`donation`。README 不超过 64 KiB，图片最多 8 张 PNG/JPG/GIF、单张不超过 2 MiB；本地图片引用须在 images 声明。爱发电链接格式为 `https://afdian.com/a/<名称>`。不要手填更新时间、下载地址或哈希。
+主题展示元数据只允许 `readme`、`images`、`donation`，功能插件另可选 `category`。README 不超过 64 KiB，图片最多 8 张 PNG/JPG/GIF、单张不超过 2 MiB；本地图片引用须在 images 声明。爱发电链接格式为 `https://afdian.com/a/<名称>`。不要手填更新时间、下载地址或哈希。
 
 ## 本地自检：一次生成新版本包
 
@@ -47,7 +48,7 @@ node scripts/submit.js plugins/<id>
 - 不提交任何 `index*.json`、`provenance`、作者签名、检查器、工作流、安全策略或市场通用文档。目录条目、下载地址、哈希和签名由 CI 生成。
 - Skill、工作流、校验器、安全策略和市场文档修改走单独的维护 PR，不与插件投稿混在一起。
 - 同 ID 更新必须提高 `version`、保持 `author` 不变，并同步更新清单、入口、README、设置说明和行为测试。已发布的同版本 ZIP 不能覆盖或删除；修复必须发新版本。
-- 不提交本地路径、密钥、真实聊天记录、模型输出、测试缓存、`__pycache__`、临时报告或未列入 `market.json.images` 的图片。
+- 不提交本地路径、密钥、真实聊天记录、模型输出、测试缓存、`__pycache__`、临时报告或未列入 `market.json.images` 的市场截图。主题运行时使用的图片按 `theme.json` 声明。
 
 ### 分支与提交
 
@@ -63,6 +64,8 @@ gh pr create --repo Muzi0336/WG-plugins --base main --head <你的分支>
 更新已有插件用 `plugin(<id>): 更新 <插件名> <version>`。推送前再核对 `git status`、`git diff --cached --stat` 和 `git diff --cached --check`，确认暂存区没有目录文件或无关改动。没有账号时可交付源码及 ZIP，请愿意代交的协作者投稿。
 
 ### PR 描述模板
+
+独立主题将下方等级和插件能力替换为布局、页面范围、SDK 权限及其用途，注明原生回退与实际渲染验证范围。
 
 ```markdown
 ## 插件
