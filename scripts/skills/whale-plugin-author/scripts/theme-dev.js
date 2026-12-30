@@ -113,7 +113,8 @@ function validate(directory) {
   if (!Array.isArray(assets)) throw new Error('assets must be an array');
   if (assets.length > 50) throw new Error('At most 50 assets allowed');
   for (const asset of assets) {
-    if (typeof asset !== 'string' || !/\.(css|js|png|jpg|jpeg|webp|gif|svg|woff|woff2|ttf)$/i.test(asset)) {
+    if (/\.(mp4|webm)$/i.test(asset) && !surfaces.some(s=>s.page==='startup'||s.pages?.includes('startup'))) throw new Error('Video requires startup page');
+    if (typeof asset !== 'string' || !/\.(css|js|png|jpg|jpeg|webp|gif|mp4|webm|svg|woff|woff2|ttf)$/i.test(asset)) {
       throw new Error(`Unsupported asset: ${asset}`);
     }
     read(asset);
@@ -274,7 +275,7 @@ function previewServer(directory) {
       if (!data) {response.writeHead(404); response.end('Undeclared resource'); return;}
       const types = {'.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript',
         '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
-        '.gif':'image/gif', '.webp':'image/webp', '.json': 'application/json'};
+        '.mp4':'video/mp4','.webm':'video/webm','.gif':'image/gif', '.webp':'image/webp', '.json': 'application/json'};
       response.setHeader('Content-Type', `${types[path.extname(name)] || 'application/octet-stream'}; charset=utf-8`);
       const surface = result.theme.ui?.surfaces?.find(item => item.entry === name);
       if ((name === rootEntry && name !== background?.image) || surface) {

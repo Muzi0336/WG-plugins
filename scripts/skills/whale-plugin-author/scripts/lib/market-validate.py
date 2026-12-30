@@ -1094,6 +1094,11 @@ def check_theme(raw, manifest_id, where, *, manifest=None, registry=None):
         allowed_ui = {'layout', 'engine', 'entry', 'script', 'fallback', 'assets'} if full else {'surfaces', 'chrome'}
         if full and 'features.embed' in theme.get('permissions', []):
             allowed_ui.add('chrome')
+        startup = not full and any(isinstance(s, dict) and (s.get('page') == 'startup' or
+                      isinstance(s.get('pages'), list) and 'startup' in s['pages'])
+                      for s in (ui.get('surfaces') if isinstance(ui.get('surfaces'), list) else []))
+        if startup:
+            allowed_ui.add('assets')
         _theme_object(ui, f'{where}.ui', allowed_ui)
         check(full or 'surfaces' in ui or 'chrome' in ui, f'{where}.ui: must declare layout, surfaces or chrome')
         if full:
@@ -1103,12 +1108,13 @@ def check_theme(raw, manifest_id, where, *, manifest=None, registry=None):
             if 'script' in ui:
                 add_asset(ui['script'], f'{where}.ui.script')
                 check(Path(ui['script']).suffix.lower() == '.js', f'{where}.ui.script: must be JavaScript')
+        if full or startup:
             extra = ui.get('assets', [])
             check(isinstance(extra, list) and len(extra) <= 50, f'{where}.ui.assets: at most 50 assets')
             seen_assets = set()
             for asset in extra:
                 add_asset(asset, f'{where}.ui.assets')
-                check(asset not in seen_assets and Path(asset).suffix.lower() in {'.css', '.js', '.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg', '.woff', '.woff2', '.ttf'}, f'{where}.ui.assets: duplicate or unsupported asset')
+                check(asset not in seen_assets and Path(asset).suffix.lower() in ({'.css', '.js', '.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg', '.woff', '.woff2', '.ttf'} | ({'.webm', '.mp4'} if startup else set())), f'{where}.ui.assets: duplicate or unsupported asset')
                 seen_assets.add(asset)
         if 'surfaces' in ui:
             surfaces = ui['surfaces']

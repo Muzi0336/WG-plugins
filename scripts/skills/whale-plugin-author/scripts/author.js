@@ -36,7 +36,8 @@ function inspectThemeEntries(entries, directoryId = null) {
   refs.add(value);
  };
  if(theme.background){for(const key of ['image','html','script'])if(theme.background[key])add(theme.background[key]);}
- if(theme.ui?.layout==='full'){add(theme.ui.entry);if(theme.ui.script)add(theme.ui.script);for(const asset of theme.ui.assets||[])add(asset);}
+ if(theme.ui?.layout==='full'){add(theme.ui.entry);if(theme.ui.script)add(theme.ui.script);}
+ for(const asset of theme.ui?.assets||[])add(asset);
  for(const surface of theme.ui?.surfaces||[]){add(surface.entry);if(surface.script)add(surface.script);}
  const assetNames=Object.keys(entries).filter(name=>name!=='plugin.json'&&name!=='theme.json');
  check(assetNames.length===refs.size&&assetNames.every(name=>refs.has(name)),'declared theme resources must exactly match package files');

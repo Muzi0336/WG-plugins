@@ -2,7 +2,7 @@
 name: whale-plugin-author
 description: 制作、测试、打包和投稿鲸鲸插件、主题包（壁纸、局部页、完整 HTML 工作台和 SDK 1.1 业务编辑区）及表情资源包。支持从图片和逐图标注离线生成语义向量、校验 whale-sticker-pack/1 ZIP。功能插件优先选择最低充分等级。
 metadata:
-  version: 1.9.0
+  version: 1.9.1
 ---
 
 # 鲸鲸插件作者
@@ -15,7 +15,7 @@ metadata:
 
 用户要制作鲸鲸主题包、皮肤、壁纸、局部页面或 HTML 工作台时，直接读[主题包制作与验收](references/theme-packs.md)。壁纸与外观用 `theme`，局部页用 `theme-partial`，普通 HTML 工作台用 `theme-full`。需要重做全部页面并在主题内使用原生功能时，选 `theme-workspace`，读[功能区、命令与设置字段](references/theme-workspace.md)。主题都用 `kind: "theme"`，不分级。先说明目标客户端、保留的原生功能、所需主题权限与验收范围。核对目标市场与客户端是否支持相应布局和 SDK。
 
-启动动画使用 `node scripts/author.js init <新目录> theme-startup`，只面向 Windows 4.10 配套版。读[启动动画和首屏交接](references/theme-workspace.md#启动动画和首屏交接)，将启动页与主主题分别管理。不要加入固定播放时长或要求用户点击后才能进入。
+启动动画使用 `node scripts/author.js init <新目录> theme-startup`，只面向 Windows 4.10 配套版。支持 GIF、静音 MP4、WebM 和真实加载阶段。读[启动动画和首屏交接](references/theme-workspace.md#启动动画和首屏交接)，将启动页与主主题分别管理。不要加入固定播放时长或要求用户点击后才能进入。
 
 涉及内置主题时，先看[内置与下载主题的分工](references/theme-workspace.md)。切换和恢复放在外观页，市场负责主题文件管理。
 

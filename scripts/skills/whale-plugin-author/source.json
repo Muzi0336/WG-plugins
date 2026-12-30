@@ -1,5 +1,5 @@
 {
-  "version": "1.9.0",
+  "version": "1.9.1",
   "stickerHost": {
     "commit": "fd9c723a0601e4061a39b5e1a10f1380130c5074",
     "repo": "https://github.com/Banan1cee/whale_girl",
@@ -76,7 +76,7 @@
     },
     {
       "file": "validate.py",
-      "sha256": "30c9e89735f26d37796553b9770b5c64f4192ce69e0b8013e1050ef4a80da3a6"
+      "sha256": "4bb2733db227d05dae53d99d0cf0301155a174810c79828d5f837cc8c1328c92"
     },
     {
       "file": "protocol.json",
@@ -105,7 +105,7 @@
   ],
   "contentHashes": {
     "LICENSE": "7859fd3e0031dae28e146820427050c1976843048b4f43c7cb6ee0b241c8791c",
-    "SKILL.md": "2525946b08de4b4525127c2b97b1efee3bbee845ddf55840c337eb6fb6f267af",
+    "SKILL.md": "1166cb06c35f8e4f95e628d3932c2e9d3e2e6df7d13a9f99cd48b033850396f6",
     "agents/openai.yaml": "7954418da21e09248355259f3da1565ae9490183b3203e00f8ecbbb1643822fe",
     "assets/templates/1/README.md": "00451dc54de6f51e9ed46a91809d5b2772cda3966143bb450c408bcd304194b4",
     "assets/templates/1/build-c.js": "41baeef07bb0f52dca1c8dba44dc4f5e5dc10598285de12fca9aff507c9e4b96",
@@ -217,9 +217,9 @@
     "references/sticker-packs.md": "a51571b3cc647746be6079ab7ab9871fcdb6110e51ce95eb6a3f28688e8203ee",
     "references/submission.md": "c52ef274ccfa081a794e666b80f120e54939ac1b862c07e98dcaec82d71965c6",
     "references/theme-packs.md": "1052a758c65c59336a621a87c0c214928d8d9e1bdbd55166e8fa11af11581300",
-    "references/theme-workspace.md": "e02beb2f5eb84de83501acbaabc81c5a3d24482532b8a9e67d5dd8a3739dbe04",
+    "references/theme-workspace.md": "2a6648e4c04c75bdf40e2d9220ab482b0b26c0fc6485befdc3522ec96f93a034",
     "references/workflow.md": "4e74fee08f01a1cdffc1a8914dcc5d39c8880782fe4a593057c41f545ced1f51",
-    "scripts/author.js": "cdb609317bac799f84f430aa2e05d79829882666d964772c260655778bb4da6e",
+    "scripts/author.js": "0dd2fba3426e52f6aaa1718f24ba555df6275dedc125e3124db6bf0eec31e856",
     "scripts/install.py": "d8b408536ac0b52f537185fc5a36e7ccf76416240654614983f130571517defd",
     "scripts/lib/adapters/stickerPackArchive.js": "14eb4346c9385a10a58f7de10d6b70180aeb72c4ef73d1aee9430708088f98e8",
     "scripts/lib/capabilitySchema.js": "75003ab4a5db6537750af4c70586e686cbb045181111450cbf535856b14321ae",
@@ -227,7 +227,7 @@
     "scripts/lib/host-cli.js": "13b0e4559719f0f8c444c73350551248fd3c0e135d0daf19141432a9f6ca02bc",
     "scripts/lib/interfaces.js": "5f7c54ab749d69324e00f36225d739c7c42df5bd90f551bb7fbdbc9f2eb40db2",
     "scripts/lib/market-categories.json": "d63a3c7dcb919830583dd4a8424aea98d3f11e893ba16f903bef4ad8a53ca43f",
-    "scripts/lib/market-validate.py": "30c9e89735f26d37796553b9770b5c64f4192ce69e0b8013e1050ef4a80da3a6",
+    "scripts/lib/market-validate.py": "4bb2733db227d05dae53d99d0cf0301155a174810c79828d5f837cc8c1328c92",
     "scripts/lib/node-entry-warning.js": "ec3b77a8348069539b7ff3497de83a19ffb8d649860d45e07105105b5405a04d",
     "scripts/lib/pluginProtocol.js": "2fe870531b0ec38f9eb4275552ea37fb1f501322d440f0e640e106e6d3b99a9a",
     "scripts/lib/pluginProtocolRegistry.json": "7ce62bc2792d185b2b19cb05ae0c1003c27f5d33f588718d2a4e109bec0a8e8c",
@@ -236,20 +236,24 @@
     "scripts/market-check.py": "12f7c37108c468723634389242f9a41e05689a3a19c6d46b88602efc0af1fecd",
     "scripts/select-level.js": "06b35331b99c60e5ad597a09f290c109eaed925feabb8c4d9e8041c96a7a9fa1",
     "scripts/stickers.js": "2bdec0812d6aa85ede72d30f302c47524bc508b5cc4dc62759011e4fffd221b1",
-    "scripts/theme-dev.js": "0c4c7513d5edb000a141cd87a3cb4ea9e072fdce135295fc5b494c036b99824d",
-    "scripts/verify-sources.js": "100b4f207e6b56c0be58fc5491b6ef0cedc1b87bd8a78585ec42c0daa7b9114a",
+    "scripts/theme-dev.js": "3382b676054aad4accdf58de1cb9232921d6825fa467c5e851ee60d266a4f490",
+    "scripts/verify-sources.js": "1730d8c3dab97c58c80e1a5352b245de5f67a9070cc086e5893e576563cb9e06",
     "verification.json": "43241a069b00a9eeec8e325dc0947783282d43913c892e87868362afe3935e77",
-    "assets/theme-dev/templates/html-startup-theme/theme.json": "88a5e3cffd4bf6231c27268d357e888b0c7a1b6aeff2b319d5ee1581fbf02564",
-    "assets/theme-dev/templates/html-startup-theme/plugin.json": "168f7d82d15e6c235e33fd5fe4eccf8ecee923eafe71f66c97471ce5e63266a7",
-    "assets/theme-dev/templates/html-startup-theme/ui/index.html": "8dfc0de7ff89e27f8ebf75a3e0159a02ae6c8e489e87277ef38eb345aa226f80"
+    "assets/theme-dev/templates/html-startup-theme/theme.json": "b10b733f829e5c62e081c1ca931fe96eebeffc94b9617bdb97bafafb616d534f",
+    "assets/theme-dev/templates/html-startup-theme/plugin.json": "f322de2b4d3b36fde6d1d8fd42e58a9257bbd1d5c99760212395bdb0910d7f51",
+    "assets/theme-dev/templates/html-startup-theme/ui/index.html": "055ff2f2cc587bfb4627809c5b566f202991bda7295e6248c702e4f0c5f89733"
   },
   "maintenancePathReason": "Trusted gate allows scripts/ maintenance paths, not a new top-level skills/ directory; no gate changes.",
   "themeSdk": {
     "repo": "https://github.com/Banan1cee/whale_girl",
-    "commit": "d6307e452a38d4fc13df611259685911df6ab446",
+    "commit": "f65bebbc5f559c2d097847ed6747274d4eb26118",
     "hostVersion": "4.10.0",
     "sdk": "1.1.0",
     "catalogSha256": "13eb75ec841bc529b8f2f862d2da588760137d7f88631fb2e71b4451818c0c64",
     "note": "本地 Windows 4.10 启动动画与动效配套版，按方法检测可选能力。其他市场工具仍以各自固定来源为准。"
+  },
+  "binaryHashes": {
+    "assets/theme-dev/templates/html-startup-theme/ui/orbit.mp4": "47390d1353e86c7621f32d26e86fee491c4e34455bf74522b49f21222fe8ff5e",
+    "assets/theme-dev/templates/html-startup-theme/ui/orbit.gif": "5d97b2dac3a884ed3673892d239c67ff74c864a84f8a02fce6afaf10d8b7cf62"
   }
 }

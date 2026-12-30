@@ -6,7 +6,7 @@
 
 ## 内置主题与下载主题
 
-以下分工适用于已加入内置主题切换的 Windows 配套版（宿主提交 d6307e45）。发布前用目标客户端的 whale.features.list() 核对实际动作。旧版 SDK 1.1 客户端也可能缺少 restore。
+以下分工适用于已加入内置主题切换的 Windows 配套版（宿主提交 f65bebbc）。发布前用目标客户端的 whale.features.list() 核对实际动作。旧版 SDK 1.1 客户端也可能缺少 restore。
 
 - 在「外观与主题」嵌入 `themes.installed`。用 `apply` 选择内置或已下载主题，用 `restore` 切回原生外观。保留原生入口和宿主保存、授权及加载失败恢复流程。
 - 「插件市场」的 `plugins.themes` 负责下载、更新、回退和卸载。下载完成后提示用户到外观页切换。不要向此区发送 `toggle` 或 `toggleItem`。替换正在使用的文件前先切换主题。
@@ -286,3 +286,9 @@ if (deferred) await whale.theme.presented()
 自绘脚本可调用 `const cancel = whale.features.animate?.(t => draw(t), {ms:360, fps:120})`。进度范围 0–1。整数目标帧率 30–480，默认上限 480。取消时调用 `cancel?.()`。支持系统减少动态效果和 `still:true`。按浏览器时钟抽样，落后时跳过旧样本，不能承诺设备最低帧率。CSS、Web Animations 和原生合成仍由各自的显示时钟调度。
 
 创建独立示例用 `node scripts/author.js init glass-orbit theme-startup`。
+
+### 启动页媒体
+
+示例使用本地静音 MP4，解码失败时换用 GIF，最后保留矢量标识。将图片、GIF、MP4 或 WebM 列入 `ui.assets`，例如 `["ui/orbit.mp4","ui/orbit.gif"]`。单个资源不超过 2 MiB。相对路径以 HTML 所在目录为起点，使用 `<video muted autoplay loop playsinline src="orbit.mp4"></video>` 或 `<img src="orbit.gif" alt="">`。减少动态效果时禁用媒体。只允许离线包内资源，视频播放取决于系统解码器，不等待播放结束。
+
+启动页可监听 `window` 的 `whale:startup` 事件，读取 `window.whaleStartupStep`。阶段 0、1、2、3 分别为准备工作台、加载主题、连接本地服务、绘制工作台。先读取当前阶段再监听变更。阶段编号不代表精确的剩余时长。
