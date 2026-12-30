@@ -1,0 +1,362 @@
+/** Copy into a theme project for editor completion. Provided by the host at runtime. */
+interface WhaleAppInfo {
+  version: string;
+  sdkVersion: string;
+  platform: 'windows' | 'linux' | 'macos';
+}
+interface WhaleRuntimeStatus {
+  running: boolean;
+  ready: boolean;
+  bridgeConnected: boolean;
+  wechatConnected: boolean;
+  uptimeSeconds: number;
+  busy: boolean;
+}
+interface WhaleSettingsSnapshot {
+  theme: 'dark' | 'light';
+  monet: boolean;
+  textHalo: boolean;
+  backdropOpacity: number;
+  surfaceOpacity: number;
+}
+interface WhaleStorageChange {
+  revision: number;
+  operation: 'set' | 'remove' | 'clear';
+  key?: string;
+  keys?: ReadonlyArray<string>;
+}
+interface WhaleStickerStatus {
+  enabled: boolean;
+  total: number;
+  categories: ReadonlyArray<Readonly<{id: string; label: string; count: number}>>;
+}
+interface WhaleSticker { id: string; category: string; label: string; tags: ReadonlyArray<string>; }
+interface WhaleDiagnosticsSummary {
+  running: boolean; ready: boolean; bridgeConnected: boolean; wechatConnected: boolean;
+  uptimeSeconds: number; hasError: boolean;
+  counters: Readonly<{received: number; replied: number; sent: number; failed: number}>;
+  bridge: Readonly<{uiaReady: boolean; listenerReady: boolean; lastSeenSeconds: number}>;
+}
+interface WhaleInstalledPlugin { id: string; name: string; version: string; kind: 'theme' | 'plugin'; enabled: boolean; }
+interface WhaleReminder {
+  id: string;
+  chatId?: string;
+  text?: string;
+  dueAt?: number;
+  status?: string;
+}
+type WhalePage = 'status' | 'persona' | 'stickers' | 'voice' | 'moments' |
+  'reminders' | 'bridge' | 'diagnostics' | 'plugins' | 'themes' | 'settings';
+interface WhaleNavigationState { page: WhalePage; }
+interface WhaleFeatureCommands {
+  'status.overview': 'refresh';
+  'status.activity': 'refresh';
+  'status.usage': 'refresh';
+  'status.host': 'refresh' | 'refreshHost' | 'displayOff' | 'guide';
+  'persona.presets': 'refresh' | 'save' | 'export' | 'create' | 'rename' | 'update' | 'resetMarket' | 'delete' | 'exportPrompt' | 'discard' | 'editTitle' | 'apply';
+  'persona.profile': 'refresh' | 'save' | 'discard';
+  'persona.owners': 'refresh' | 'save' | 'addOwner' | 'discard' | 'editOwner' | 'removeOwner';
+  'persona.appearance': 'refresh' | 'save' | 'discard';
+  'persona.expression': 'refresh' | 'save' | 'discard';
+  'persona.memory': 'refresh' | 'save' | 'memoryChats' | 'clearMemory' | 'discard';
+  'persona.knowledge': 'loadKnowledge' | 'pickTarget' | 'import' | 'saveKnowledge' | 'cancelEdit' | 'editKnowledge' | 'deleteKnowledge' | 'changeScope';
+  'stickers.gallery': 'refresh' | 'rescan' | 'add' | 'directory' | 'createCategory' | 'renameCategory' | 'removeCategory' | 'importPresets' | 'match' | 'importMeanings' | 'exportMeanings' | 'recognize' | 'commonTags' | 'categories' | 'select' | 'share' | 'recognizeSelected' | 'shareSelected' | 'openCategory' | 'openFolder' | 'editImage' | 'toggleImage' | 'deleteImage' | 'data';
+  'stickers.rules': 'refresh' | 'rescan' | 'directory' | 'pickDirectory' | 'testSend' | 'save' | 'data' | 'saveAndRefresh';
+  'stickers.packs': 'refresh' | 'rescan' | 'directory' | 'importLocal' | 'share' | 'market' | 'refreshPacks' | 'refreshMarket' | 'previewPack' | 'togglePack' | 'rebuildPack' | 'uninstallPack';
+  'voice.delivery': 'refresh' | 'save';
+  'voice.model': 'refresh' | 'models' | 'voices' | 'preview' | 'save' | 'checkKey' | 'keyPage';
+  'voice.devices': 'refresh' | 'save' | 'test' | 'cancelTest' | 'driver';
+  'moments.assistant': 'refresh' | 'pickContacts' | 'loadComments' | 'check' | 'saveParameters' | 'savePrompt' | 'addContact' | 'removeContact' | 'regenerate' | 'reviewReply' | 'ignoreComment';
+  'moments.proactive': 'refresh' | 'targets' | 'preview' | 'saveSchedule' | 'removeTarget';
+  'moments.publish': 'refresh' | 'save' | 'publish' | 'imagesHappy' | 'imagesCute' | 'imagesAngry';
+  'moments.cache': 'refresh' | 'read';
+  'moments.interact': 'refresh' | 'interact' | 'copy';
+  'reminders.list': 'refresh' | 'cancel';
+  'reminders.rules': 'refresh' | 'save';
+  'reminders.diary': 'refresh' | 'save' | 'generate' | 'folder';
+  'reminders.care': 'refresh' | 'save';
+  'reminders.group': 'refresh' | 'pickGroups' | 'save';
+  'bridge.accounts': 'refresh' | 'switchAccount' | 'restart';
+  'bridge.compatibility': 'refresh' | 'bind' | 'save' | 'data';
+  'bridge.delivery': 'refresh' | 'save';
+  'bridge.scope': 'refresh' | 'contacts';
+  'bridge.console': 'refresh' | 'pause' | 'clear' | 'copy' | 'logFile';
+  'diagnostics.checks': 'refresh' | 'uia' | 'loopback';
+  'diagnostics.logs': 'refresh' | 'export' | 'clear' | 'copy';
+  'diagnostics.environment': 'refresh' | 'data';
+  'diagnostics.maintenance': 'refresh' | 'backup' | 'restore' | 'reset';
+  'plugins.overview': 'refresh' | 'install' | 'toggle' | 'terms' | 'discover' | 'installed' | 'details' | 'manage' | 'settings' | 'toggleItem' | 'uninstall' | 'installFromMarket' | 'favorite' | 'discuss' | 'rollback' | 'document' | 'clearSearch';
+  'plugins.plugins': 'refresh' | 'install' | 'toggle' | 'terms' | 'discover' | 'installed' | 'details' | 'manage' | 'settings' | 'toggleItem' | 'uninstall' | 'installFromMarket' | 'favorite' | 'discuss' | 'document' | 'clearSearch';
+  'plugins.personas': 'refresh' | 'install' | 'toggle' | 'terms' | 'discover' | 'installed' | 'details' | 'managePersona' | 'document' | 'clearSearch';
+  'plugins.stickers': 'refresh' | 'install' | 'terms' | 'discover' | 'installed' | 'details' | 'manage' | 'toggleItem' | 'rebuild' | 'uninstall' | 'document' | 'clearSearch';
+  'plugins.themes': 'refresh' | 'install' | 'toggle' | 'terms' | 'discover' | 'installed' | 'details' | 'manage' | 'toggleItem' | 'uninstall' | 'installFromMarket' | 'favorite' | 'discuss' | 'rollback' | 'document' | 'clearSearch';
+  'themes.installed': 'refresh' | 'apply';
+  'themes.builtin': 'refresh' | 'restore' | 'backdrop' | 'clearBackdrop' | 'save';
+  'settings.api.chat': 'refresh' | 'test' | 'save' | 'defaults';
+  'settings.api.vision': 'refresh' | 'test' | 'save' | 'copyChat';
+  'settings.api.voice': 'refresh' | 'test' | 'save';
+  'settings.api.search': 'refresh' | 'test' | 'save';
+  'settings.admin': 'refresh' | 'save' | 'clearAdmin';
+  'settings.advanced.group': 'refresh' | 'save' | 'defaults';
+  'settings.advanced.wechat': 'refresh' | 'save' | 'defaults';
+  'settings.advanced.web-links': 'refresh' | 'save' | 'defaults';
+  'settings.advanced.conversation': 'refresh' | 'save' | 'defaults';
+  'settings.advanced.runtime': 'refresh' | 'importMemory' | 'save' | 'defaults';
+  'settings.system': 'update' | 'notices' | 'tutorial' | 'sponsor';
+}
+type WhaleFeatureId = keyof WhaleFeatureCommands;
+type WhaleSettingPath =
+  'provider' |
+  'baseUrl' |
+  'model' |
+  'apiKey' |
+  'deepseek.temperature' |
+  'deepseek.maxTokens' |
+  'deepseek.frequencyPenalty' |
+  'deepseek.presencePenalty' |
+  'deepseek.timeoutMs' |
+  'thinking' |
+  'visionProvider' |
+  'visionBaseUrl' |
+  'visionModel' |
+  'vision.timeoutMs' |
+  'visionApiKey' |
+  'voice.enabled' |
+  'voice.provider' |
+  'voice.apiKey' |
+  'voice.baseUrl' |
+  'voice.model' |
+  'voice.timeoutMs' |
+  'voice.maxSeconds' |
+  'websearch.api.enabled' |
+  'websearch.api.followChat' |
+  'websearch.api.providers' |
+  'websearch.deepseek.apiKey' |
+  'websearch.zhihu.accessSecret' |
+  'websearch.qwen.apiKey' |
+  'websearch.tavily.apiKey' |
+  'websearch.zhihu.dailyLimit' |
+  'admin.spell' |
+  'admin.minutes' |
+  'group.requireAt' |
+  'group.freeChat' |
+  'group.freeChatChance' |
+  'group.cooldownSec' |
+  'group.maxRepliesPerMinute' |
+  'group.masterAlwaysReply' |
+  'group.engagedMinutes' |
+  'group.silentMinutes' |
+  'chat.messageSettleMs' |
+  'chat.groupMaxBatchWaitMs' |
+  'wechat.dbDir' |
+  'wechat.staleAfterSec' |
+  'wechat.ignoreSenders' |
+  'wechat.pipelineWorkers' |
+  'wechat.pipelineQueueLimit' |
+  'websearch.city' |
+  'agentTools.enabled' |
+  'agentTools.webSearch' |
+  'agentTools.plugins' |
+  'websearch.timeoutMs' |
+  'links.enabled' |
+  'links.timeoutMs' |
+  'links.cacheMinutes' |
+  'features.envContext' |
+  'features.relations' |
+  'features.groupAddressGuard' |
+  'features.memorySnapshot' |
+  'features.mediaCleanup' |
+  'memory.dialogueBudget' |
+  'env.timezone' |
+  'server.host' |
+  'server.port' |
+  'log.level' |
+  'storage.mediaKeepDays' |
+  'storage.mediaMaxMB' |
+  'theme' |
+  'backdrop' |
+  'backdropFit' |
+  'backdropBlur' |
+  'backdropOpacity' |
+  'surfaceOpacity' |
+  'monet' |
+  'accentColor' |
+  'tintColor' |
+  'textColor' |
+  'textHalo';
+type WhaleEditablePath =
+  'deepseek.temperature' |
+  'deepseek.maxTokens' |
+  'deepseek.frequencyPenalty' |
+  'deepseek.presencePenalty' |
+  'deepseek.timeoutMs' |
+  'vision.timeoutMs' |
+  'voice.enabled' |
+  'voice.timeoutMs' |
+  'voice.maxSeconds' |
+  'websearch.api.enabled' |
+  'websearch.api.followChat' |
+  'websearch.zhihu.dailyLimit' |
+  'group.freeChatChance' |
+  'group.cooldownSec' |
+  'group.maxRepliesPerMinute' |
+  'group.masterAlwaysReply' |
+  'group.engagedMinutes' |
+  'group.silentMinutes' |
+  'chat.messageSettleMs' |
+  'chat.groupMaxBatchWaitMs' |
+  'wechat.staleAfterSec' |
+  'wechat.pipelineWorkers' |
+  'wechat.pipelineQueueLimit' |
+  'websearch.timeoutMs' |
+  'links.enabled' |
+  'links.timeoutMs' |
+  'links.cacheMinutes' |
+  'features.envContext' |
+  'features.relations' |
+  'features.groupAddressGuard' |
+  'features.memorySnapshot' |
+  'memory.dialogueBudget';
+interface WhaleFeatureDescription {
+  readonly id: WhaleFeatureId;
+  readonly page: WhalePage;
+  readonly label: string;
+  readonly keywords: string;
+  readonly actions: readonly string[];
+}
+interface WhaleSettingDescriptor {
+  readonly path: WhaleSettingPath;
+  readonly feature: WhaleFeatureId;
+  readonly label: string;
+  readonly kind: string;
+  readonly unit: string;
+  readonly direct: boolean;
+  readonly min?: number | null;
+  readonly max?: number | null;
+  readonly step?: number | null;
+  readonly options?: readonly {label: string; value: string | number | boolean}[];
+  readonly integer?: boolean;
+}
+interface WhaleFeatureStyle {
+  /** Six-digit CSS hex color. */
+  accent?: string;
+  dark?: boolean;
+  still?: boolean;
+  flat?: boolean;
+  visible?: boolean;
+  field?: WhaleSettingPath;
+  /** The surrounding HTML provides these header buttons. Requires features.invoke. */
+  headerActions?: readonly string[];
+}
+interface WhaleAction { readonly action: string; readonly label: string; readonly enabled: boolean }
+interface WhaleRegion {
+  update(options?: WhaleFeatureStyle): Promise<void>;
+  dispose(): Promise<void>;
+}
+interface WhalePanel<T extends WhaleFeatureId = WhaleFeatureId> extends WhaleRegion {
+  readonly id: T;
+  actions(): Promise<readonly WhaleAction[]>;
+  menu(): Promise<WhaleFeatureCommands[T] | null>;
+  invoke(action: WhaleFeatureCommands[T]): Promise<null>;
+}
+interface WhaleEditor<T extends WhaleFeatureId = WhaleFeatureId> extends WhalePanel<T> {
+  readonly closed: Promise<void>;
+  close(): Promise<void>;
+}
+interface WhaleFeatureBinding {
+  show<T extends WhaleFeatureId>(id: T, options?: WhaleFeatureStyle): Promise<WhalePanel<T>>;
+  readonly panel?: WhalePanel;
+  readonly toolbar?: WhaleRegion;
+  dispose(): Promise<void>;
+}
+interface WhaleFeatureSDK {
+  list(): Promise<readonly WhaleFeatureDescription[]>;
+  mount<T extends WhaleFeatureId>(slot: HTMLElement | string, id: T, options?: WhaleFeatureStyle): Promise<WhalePanel<T>>;
+  toolbar(slot: HTMLElement | string, options?: WhaleFeatureStyle): Promise<WhaleRegion>;
+  unmount(): Promise<void>;
+  menu(): Promise<string | null>;
+  actions(id?: WhaleFeatureId): Promise<readonly WhaleAction[]>;
+  invoke<T extends WhaleFeatureId>(id: T, action: WhaleFeatureCommands[T]): Promise<null>;
+  open<T extends WhaleFeatureId>(id: T, options?: WhaleFeatureStyle): Promise<WhaleEditor<T>>;
+  run<T extends WhaleFeatureId>(id: T, action: WhaleFeatureCommands[T], options?: WhaleFeatureStyle): Promise<WhaleEditor<T> & {readonly result:null}>;
+  bind(root?: Document | HTMLElement, options?: WhaleFeatureStyle): Promise<WhaleFeatureBinding>;
+}
+type WhaleFieldPatch = Partial<Record<WhaleEditablePath, number | boolean>>;
+interface WhaleThemeSDK {
+  readonly features: WhaleFeatureSDK;
+  ready(): Promise<WhaleAppInfo>;
+  readonly theme: { ready(): Promise<null> };
+  readonly app: { getInfo(): Promise<WhaleAppInfo> };
+  readonly runtime: { getStatus(): Promise<WhaleRuntimeStatus>;
+    start(): Promise<null>; stop(): Promise<null>; restart(): Promise<null> };
+  readonly storage: { get(key: string): Promise<unknown>;
+    set(key: string, value: unknown): Promise<null>;
+    remove(key: string): Promise<null>; clear(): Promise<null> };
+  readonly capabilities: {
+    get(): Promise<{runtimeRead: true; runtimeEvents: true; nativeNavigation: true;
+      themeNavigation: true; navigationEvents: true;
+      featuresEmbed: boolean; featuresToolbar: boolean; featuresInvoke: boolean;
+      settingsFields: boolean; settingsFieldsRead: boolean; settingsFieldsWrite: boolean;
+      runtimeControl: boolean; storage: boolean; window: boolean;
+      settingsRead: boolean; settingsWrite: boolean;
+      personaRead: boolean; personaWrite: boolean;
+      remindersRead: boolean; remindersWrite: boolean;
+      voiceRead: boolean;
+      voiceWrite: boolean;
+      momentsRead: boolean;
+      momentsWrite: boolean;
+      personaContentRead: boolean;
+      personaContentWrite: boolean;
+      bridgeRead: boolean;
+      reminderSettingsRead: boolean;
+      reminderSettingsWrite: boolean;
+      personaPresetsRead: boolean; personaPresetsWrite: boolean; bridgeControl: boolean; momentsContentRead: boolean;
+      stickersRead: boolean; stickersWrite: boolean; diagnosticsRead: boolean; pluginsRead: boolean}>;
+  };
+  readonly navigation: { getCurrent(): Promise<Readonly<WhaleNavigationState>>;
+    navigate(page: WhalePage): Promise<null>;
+    openNative(page: WhalePage): Promise<null> };
+  readonly voice: {providers(): Promise<Array<{id: string; name: string; supported: boolean}>>; models(provider: string): Promise<Array<{id: string; name: string}>>; voices(provider: string, model: string): Promise<Array<{id: string; name: string}>>; getStatus(): Promise<{supported: boolean; enabled: boolean; provider: string; hasError: boolean}>;
+    getSettings(): Promise<Record<string, unknown>>;
+    update(patch: {enabled?: boolean; privateChats?: boolean; groups?: boolean; probability?: number; timeout?: number; speed?: number; provider?: string; model?: string; voice?: string}): Promise<Record<string, unknown>>};
+  readonly moments: {list(options?: {limit?: number}): Promise<Array<{id: string; text: string; time: string; author: string}>>; getSettings(): Promise<Record<string, unknown>>;
+    update(patch: {featureEnabled?: boolean; enabled?: boolean; withImage?: boolean; interval?: number; maxPerDay?: number}): Promise<Record<string, unknown>>};
+  readonly bridge: {restart(): Promise<null>; getStatus(): Promise<{connected: boolean; wechatConnected: boolean; uiaReady: boolean; listenerReady: boolean; lastSeenSeconds: number; accountIssue: boolean}>};
+  readonly persona: {presets: {list(): Promise<Array<{id: string; name: string; source?: string}>>; create(name: string, expectedSourcePreset: string): Promise<{id: string; name: string}>; rename(id: string, name: string): Promise<{id: string; name: string}>; delete(id: string): Promise<null>}; get(): Promise<Record<string, unknown>>;
+    update(patch: {name?: string; job?: string; personality?: string; appearance?: string; background?: string; customPrompt?: string; age?: number; privateMaxChars?: number; groupMaxChars?: number; maxBubbles?: number; historyTurns?: number; groupHistoryTurns?: number; emojiChance?: number}, expectedSourcePreset: string): Promise<null>;
+ list(): Promise<Array<{id: string; name: string}>>;
+    select(id: string): Promise<null> };
+  readonly reminders: {getSettings(): Promise<{enabled: boolean; maxPerDay: number; quietAfterMinutes: number}>;
+    updateSettings(patch: {enabled?: boolean; maxPerDay?: number; quietAfterMinutes?: number}): Promise<null>;
+    list(options?: {limit?: number}): Promise<ReadonlyArray<Readonly<WhaleReminder>>>;
+    create(reminder: {chatId: string; text: string; dueAt: number;
+      chatType?: 'private' | 'group'}): Promise<Readonly<{
+        id: string; dueAt: number; status: string}>>;
+    cancel(id: string): Promise<null>;
+  };
+  readonly stickers: { getStatus(): Promise<Readonly<WhaleStickerStatus>>;
+    list(options?: {limit?: number; category?: string}): Promise<ReadonlyArray<Readonly<WhaleSticker>>>;
+    rescan(): Promise<null> };
+  readonly diagnostics: {summary(): Promise<Readonly<WhaleDiagnosticsSummary>>};
+  readonly plugins: {list(options?: {limit?: number}): Promise<ReadonlyArray<Readonly<WhaleInstalledPlugin>>>};
+  readonly window: { minimize(): Promise<null>; maximize(): Promise<null>; restore(): Promise<null> };
+  readonly settings: { get(): Promise<Record<string, unknown>>;
+    fields(): Promise<readonly WhaleSettingDescriptor[]>;
+    openField(path: WhaleSettingPath, options?: WhaleFeatureStyle): Promise<WhaleEditor>;
+    readFields(paths: readonly WhaleEditablePath[]): Promise<Partial<Record<WhaleEditablePath, number | boolean | null>>>;
+    updateFields(patch: WhaleFieldPatch): Promise<null>;
+    update(patch: {theme?: 'dark' | 'light'; monet?: boolean; textHalo?: boolean;
+      backdropOpacity?: number; surfaceOpacity?: number}): Promise<Record<string, unknown>> };
+  readonly events: {
+    on(name: 'runtime.changed', listener: (status: Readonly<WhaleRuntimeStatus>) => void): () => void;
+    on(name: 'settings.changed', listener: (settings: Readonly<WhaleSettingsSnapshot>) => void): () => void;
+    on(name: 'storage.changed', listener: (change: Readonly<WhaleStorageChange>) => void): () => void;
+    on(name: 'navigation.changed', listener: (state: Readonly<WhaleNavigationState>) => void): () => void;
+    off(name: 'runtime.changed', listener: (status: Readonly<WhaleRuntimeStatus>) => void): void;
+    off(name: 'settings.changed', listener: (settings: Readonly<WhaleSettingsSnapshot>) => void): void;
+    off(name: 'storage.changed', listener: (change: Readonly<WhaleStorageChange>) => void): void;
+    off(name: 'navigation.changed', listener: (state: Readonly<WhaleNavigationState>) => void): void;
+  };
+}
+declare const whale: WhaleThemeSDK;
+interface Window { readonly whale: WhaleThemeSDK; }

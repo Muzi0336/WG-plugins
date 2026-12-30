@@ -84,6 +84,38 @@ class HtmlThemeSchemaTests(unittest.TestCase):
                 else:
                     self.assertEqual(_read_package(root, manifest, registry, 'fixture', None)[2], files['theme.json'])
 
+    def test_workspace_permissions_and_minimum(self):
+        registry = json.loads((ROOT / 'protocol.json').read_text(encoding='utf-8'))['registry']
+        kit = ROOT / 'scripts/skills/whale-plugin-author/assets/theme-dev'
+        theme = json.loads((kit / 'templates/html-workspace-theme/theme.json').read_text(encoding='utf-8'))
+        theme['id'] = 'html-example'
+        grants = ['features.embed', 'features.invoke', 'settings.fields.read', 'settings.fields.write']
+        theme['permissions'] = grants
+        raw = json.dumps(theme).encode()
+        with self.assertRaisesRegex(ValueError, '4.10.0'):
+            check_theme(raw, 'html-example', 'fixture', manifest={'minAppVersion': '4.9.3'}, registry=registry)
+        self.assertEqual(check_theme(raw, 'html-example', 'fixture',
+                                     manifest={'minAppVersion': '4.10.0'}, registry=registry),
+                         {'ui/index.html', 'ui/app.js', 'ui/style.css'})
+        for grant in grants[1:]:
+            with self.subTest(grant=grant), self.assertRaisesRegex(ValueError, 'features.embed'):
+                self.check({**theme, 'permissions': [grant]})
+        for patch in [{'compatibility': {'sdk': '1.0.0'}}, {'compatibility': {'sdk': '^1.2.0'}},
+                      {'compatibility': {'platforms': ['linux']}}, {'ui': {'chrome': {}}},
+                      {'permissions': grants + ['features.embed']}, {'permissions': ['features.unknown']}]:
+            with self.subTest(patch=patch), self.assertRaises(ValueError):
+                self.check({**theme, **patch})
+        self.assertTrue(self.check({**theme, 'compatibility': {'sdk': '^1.0.2'}}))
+
+    def test_static_palette_has_no_executable_permissions_or_assets(self):
+        colors = {'text': '#142436', 'background': '#FFFFFF'}
+        palette = {'schema': 1, 'name': 'Sample', 'id': 'html-example', 'colors': colors, 'type':'light'}
+        self.assertEqual(self.check(palette),set())
+        for patch in [{'colors': {}}, {'type': 'full'}, {'permissions': ['storage']},
+                      {'colors': {'text': '#FAFAFA', 'background': '#FFFFFF'}}]:
+            with self.subTest(patch=patch), self.assertRaises(ValueError):
+                self.check({**palette, **patch})
+
     def test_rejects_invalid_contracts(self):
         theme = self.theme()
         cases = [('schema', 2), ('permissions', ['storage', 'storage']), ('permissions', ['config.read']),

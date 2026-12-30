@@ -51,4 +51,74 @@ for (const source of sources) {
   fs.writeFileSync(path.join(project, 'ui', 'undeclared.css'), 'body{}');
   assert.throws(() => main(['test', project]), /declared theme resources/);
 }
+// Exercise the files an author actually receives, away from either checkout.
+const {test} = require('node:test');
+test('standalone skill and generated theme both work without a host checkout', async () => {
+  const installed = path.join(temp, 'installed skill');
+  fs.cpSync(path.resolve(__dirname,'../scripts/skills/whale-plugin-author'),installed,{recursive:true});
+  const cli = path.join(installed,'scripts/author.js');
+  const dev = path.join(installed,'scripts/theme-dev.js');
+  function command(file,...args) {
+    const result=spawnSync(process.execPath,[file,...args],{cwd:temp,encoding:'utf8',timeout:20000});
+    assert.equal(result.status,0,result.stderr);
+    return result.stdout;
+  }
+  assert.match(command(cli,'theme','list','importLocal'),/stickers\.packs/);
+  const verify = path.join(installed,'scripts/verify-sources.js');
+  assert.match(command(verify),/theme SDK/);
+  const sourcePath = path.join(installed,'source.json');
+  const source = fs.readFileSync(sourcePath,'utf8');
+  const incorrect = JSON.parse(source);
+  incorrect.themeSdk.catalogSha256 = '0'.repeat(64);
+  fs.writeFileSync(sourcePath,JSON.stringify(incorrect));
+  const drift = spawnSync(process.execPath,[verify],{cwd:temp,encoding:'utf8',timeout:20000});
+  assert.notEqual(drift.status,0);
+  assert.match(drift.stderr,/theme SDK catalog drift/);
+  fs.writeFileSync(sourcePath,source);
+  const project = path.join(temp,'my-workspace');
+  assert.equal(JSON.parse(command(cli,'init',project,'theme-workspace')).sdk,'1.1.0');
+  assert.match(fs.readFileSync(path.join(project,'.whale-dev/whale.d.ts'),'utf8'), /importLocal/);
+  const catalog = require(path.join(project,'.whale-dev/catalog.json'));
+  assert.deepEqual(catalog,require(path.join(installed,'assets/theme-dev/catalog.json')));
+  assert.equal(new Set(catalog.features.map(f=>f.page)).size,11);
+  assert.equal(catalog.features.length,54);
+  assert.equal(catalog.features.reduce((count,f)=>count+f.actions.length,0),289);
+  assert.equal(catalog.fields.length,78);
+  assert.equal(catalog.fields.filter(f=>f.direct).length,32);
+  assert.ok(catalog.fields.some(f=>f.direct && f.path==='deepseek.temperature'));
+  for (const name of ['color','minimal','light','full','partial','workspace']) {
+    const sample = path.join(temp,'example-'+name);
+    command(dev,'init',sample,name);
+    command(cli,'market-check',sample);
+    const output=path.join(temp,'check-'+name+'.zip');
+    command(cli,'pack',sample,'--out',output);
+    command(cli,'validate',output);
+    const pack=readZip(fs.readFileSync(output));
+    assert.ok(!Object.keys(pack).some(f=>f.startsWith('.whale-dev')));
+    assert.deepEqual(Object.keys(pack).sort(),
+      ['plugin.json','theme.json',...themeAssets(JSON.parse(pack['theme.json'].toString()))].sort());
+  }
+  const isolated = path.join(temp,'moved','my-workspace');
+  fs.cpSync(project,isolated,{recursive:true});
+  const local = path.join(isolated,'.whale-dev/theme-dev.js');
+  const bundle = path.join(temp,'moved.zip');
+  command(local,'pack',isolated,bundle);
+  assert.equal(JSON.parse(command(cli,'validate',bundle)).kind,'theme');
+  const server = require(local).previewServer(isolated);
+  try {
+    await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+    const base = 'http://127.0.0.1:'+server.address().port;
+    assert.match(await (await fetch(base)).text(),/data-whale-slot/);
+    assert.equal((await fetch(base+'/.whale-dev/catalog.json')).status,404);
+    const js = await (await fetch(base+'/__whale/mock.js')).text();
+    const window={dispatchEvent(){}};
+    require('node:vm').runInNewContext(js,{window,CustomEvent:class{}});
+    assert.equal((await window.whale.ready()).sdkVersion,catalog.sdk);
+    assert.equal(typeof window.whale.features.bind,'function');
+    assert.equal((await window.whale.features.list()).length,catalog.features.length);
+    await assert.rejects(window.whale.settings.readFields(['deepseek.temperature']),{code:'PERMISSION_DENIED'});
+  } finally {
+    await new Promise(resolve=>server.close(resolve));
+  }
+});
 console.log('HTML theme author packaging tests passed');

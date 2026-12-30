@@ -5,6 +5,22 @@ const normalized=(file)=>Buffer.from(fs.readFileSync(path.join(root,file),'utf8'
 for(const [file,digest] of Object.entries(source.contentHashes)){const actual=crypto.createHash('sha256').update(normalized(file)).digest('hex');if(actual!==digest)throw new Error('Integrity drift: '+file);}
 const a=require('./lib/protocol.json').registry,b=require('./lib/pluginProtocolRegistry.json'),c=require('../protocol.json').registry;
 const assert=require('node:assert/strict');assert.deepEqual(a,b);assert.deepEqual(a,c);console.log('source integrity and registry equality passed');
+// 主题开发工具只同步指定启动器提交，独立核对来源与随包目录，避免误更新功能插件协议。
+const sdk = source.themeSdk;
+assert.match(sdk.commit,/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/);
+assert.equal(sdk.repo,'https://github.com/Banan1cee/whale_girl');
+const catalogPath = 'assets/theme-dev/catalog.json';
+assert.equal(source.contentHashes[catalogPath],sdk.catalogSha256,'theme SDK catalog drift');
+const catalog = JSON.parse(normalized(catalogPath));
+assert.equal(catalog.sdk,sdk.sdk,'theme SDK version drift');
+const grants = new Set([...b.themes.packageSchema.permissions,
+  'features.embed','features.invoke','settings.fields.read','settings.fields.write']);
+assert.deepEqual([...catalog.permissions].sort(), [...grants].sort(),'theme SDK permissions drift');
+for (const file of ['scripts/theme-dev.js','references/theme-workspace.md',
+  'assets/theme-dev/feature-sdk.txt','assets/theme-dev/mock-sdk.js','assets/theme-dev/whale.d.ts']) {
+  assert.ok(source.contentHashes[file],'untracked theme SDK resource: ' + file);
+}
+console.log('theme SDK ' + sdk.sdk + ' source and permissions match');
 if(process.argv[2]){
  const market=path.resolve(process.argv[2]);
  assert.deepEqual(require(path.join(market,'protocol.json')).registry,b,'market protocol drift; explicitly refresh skill');
