@@ -4,6 +4,15 @@
 
 主题决定顶栏、导航、分组、各区位置、快捷键、过渡和视觉。宿主把正在编辑的功能区绘制在 WebView2 上方，直接复用启动器的表单、校验、文件选择、保存和业务动作。用户留在主题窗口完成操作。内核、微信、插件市场、文件权限及各业务原有的启用条件继续生效。
 
+## 内置主题与下载主题
+
+以下分工适用于已加入内置主题切换的 Windows 配套版（宿主提交 64ae1d97，4.9.3 配套版 da88632a）。发布前用目标客户端的 whale.features.list() 核对实际动作。旧版 SDK 1.1 客户端也可能缺少 restore。
+
+- 在「外观与主题」嵌入 `themes.installed`。用 `apply` 选择内置或已下载主题，用 `restore` 切回原生外观。保留原生入口和宿主保存、授权及加载失败恢复流程。
+- 「插件市场」的 `plugins.themes` 负责下载、更新、回退和卸载。下载完成后提示用户到外观页切换。不要向此区发送 `toggle` 或 `toggleItem`。替换正在使用的文件前先切换主题。
+- 随启动器打包时，独立主题放在 launcher_flutter/examples/<主题ID>/，在 pubspec.yaml 中逐项声明资源目录。宿主从资源清单发现主题。市场 ZIP 无法自行注册为内置主题。验收时分别测试离线切换、重启恢复及卸载同名下载包。
+- 录屏验收要同时检查 WebView 导航和原生表单的首帧。快速切页时避免新表单覆盖旧背景，折叠侧栏时检查表单是否先跳到终点。尊重系统减少动效设置。
+
 ## 从模板开始
 
 解压作者工具，在有 Node.js 22 或更高版本的电脑上打开工具根目录。无需安装 npm 依赖。
@@ -166,7 +175,7 @@ await whale.features.run('moments.assistant', 'reviewReply')
 
 ## 功能区和操作 ID
 
-下表由配套启动器目录生成。每行对应一个功能区，共 11 个页面、54 个功能区和 289 个“功能区 + 操作”组合。不同功能区可使用相同操作名。生成的项目自带 `.whale-dev/catalog.json` 和 `.whale-dev/whale.d.ts`。用 `node .whale-dev/theme-dev.js list 图库` 搜索命令或字段。
+下表由配套启动器目录生成。每行对应一个功能区，共 11 个页面、54 个功能区和 288 个“功能区 + 操作”组合。不同功能区可使用相同操作名。生成的项目自带 `.whale-dev/catalog.json` 和 `.whale-dev/whale.d.ts`。用 `node .whale-dev/theme-dev.js list 图库` 搜索命令或字段。
 
 | 功能区 | ID | 操作 |
 |---|---|---|
@@ -210,8 +219,8 @@ await whale.features.run('moments.assistant', 'reviewReply')
 | 功能插件 | `plugins.plugins` | `refresh`、`install`、`toggle`、`terms`、`discover`、`installed`、`details`、`manage`、`settings`、`toggleItem`、`uninstall`、`installFromMarket`、`favorite`、`discuss`、`document`、`clearSearch` |
 | 人设包 | `plugins.personas` | `refresh`、`install`、`toggle`、`terms`、`discover`、`installed`、`details`、`managePersona`、`document`、`clearSearch` |
 | 表情包 | `plugins.stickers` | `refresh`、`install`、`terms`、`discover`、`installed`、`details`、`manage`、`toggleItem`、`rebuild`、`uninstall`、`document`、`clearSearch` |
-| 主题包 | `plugins.themes` | `refresh`、`install`、`toggle`、`terms`、`discover`、`installed`、`details`、`manage`、`toggleItem`、`uninstall`、`installFromMarket`、`favorite`、`discuss`、`rollback`、`document`、`clearSearch` |
-| 我的主题 | `themes.installed` | `refresh`、`apply` |
+| 主题包 | `plugins.themes` | `refresh`、`install`、`terms`、`discover`、`installed`、`details`、`manage`、`uninstall`、`installFromMarket`、`favorite`、`discuss`、`rollback`、`document`、`clearSearch` |
+| 切换主题 | `themes.installed` | `refresh`、`apply`、`restore` |
 | 内置外观 | `themes.builtin` | `refresh`、`restore`、`backdrop`、`clearBackdrop`、`save` |
 | 聊天接口 | `settings.api.chat` | `refresh`、`test`、`save`、`defaults` |
 | 看图接口 | `settings.api.vision` | `refresh`、`test`、`save`、`copyChat` |

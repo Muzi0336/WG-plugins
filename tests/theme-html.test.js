@@ -98,7 +98,11 @@ test('standalone skill and generated theme both work without a host checkout', a
   assert.deepEqual(catalog,require(path.join(installed,'assets/theme-dev/catalog.json')));
   assert.equal(new Set(catalog.features.map(f=>f.page)).size,11);
   assert.equal(catalog.features.length,54);
-  assert.equal(catalog.features.reduce((count,f)=>count+f.actions.length,0),289);
+  assert.equal(catalog.features.reduce((count,f)=>count+f.actions.length,0),288);
+  const actions = id => catalog.features.find(feature => feature.id === id).actions;
+  assert.deepEqual(actions('themes.installed'), ['refresh', 'apply', 'restore']);
+  assert.ok(!actions('plugins.themes').some(action => ['toggle', 'toggleItem'].includes(action)));
+  for (const action of ['installFromMarket', 'rollback', 'uninstall']) assert.ok(actions('plugins.themes').includes(action));
   assert.equal(catalog.fields.length,78);
   assert.equal(catalog.fields.filter(f=>f.direct).length,32);
   assert.ok(catalog.fields.some(f=>f.direct && f.path==='deepseek.temperature'));

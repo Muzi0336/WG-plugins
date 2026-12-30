@@ -2,7 +2,7 @@
 name: whale-plugin-author
 description: 制作、测试、打包和投稿鲸鲸插件、主题包（壁纸、局部页、完整 HTML 工作台和 SDK 1.1 业务编辑区）及表情资源包。支持从图片和逐图标注离线生成语义向量、校验 whale-sticker-pack/1 ZIP。功能插件优先选择最低充分等级。
 metadata:
-  version: 1.7.0
+  version: 1.7.1
 ---
 
 # 鲸鲸插件作者
@@ -14,6 +14,8 @@ metadata:
 只改配色时选 `theme-color`。安装包只需要 `plugin.json` 和 `theme.json`，无需创建占位图片或 HTML。
 
 用户要制作鲸鲸主题包、皮肤、壁纸、局部页面或 HTML 工作台时，直接读[主题包制作与验收](references/theme-packs.md)。壁纸与外观用 `theme`，局部页用 `theme-partial`，普通 HTML 工作台用 `theme-full`。需要重做全部页面并在主题内使用原生功能时，选 `theme-workspace`，读[功能区、命令与设置字段](references/theme-workspace.md)。主题都用 `kind: "theme"`，不分级。先说明目标客户端、保留的原生功能、所需主题权限与验收范围。核对目标市场与客户端是否支持相应布局和 SDK。
+
+涉及内置主题时，先看[内置与下载主题的分工](references/theme-workspace.md)。切换和恢复放在外观页，市场负责主题文件管理。
 
 本 Skill 已包含启动器的主题开发工具。用 `node scripts/author.js init <新目录> theme-workspace` 创建独立项目，`node scripts/author.js theme list <关键词>` 查功能、命令和字段，`node scripts/author.js theme serve <目录> 4173` 本地预览。工程内的 `.whale-dev` 可独立使用。业务操作优先用 SDK 声明式绑定、`whale.features` 和字段接口，保留原有授权与确认。模拟预览和 Windows 客户端分开验收。
 
