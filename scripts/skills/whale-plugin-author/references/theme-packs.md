@@ -6,6 +6,7 @@
 
 | 用户需求 | init 参数 | 模板行为 | 版本 |
 | --- | --- | --- | --- |
+| 只修改配色 | [`theme-color`](../assets/theme-dev/templates/color-theme/theme.json) | 使用颜色令牌，无需背景文件、页面或脚本 | 4.5.0 |
 | 配色、字体、导航、控件、静态或动态壁纸 | [`theme`](../assets/templates/theme/theme.json) | 渐变壁纸搭配 `ui.chrome`，全部原生页面可用 | 市场下限 4.5.0 |
 | 只重做一个或几个页面 | [`theme-partial`](../assets/templates/theme-partial/theme.json) | 仅替换 `status`，显示实时状态并提供原生状态页入口 | 局部布局下限 4.5.0，示例使用 SDK，保守声明 4.9.0 |
 | 自定义工作台、完整 HTML 内容区 | [`theme-full`](../assets/templates/theme-full/theme.json) | 一个 HTML 文档、独立 CSS 和脚本，可打开原生页面 | 完整布局下限 4.9.0 |

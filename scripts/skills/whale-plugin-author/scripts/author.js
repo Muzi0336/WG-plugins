@@ -8,7 +8,8 @@ const { nodeEntryWarning } = require('./lib/node-entry-warning');
 const registry = require('./lib/pluginProtocolRegistry.json');
 const { categories } = require('./lib/market-categories.json');
 const ROOT = path.resolve(__dirname,'..');
-const themeTemplates = ['theme', 'theme-partial', 'theme-full', 'theme-workspace'];
+const sdkTemplates = { 'theme-color': 'color', 'theme-workspace': 'workspace' };
+const themeTemplates = ['theme', 'theme-partial', 'theme-full', ...Object.keys(sdkTemplates)];
 const initUsage = `init <new-dir> <${themeTemplates.join('|')}|1..4|agent-tool|agent-tool-node> [--category <id>]`;
 function check(c,m) { if (!c) throw new Error(m); }
 function marketCheck(directory) {
@@ -91,11 +92,12 @@ function main([cmd,target,...args]) {
   }
   const dest=path.resolve(target); check(!fs.existsSync(dest),'Destination exists; refusing overwrite');
   const id=path.basename(dest); check(/^[a-z][a-z0-9-]{0,47}$/.test(id)&&!/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/.test(id),'Directory basename must be a valid plugin id');
-  if (isTheme && args[0]==='theme-workspace') {
+  if (isTheme && Object.hasOwn(sdkTemplates, args[0])) {
    const dev = require('./theme-dev');
-   dev.initialize(dest,'workspace');
+   fs.mkdirSync(path.dirname(dest), {recursive:true});
+   dev.initialize(dest,sdkTemplates[args[0]]);
    return {ok:true,directory:dest,kind:'theme',sdk:dev.developerCatalog().sdk,
-    next:'node .whale-dev/theme-dev.js serve . 4173'};
+    next:args[0]==='theme-color'?'theme.json colors':'node .whale-dev/theme-dev.js serve . 4173'};
   }
   const template=isTheme?args[0]:agentTool?'agent-tool':agentToolNode?'agent-tool-node':String(level);
   fs.cpSync(path.join(ROOT,'assets/templates',template),dest,{recursive:true,errorOnExist:true,force:false});

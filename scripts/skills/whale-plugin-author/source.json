@@ -17,7 +17,7 @@
     "copiedAt": "2026-12-30",
     "commitNote": "按固定宿主提交同步注册表、清单和接口校验以及受限 Wasm 实现。作者文档按当前市场规则维护。"
   },
-  "marketCommit": "c5bc3bfcb465770dfea306ba5b36b0350b1b4d94d6c3476453b288d837769fd3",
+  "marketCommit": "84e6295a2795148baadf589bc1e324ecf4bbd71f2fbf9225b084c3482f80ba25",
   "upstream": [
     {
       "source": "scripts/plugin-cli.js",
@@ -105,7 +105,7 @@
   ],
   "contentHashes": {
     "LICENSE": "7859fd3e0031dae28e146820427050c1976843048b4f43c7cb6ee0b241c8791c",
-    "SKILL.md": "63b02f085b216dfb5527761d1aeb4592ef96f21ff5f0b479c48c185ac14389be",
+    "SKILL.md": "ee8522812007cc6c9504168c79f2b813001b024df677ae2cb1599cbe661fe1a9",
     "agents/openai.yaml": "7954418da21e09248355259f3da1565ae9490183b3203e00f8ecbbb1643822fe",
     "assets/templates/1/README.md": "00451dc54de6f51e9ed46a91809d5b2772cda3966143bb450c408bcd304194b4",
     "assets/templates/1/build-c.js": "41baeef07bb0f52dca1c8dba44dc4f5e5dc10598285de12fca9aff507c9e4b96",
@@ -216,10 +216,10 @@
     "references/protocol.md": "25ce5d97a992a16b6778599441ea71bb0b53cb6a37630fa9d2e6572eaeb9abc5",
     "references/sticker-packs.md": "a51571b3cc647746be6079ab7ab9871fcdb6110e51ce95eb6a3f28688e8203ee",
     "references/submission.md": "c52ef274ccfa081a794e666b80f120e54939ac1b862c07e98dcaec82d71965c6",
-    "references/theme-packs.md": "e01e3cf79c543baaa0fe6a3de3bab98f20102c06de73418fbeeb6ca4c216dae2",
+    "references/theme-packs.md": "1052a758c65c59336a621a87c0c214928d8d9e1bdbd55166e8fa11af11581300",
     "references/theme-workspace.md": "2566c557ce7f11147eecf4aa7ba83797bb6a41abe0cd8eda897bab6c1e5d9d94",
-    "references/workflow.md": "e4335671b807800494cc57b27cf5c53e5035aff0bb62e49a782644c298d9606b",
-    "scripts/author.js": "507948d585f6e9af81b0862475d1c3e8953e9a626df1b5b35f37eb091852891e",
+    "references/workflow.md": "4e74fee08f01a1cdffc1a8914dcc5d39c8880782fe4a593057c41f545ced1f51",
+    "scripts/author.js": "f11e78771c76652a60836a14cc2b0a608ea54c57c4402567e1af4156addecaf5",
     "scripts/install.py": "d8b408536ac0b52f537185fc5a36e7ccf76416240654614983f130571517defd",
     "scripts/lib/adapters/stickerPackArchive.js": "14eb4346c9385a10a58f7de10d6b70180aeb72c4ef73d1aee9430708088f98e8",
     "scripts/lib/capabilitySchema.js": "75003ab4a5db6537750af4c70586e686cbb045181111450cbf535856b14321ae",

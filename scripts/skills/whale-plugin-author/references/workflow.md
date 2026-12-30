@@ -10,7 +10,7 @@ node <skill>/scripts/author.js api
 node <skill>/scripts/author.js api <接口名>
 node <skill>/scripts/author.js check-io <接口名> <输入.json> [输出.json]
 node <skill>/scripts/author.js init <新目录/my-plugin> <1..4>
-node <skill>/scripts/author.js init <新目录/my-theme> <theme|theme-partial|theme-full|theme-workspace>
+node <skill>/scripts/author.js init <新目录/my-theme> <theme|theme-color|theme-partial|theme-full|theme-workspace>
 node <skill>/scripts/author.js init <新目录/my-agent-tool> agent-tool
 node <skill>/scripts/author.js init <新目录/my-agent-tool-node> agent-tool-node
 node <项目>/build.js             # 仅 1–3 级
