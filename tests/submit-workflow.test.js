@@ -68,6 +68,8 @@ const themeFiles = {
   theme: ['background/mint.html'],
   'theme-partial': ['ui/status.html', 'ui/status.js'],
   'theme-full': ['ui/index.html', 'ui/app.js', 'ui/style.css'],
+  'theme-workspace': ['ui/index.html', 'ui/app.js', 'ui/style.css'],
+  'theme-color': [],
 };
 for (const kind of ['1', '2', '3', '4', ...Object.keys(themeFiles)]) {
   test(`Skill 生成的 ${themeFiles[kind] ? kind : kind + ' 级插件'}通过市场投稿且两份 ZIP 内容一致`, t => {
@@ -87,7 +89,10 @@ for (const kind of ['1', '2', '3', '4', ...Object.keys(themeFiles)]) {
       const theme = JSON.parse(fs.readFileSync(path.join(source, 'theme.json')));
       assert.equal(theme.id, id);
       assert.equal(theme.name, manifest.name);
-      if (kind === 'theme') {
+      if (kind === 'theme-color') {
+        assert.equal(theme.ui, undefined);
+        assert.ok(theme.colors.accent);
+      } else if (kind === 'theme') {
         assert.equal(theme.ui.surfaces, undefined);
         assert.equal(theme.background.html, 'background/mint.html');
       } else if (kind === 'theme-partial') {
@@ -96,7 +101,12 @@ for (const kind of ['1', '2', '3', '4', ...Object.keys(themeFiles)]) {
         assert.equal(theme.ui.layout, 'full');
         assert.equal(theme.ui.fallback, 'native');
       }
-      run(source, ['test.js']);
+      if (kind === 'theme-workspace' || kind === 'theme-color') {
+        if (kind === 'theme-workspace') assert.ok(theme.permissions.includes('features.embed'));
+        run(temp, [cli, 'test', project]);
+      } else {
+        run(source, ['test.js']);
+      }
       run(temp, [cli, 'market-check', project]);
       run(temp, [cli, 'init', project + '-category', kind, '--category', 'memory'], 1);
     } else {

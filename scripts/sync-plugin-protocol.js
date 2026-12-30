@@ -7,6 +7,14 @@ const { execFileSync } = require('node:child_process');
 const normalize = value => value.toString('utf8').replace(/\r\n/g, '\n');
 const sha256 = value => crypto.createHash('sha256').update(value).digest('hex');
 const json = value => JSON.stringify(value, null, 2) + '\n';
+const services = ['pluginProtocol.js', 'unifiedWasm.js', 'capabilitySchema.js'];
+function adaptService(file, original) {
+  if (file !== 'pluginProtocol.js') return original;
+  const from = "require('../../package.json').version";
+  if (!original.includes(from)) throw new Error('host version adaptation changed; review pluginProtocol.js');
+  return original.replace(from, "require('../../source.json').hostVersion");
+}
+
 function contentFiles(directory, prefix = '') {
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
     if (entry.name === '__pycache__' || entry.name === '.git' || entry.name.endsWith('.pyc')) return [];
@@ -28,7 +36,7 @@ function sync(root, hostRoot, { ref = 'HEAD', copiedAt = new Date().toISOString(
   const source = {
     repo: 'https://github.com/Banan1cee/whale_girl', commit,
     path: 'src/services/pluginProtocolRegistry.json', sha256: sha256(canonical), copiedAt,
-    commitNote: '同步固定宿主提交的注册表、清单校验与受限 Wasm 实现；作者文档按当前市场规则维护。',
+    commitNote: '按固定宿主提交同步注册表、清单和接口校验以及受限 Wasm 实现。作者文档按当前市场规则维护。',
   };
   const skill = path.join(root, 'scripts/skills/whale-plugin-author');
   const sourceFile = path.join(skill, 'source.json');
@@ -41,19 +49,18 @@ function sync(root, hostRoot, { ref = 'HEAD', copiedAt = new Date().toISOString(
     ['scripts/skills/whale-plugin-author/scripts/lib/pluginProtocolRegistry.json', canonical],
   ]);
   for (const item of manifest.upstream || []) item.commit ??= manifest.host.commit;
-  for (const file of ['pluginProtocol.js', 'unifiedWasm.js']) {
+  for (const file of services) {
     const sourcePath = 'src/services/' + file;
     const original = readHost(sourcePath);
-    let adapted = original;
-    if (file === 'pluginProtocol.js') {
-      const from = "require('../../package.json').version";
-      if (!original.includes(from)) throw new Error('host version adaptation changed; review pluginProtocol.js');
-      adapted = original.replace(from, "require('../../source.json').hostVersion");
-    }
+    const adapted = adaptService(file, original);
     const bundledFile = 'scripts/lib/' + file;
     writes.set('scripts/skills/whale-plugin-author/' + bundledFile, adapted);
-    const item = (manifest.upstream || []).find(row => row.file === bundledFile);
-    if (item) Object.assign(item, { source: sourcePath, sha256: sha256(original), commit });
+    let item = manifest.upstream.find(row => row.file === bundledFile);
+    if (!item) {
+      item = { file: bundledFile };
+      manifest.upstream.push(item);
+    }
+    Object.assign(item, { source: sourcePath, sha256: sha256(original), commit });
   }
   const registryItem = (manifest.upstream || []).find(row => row.file === 'scripts/lib/pluginProtocolRegistry.json');
   if (registryItem) Object.assign(registryItem, { sha256: source.sha256, commit });
@@ -98,4 +105,4 @@ if (require.main === module) {
     console.log(JSON.stringify(sync(path.resolve(__dirname, '..'), path.resolve(hostRoot), { ref })));
   } catch (error) { console.error(error.message); process.exitCode = 1; }
 }
-module.exports = { sync };
+module.exports = { sync, services, adaptService };

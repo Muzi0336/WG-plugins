@@ -2,7 +2,7 @@
 name: whale-plugin-author
 description: 制作、测试、打包和投稿鲸鲸插件、主题包（壁纸、局部页、完整 HTML 工作台和 SDK 1.1 业务编辑区）及表情资源包。支持从图片和逐图标注离线生成语义向量、校验 whale-sticker-pack/1 ZIP。功能插件优先选择最低充分等级。
 metadata:
-  version: 1.6.0
+  version: 1.7.0
 ---
 
 # 鲸鲸插件作者
@@ -10,6 +10,8 @@ metadata:
 插件、主题和表情资源包的制作说明、模板和工具统一由本 Skill 提供。默认在独立项目中制作，不需要市场或宿主仓库。只有用户明确要求投稿时才进入市场投稿流程。先分析必要/可选功能、触发、输入输出、数据、外部服务和设置，不先选语言。
 
 ## 先区分主题、表情资源和功能插件
+
+只改配色时选 `theme-color`。安装包只需要 `plugin.json` 和 `theme.json`，无需创建占位图片或 HTML。
 
 用户要制作鲸鲸主题包、皮肤、壁纸、局部页面或 HTML 工作台时，直接读[主题包制作与验收](references/theme-packs.md)。壁纸与外观用 `theme`，局部页用 `theme-partial`，普通 HTML 工作台用 `theme-full`。需要重做全部页面并在主题内使用原生功能时，选 `theme-workspace`，读[功能区、命令与设置字段](references/theme-workspace.md)。主题都用 `kind: "theme"`，不分级。先说明目标客户端、保留的原生功能、所需主题权限与验收范围。核对目标市场与客户端是否支持相应布局和 SDK。
 
@@ -20,6 +22,8 @@ metadata:
 如果需求还包含聊天触发逻辑或主动发送行为，单独评估下列插件能力。资源包只为鲸鲸内置选图提供数据。
 
 ## 插件和主题的范围与等级
+
+制作功能插件前，先用 `node scripts/author.js api` 查看当前宿主版本和各等级开放的接口。用 `node scripts/author.js api <接口名>` 查扩展点或宿主调用的声明、输入、输出及关联字段。对合成样例执行 `node scripts/author.js check-io <接口名> input.json [output.json]`，再验证实际授权和业务行为。规则与示例见[接口查询](references/host-capabilities.md)。
 
 检查 **独立主题 → 1–3 → 4 → 源码调查**。选最低充分等级，不牺牲必要功能；Node 好写、缺编译器、模板方便或未来可能联网都不是升级理由。可选功能单独导致升级时说明取舍。
 

@@ -36,4 +36,19 @@ node --test tests/gate-wasm-host-runtime.integration.test.js
 
 测试默认查找同级的 `whale_gril` 工作区。没有宿主工作区时，这两项集成测试会显示为跳过。设置了 `WHALE_HOST_ROOT` 但运行时文件不存在时，测试仍会失败，以便发现路径配置错误。
 
+## 核对主线接口
+
+在市场根目录执行下列命令。第二条读取所指工作区的当前文件，适合用干净的主线检出复核。第三条验证接口和字段变化能被检出。
+
+```powershell
+$env:WHALE_CONTRACT_HOST = 'C:\path\to\whale_gril'
+node scripts/check-host-contract.js
+node --test tests/host-contract.test.js tests/author-interfaces.test.js
+node scripts/skills/whale-plugin-author/scripts/verify-sources.js .
+```
+
+`security-selftest` 只读比对主线的版本与代次、插件注册表、清单与字段校验器、受限 Wasm 实现和主题 SDK。无关提交不会触发刷新。主线文件仅用作比对数据。Wasm 运行时回归仍使用独立的固定提交，可信投稿门禁与签署流程保持独立。
+
+需要更新快照时，先审核宿主差异。用 `node scripts/sync-plugin-protocol.js <宿主目录> <固定提交>` 同步协议和市场校验器，用 `node scripts/sync-theme-sdk.js <宿主目录> <固定提交>` 同步主题工具及示例。复核 Skill 说明、来源摘要和目标版本后，重新执行以上检查与 `node scripts/test.js`。
+
 投稿功能插件或主题时，使用 `node scripts/submit.js plugins/<id>`。投稿表情包时，使用 `node scripts/submit-sticker-pack.js <zip>`。这两个命令会在临时副本里重建目录并调用 Python 校验器，不会提交或推送。

@@ -4,13 +4,20 @@
 
 ## 查真实字段，不猜名称
 
-在 skill 目录中查询某项能力及其输入/输出 schema：
+在 Skill 目录中先列出可用接口，再按名称查询。列表按扩展点和宿主调用分组，数字表示允许声明它的插件等级。
 
 ```bash
-node -e "const r=require('./protocol.json').registry,n='message.sendImage@1',s=r.calls[n]||r.providers[n]; console.log(JSON.stringify({spec:s,input:r.schemas[s.inputSchema],output:r.schemas[s.outputSchema]},null,2))"
+node scripts/author.js api
+node scripts/author.js api chat.generate@1
+node scripts/author.js api contacts.list@1
+node scripts/author.js check-io contacts.list@1 input.json output.json
 ```
 
-清单白名单用 registry.manifest.allowed；provider 的 mode/scope/priority 与 calls 的 enabled/sideEffect/requiresConsent 分别核对。levels[4].calls 是可声明列表，不把宿主内部能力当 SDK，也不固定能力数量。登记 enabled:false 的 message.submit@1 不可执行。
+单项结果的 `spec` 包含模式、范围或副作用等声明，`schemas` 包含输入、输出、可选的 `passSchema` 和引用的定义。核对 `required`、`additionalProperties`、长度、数值范围和枚举。清单字段由 `registry.manifest.allowed` 限定。接口清单只列出等级允许且已开放的能力。宿主内部的 `stickers.retry@1` 不能声明，保留的 `message.submit@1` 可以声明，无法授权或执行。
+
+用本地 UTF-8 JSON 文件提供合成样例。省略输出文件时只检查输入。比如 `contacts.list@1` 的输入可用 `{"q":"示例","limit":10}`，输出可用 `{"ok":true,"account":"","updatedAt":0,"total":0,"items":[]}`。`q` 最多 40 个 Unicode 码点。精确会话 ID 应按实际接口的 ID 字段处理，不要截断后模糊匹配。工具按主线校验器检查结构和严格的 `pass` 返回值，不运行插件或宿主处理器。真实调用还需要权限、正确的状态和业务条件。
+
+当前快照的普通调用和已声明的额外数据默认勾选。发图、发送翻唱音频需要单独勾选。三级插件只按实际选中的聊天扩展点确认聊天访问。四级插件还需完整系统权限确认。保存、重启、取消和重新授权都要测试。
 
 ## 多插件生成与搜索
 
@@ -51,7 +58,9 @@ process.start@1 / process.status@1 / process.cancel@1 管理宿主登记的任�
 - 控件、权限、预览、手动运行和结果都留在「插件市场 → 已安装 → 设置」，不自行加启动器入口。secret 只是遮挡显示，不表示加密存储；日志不输出 Key、聊天或记忆正文。
 
 
-## HTML 主题完整业务编辑（4.9.0 开发快照）
+## HTML 主题完整业务编辑
+
+Windows 工作区主题从主线 4.10.0 开始使用 SDK 1.1。先声明 `features.embed`，按需添加 `features.invoke`、`settings.fields.read` 和 `settings.fields.write`。用 `node scripts/author.js theme list` 查看功能区、命令和字段。详见[功能区开发](theme-workspace.md)。
 
 以下是开发快照中的权限分组，实际支持情况需核对目标客户端。完整布局最低宿主为 4.9.0。候选预加载期间不开放这些业务，先等待主题激活。完整权限名以 `registry.themes.packageSchema.permissions` 为准，例如下方 `voice.read/write` 代表 `voice.read` 和 `voice.write` 两项，按需分别声明。布局、资源与初始化顺序见[主题包指南](theme-packs.md)。
 

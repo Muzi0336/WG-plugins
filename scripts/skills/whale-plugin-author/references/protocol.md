@@ -20,7 +20,7 @@
 
 等级、执行类与授权集合是不同维度。`level` 决定入口文件、运行时、ABI，以及清单能声明哪些 provider/call；具体启用了哪些 provider、哪些宿主调用和哪些聊天数据，由授权记录另外决定。1 级与 2 级只是同一个受限 Wasm 边界里的 ABI/入口能力差异（整数返回值与 UTF-8 文本 ABI），不是新的安全边界，也不表示 2 级比 1 级拥有更多系统权限。
 
-3 级与 4 级可在清单写 `dataAccess` 逐项申请读取最近 12 条聊天记录或本轮系统提示词；不申请就不传入，启用时与对应授权一并确认（3 级随聊天授权，4 级随完整系统权限确认）。声明 `chat.reply@1`、`chat.pre_reply@1`、`chat.prompt@1`、`chat.before_send@1` 任一时都按“聊天内容类”要求确认（`chat.generate@1` 只在 4 级可用，随完整系统权限确认）；1、2 级不得声明 `dataAccess`。
+3 级与 4 级只有声明了注册表中带数据访问标记的聊天扩展点，才能用 `dataAccess` 申请最近 12 条聊天记录或本轮系统提示词。适用的扩展点包括 `chat.reply@1`、`chat.pre_reply@1`、`chat.prompt@1`、`chat.before_send@1`、`chat.received@1` 和 4 级专用的 `chat.generate@1`。未申请或未授权时不传入对应数据。1、2 级不得声明 `dataAccess`。
 
 1–3 级的 `calls` 必须为空。受限 Wasm 的输入限于宿主提供的数据，不提供文件、网络、进程、主动发送或 WASI 导入。3 级聊天内容类 provider 按各自 schema 接收当前消息、草稿、system/history 等已授权字段；额外字段按各插件自己的 `dataAccess` 授权投影。1–3 级没有 host.call，不能直接读取记忆；4 级可按声明及实际授权调用 memory.recent@1 / memory.recall@1 / memory.write@1 等已开放能力，不可由此推断 Wasm 有相同权限。
 
@@ -692,7 +692,8 @@ node -e "const r=require('./protocol.json').registry; console.log(JSON.stringify
 - 主题通过启动器主题管理器启用/停用，不进入数字插件授权/Worker；其 HTML/JS 资源仍是可执行内容，按隔离 WebView 运行。
 - 3 级启用时，只要用户选中的 provider 里包含 `chat.reply@1`、`chat.pre_reply@1`、`chat.prompt@1`、`chat.before_send@1`、`chat.received@1` 任一聊天内容类能力，就要确认聊天访问（读取当前消息/系统提示词/历史与发送前改写范围）；4 级启用时须确认完整系统权限。授权记录绑定等级、插件 ID、安装包摘要、入口摘要、授权代次、
   批准的 provider 列表、call 列表、dataAccess 列表与设置快照。
-- 启用时可逐项勾选清单声明的 provider、call 与 dataAccess；三个批准列表都必须是清单/注册表允许的唯一子集，空列表合法。初次启用默认保留 provider 以维持插件主功能，但宿主 call 与额外聊天数据默认不选，需要用户主动开启；未选时插件可能无法完整工作。宿主未启用的 call 不能写入授权，也不能到达 `host.call`。旧版全量授权继续可读。
+- 启用时默认勾选声明的扩展点、普通宿主调用与额外聊天数据。`message.sendImage@1` 和 `message.sendCover@1` 必须手动勾选。`message.submit@1` 已停用，不能写入授权。勾选后仍需按等级确认并保存。
+- 批准列表必须是清单和注册表允许的无重复子集，可以为空。3 级只选手动工具或取消全部扩展点时，无需聊天确认，启动器写入 `chatConfirmed: false` 和空的额外数据列表。重新选中聊天扩展点时须再次确认。内核拒绝的旧授权应重新选择并保存，不能自动扩权。
 - 4 级声明 `dataAccess` 时，启用确认框也会展示具体数据范围（当前为 `chat.history` / `model.prompt`）。
 - 修改设置只更新授权记录里的设置快照，保留原批准集合、授权代次和包/清单/入口摘要；不会因保存设置扩权或轮换 epoch。授权字节摘要变化仍会让本次运行中的旧快照失效。
 - 停用/更新会撤销授权、终止受管理的 Worker；已经发生的外部副作用无法撤回。

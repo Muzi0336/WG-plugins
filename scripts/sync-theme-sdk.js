@@ -9,15 +9,9 @@ const normalize = text => text.replace(/\r\n/g, '\n');
 const sha = body => crypto.createHash('sha256').update(body).digest('hex');
 const json = value => JSON.stringify(value, null, 2) + '\n';
 
-// 同步本地指定提交中的主题开发文件。功能插件的注册表和实现由 sync-plugin-protocol 独立管理。
-function syncThemeSdk(root, hostRoot, ref = 'HEAD') {
-  const git = (...args) => execFileSync('git', ['-C', hostRoot, ...args], {
-    encoding:'utf8', maxBuffer: 8 * 1024 * 1024, windowsHide: true
-  });
-  const commit = git('rev-parse','--verify','--end-of-options',ref+'^{commit}').trim();
-  const read = file => normalize(git('show', commit + ':' + file));
-  const skill = path.join(root, 'scripts/skills/whale-plugin-author');
-  const manifest = JSON.parse(fs.readFileSync(path.join(skill, 'source.json'),'utf8'));
+const rootAsset = 'assets/theme-dev/';
+// 维护同步和只读比对共用相同的资源范围及提取规则。
+function themeSnapshot(read, list) {
   const catalog = read('launcher_flutter/examples/theme-dev/catalog.json');
   const {sdk, permissions, features, fields} = JSON.parse(catalog);
   const registry = JSON.parse(read('src/services/pluginProtocolRegistry.json'));
@@ -25,7 +19,6 @@ function syncThemeSdk(root, hostRoot, ref = 'HEAD') {
   const marker = read('launcher_flutter/lib/data/theme/theme_sdk.dart')
     .match(/\/\/ <feature-sdk>[\s\S]+?\/\/ <\/feature-sdk>/);
   if (!marker) throw new Error('Missing shared SDK in host');
-  const rootAsset = 'assets/theme-dev/';
   const files = new Map([
     ['scripts/theme-dev.js', read('scripts/theme-dev.js')],
     ['references/theme-workspace.md', read('docs/主题功能区.md')],
@@ -37,7 +30,10 @@ function syncThemeSdk(root, hostRoot, ref = 'HEAD') {
   for (const template of ['color-theme','html-full-theme','html-light-theme','html-minimal-theme',
     'html-partial-theme','html-workspace-theme']) {
     const dir = 'launcher_flutter/examples/' + template;
-    const paths = git('ls-tree','-r','--name-only',commit,'--',dir).trim().split('\n');
+    const paths = list(dir);
+    if (!paths.includes(dir + '/plugin.json') || !paths.includes(dir + '/theme.json')) {
+      throw new Error('Incomplete theme example: ' + dir);
+    }
     for (const full of paths) {
       const leaf = full.slice(dir.length+1);
       if (leaf === 'README.md') continue;
@@ -47,6 +43,19 @@ function syncThemeSdk(root, hostRoot, ref = 'HEAD') {
       files.set(rootAsset + 'templates/' + template + '/' + leaf, read(full));
     }
   }
+  return {files, sdk, catalog, features, fields};
+}
+
+function syncThemeSdk(root, hostRoot, ref = 'HEAD') {
+  const git = (...args) => execFileSync('git', ['-C', hostRoot, ...args], {
+    encoding:'utf8', maxBuffer: 8 * 1024 * 1024, windowsHide: true
+  });
+  const commit = git('rev-parse','--verify','--end-of-options',ref+'^{commit}').trim();
+  const read = file => normalize(git('show', commit + ':' + file));
+  const list = dir => git('ls-tree','-r','--name-only',commit,'--',dir).trim().split('\n');
+  const {files, sdk, catalog, features, fields} = themeSnapshot(read, list);
+  const skill = path.join(root, 'scripts/skills/whale-plugin-author');
+  const manifest = JSON.parse(fs.readFileSync(path.join(skill, 'source.json'),'utf8'));
   // 发布目录中的校验器和市场原件必须逐字一致。
   const validator = normalize(fs.readFileSync(path.join(root,'validate.py'),'utf8'));
   files.set('scripts/lib/market-validate.py',validator);
@@ -81,4 +90,4 @@ if (require.main === module) {
   console.log(syncThemeSdk(path.resolve(__dirname,'..'),path.resolve(host),ref));
 }
 
-module.exports = {syncThemeSdk};
+module.exports = {syncThemeSdk, themeSnapshot};
