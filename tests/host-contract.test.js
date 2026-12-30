@@ -1,0 +1,42 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { test } = require('node:test');
+const { check, checkout, registryDiff } = require('../scripts/check-host-contract');
+
+const root = path.resolve(__dirname, '..');
+test('drift identifies added, removed and changed definitions without relying on counts', () => {
+  const before = {calls: {a: {}, b: {}}, schemas: {query: {maxLength: 40}}, levels: {4: {calls: ['a', 'b']}}};
+  const after = {schemas: {query: {maxLength: 41}}, calls: {b: {}, c: {}}, levels: {4: {calls: ['a', 'a']}}};
+  assert.deepEqual(registryDiff(before, after).sort(), ['calls.a', 'calls.c', 'levels.4', 'schemas.query']);
+  assert.deepEqual(registryDiff(before, {...before, calls: {b: {}, a: {}}}), []);
+});
+
+test('compare the same checkout after changing only version, schema, implementation or SDK data', t => {
+  const configured = process.env.WHALE_CONTRACT_HOST;
+  const host = configured || path.join(root, '..', 'whale_gril');
+  if (!configured && !fs.existsSync(host)) return t.skip('Set WHALE_CONTRACT_HOST for host integration');
+  const original = checkout(host);
+  const run = read => check(root, { read, list: original.list });
+  const expected = run(original.read);
+  const replace = (file, transform) => run(name => name === file ? transform(original.read(name)) : original.read(name));
+  const modify = edit => text => {
+    const value = JSON.parse(text);
+    edit(value);
+    return JSON.stringify(value);
+  };
+  assert.deepEqual(replace('package.json', modify(pkg => { pkg.description = 'unrelated'; })), expected);
+  assert.throws(() => replace('package.json', modify(pkg => { pkg.updateEpoch++; })), /host target/);
+  assert.throws(() => replace('package.json', modify(pkg => { pkg.version = '999.0.0'; })), /host target/);
+  assert.throws(() => replace('src/services/pluginProtocolRegistry.json', modify(registry => {
+    registry.schemas[registry.calls['contacts.list@1'].inputSchema].properties.q.maxLength++;
+  })), /schemas\.contacts\.list\.input@1/);
+  assert.throws(() => replace('src/services/capabilitySchema.js', text => text + '\n// edit'), /capabilitySchema\.js/);
+  assert.throws(() => replace('launcher_flutter/examples/theme-dev/catalog.json', modify(sdk => {
+    sdk.fields.pop();
+  })), /catalog\.json/);
+  assert.throws(() => replace('launcher_flutter/examples/color-theme/theme.json', text => text + ' '), /color-theme/);
+  assert.deepEqual(run(original.read), expected);
+});
