@@ -360,7 +360,11 @@ def check_entry(root, entry, api, seen, persona=False):
 
 def _version_tuple(value, where, minimum_parts=3):
     check(isinstance(value, str) and VERSION.fullmatch(value), f'{where}: invalid version')
-    parts = tuple(int(part) for part in value.split('.'))
+    # 宿主与启动器都只接受有符号 32 位整数范围内的版本段。
+    digits = [part.lstrip('0') or '0' for part in value.split('.')]
+    check(all(len(part) <= 10 for part in digits), f'{where}: invalid version')
+    parts = tuple(map(int, digits))
+    check(all(part <= 2147483647 for part in parts), f'{where}: invalid version')
     check(len(parts) >= minimum_parts, f'{where}: version needs 3 or 4 parts')
     return parts + (0,) * (4 - len(parts))
 
@@ -369,19 +373,16 @@ def _check_manifest_versions(manifest, registry, where, level):
     policy = registry['manifest']
     for field in ('version', 'minAppVersion'):
         _version_tuple(manifest.get(field), f'{where}.{field}')
-    maximum = manifest.get('maxAppVersion')
-    if maximum is not None:
-        check(_version_tuple(maximum, f'{where}.maxAppVersion') >=
+    if 'maxAppVersion' in manifest:
+        check(_version_tuple(manifest['maxAppVersion'], f'{where}.maxAppVersion') >=
               _version_tuple(manifest['minAppVersion'], f'{where}.minAppVersion'),
               f'{where}: maxAppVersion is below minAppVersion')
-    epoch = manifest.get('appEpoch')
-    if epoch is not None:
-        check(type(epoch) is int and epoch in (1, 2), f'{where}: appEpoch must be 1 or 2')
+    # 只有省略可选字段才能使用默认值，显式 null 会被宿主拒绝。
+    epoch = manifest.get('appEpoch', 1)
+    check(type(epoch) is int and epoch in (1, 2), f'{where}: appEpoch must be 1 or 2')
     ranges = manifest.get('appCompatibility')
-    if ranges is None:
-        minimum = _version_tuple(manifest['minAppVersion'], f'{where}.minAppVersion')
-        ranges = [{'appEpoch': epoch or 1, 'minAppVersion': manifest['minAppVersion'],
-                   'maxAppVersion': manifest.get('maxAppVersion')}]
+    if 'appCompatibility' not in manifest:
+        ranges = [{'appEpoch': epoch, 'minAppVersion': manifest['minAppVersion']}]
     else:
         check(isinstance(ranges, list) and 1 <= len(ranges) <= 2,
               f'{where}: appCompatibility must have 1 or 2 ranges')
@@ -397,7 +398,7 @@ def _check_manifest_versions(manifest, registry, where, level):
         minimum = _version_tuple(item.get('minAppVersion'), f'{label}.minAppVersion')
         floor = (1, 0, 0, 0) if generation == 2 else (4, 1, 2, 0)
         check(minimum >= floor, f'{label}: minAppVersion below this app epoch floor')
-        if item.get('maxAppVersion') is not None:
+        if 'maxAppVersion' in item:
             check(_version_tuple(item['maxAppVersion'], f'{label}.maxAppVersion') >= minimum,
                   f'{label}: maxAppVersion is below minAppVersion')
 
@@ -568,7 +569,7 @@ def _check_provides(manifest, registry, where, level):
             check('intervalSeconds' not in descriptor,
                   f'{where}.provides.{name}: intervalSeconds is not supported')
         priority = rule.get('priority')
-        if priority:
+        if priority and descriptor.get('mode') == 'route':
             value = descriptor.get('priority', 0)
             check(type(value) is int and priority['minimum'] <= value <= priority['maximum'],
                   f'{where}.provides.{name}: priority is out of range')
@@ -684,25 +685,27 @@ def _check_agent_tools(manifest, registry, where):
 
 def _check_calls(manifest, registry, where, level):
     calls = manifest.get('calls')
-    check(isinstance(calls, list), f'{where}.calls: must be an array')
+    check(isinstance(calls, list) and all(isinstance(name, str) for name in calls),
+          f'{where}.calls: must be an array of strings')
     check(len(set(calls)) == len(calls), f'{where}.calls: duplicate capabilities')
     allowed = set(registry['levels'][str(level)].get('calls') or [])
     for name in calls:
         check(isinstance(name, str) and name in allowed,
               f'{where}.calls: capability is not allowed at this level')
     data_access = manifest.get('dataAccess')
-    if data_access is None:
+    if 'dataAccess' not in manifest:
         return
-    # 与宿主一致：3 级只要声明了任一 chat.* provider 就可以申请 dataAccess；
-    # 具体允许值仍以 protocol.json 的 levels["3"].dataAccess 为准（不在这里抄枚举）。
+    # 与宿主的 declaresChatData 使用相同的扩展点元数据。
     declared = manifest.get('provides') or {}
-    declares_chat = any(isinstance(name, str) and name.startswith('chat.') for name in declared)
+    declares_chat = any(name.startswith('chat.') and registry['providers'][name].get('dataAccess')
+                        for name in declared)
     level_policy = registry['levels'].get(str(level)) or {}
     allowed_data = set(level_policy.get('dataAccess') or [])
     check(declares_chat and bool(allowed_data),
           f'{where}.dataAccess: chat data is not available at this level')
-    check(isinstance(data_access, list) and len(set(data_access)) == len(data_access)
-          and all(isinstance(item, str) and item in allowed_data for item in data_access),
+    check(isinstance(data_access, list)
+          and all(isinstance(item, str) and item in allowed_data for item in data_access)
+          and len(set(data_access)) == len(data_access),
           f'{where}.dataAccess: invalid chat data request')
 
 
@@ -769,7 +772,7 @@ def check_v5_manifest(manifest, registry, where):
             _check_settings_schema(manifest['settingsSchema'], registry['settingsSchema'], 0,
                                    f'{where}.settingsSchema')
     timeout = manifest.get('executionTimeoutMs')
-    if timeout is not None:
+    if 'executionTimeoutMs' in manifest:
         limits = registry['limits']
         check(type(timeout) is int and limits['minExecutionTimeoutMs'] <= timeout <= limits['maxExecutionTimeoutMs'],
               f'{where}.executionTimeoutMs: out of range')
@@ -952,7 +955,7 @@ def _contrast(first, second):
     return (light + 0.05) / (dark + 0.05)
 
 
-def _check_theme_metadata(theme, where):
+def _check_theme_metadata(theme, where, registry):
     if 'type' in theme:
         check(theme['type'] in ('light', 'partial', 'full'), f'{where}.type: invalid type')
     if 'compatibility' in theme:
@@ -965,8 +968,7 @@ def _check_theme_metadata(theme, where):
             check(isinstance(values, list) and values and all(isinstance(v, str) and v in ('windows', 'linux', 'macos') for v in values) and len(set(values)) == len(values), f'{where}.compatibility.platforms: invalid platforms')
     if 'permissions' in theme:
         values = theme['permissions']
-        allowed = {'runtime.read', 'runtime.control', 'settings.read', 'settings.write', 'persona.read', 'persona.write', 'reminders.read', 'reminders.write', 'stickers.read', 'stickers.write', 'diagnostics.read', 'plugins.read', 'voice.read', 'voice.write', 'moments.read', 'moments.write', 'moments.content.read', 'persona.content.read', 'persona.content.write', 'persona.presets.read', 'persona.presets.write', 'bridge.read', 'bridge.control', 'reminders.settings.read', 'reminders.settings.write', 'navigation', 'storage', 'window'}
-        allowed.update({'features.embed', 'features.invoke', 'settings.fields.read', 'settings.fields.write'})
+        allowed = set(registry['themes']['packageSchema']['permissions'])
         check(isinstance(values, list) and all(isinstance(v, str) and v in allowed for v in values) and len(set(values)) == len(values), f'{where}.permissions: invalid permissions')
         if {'features.invoke', 'settings.fields.read', 'settings.fields.write'}.intersection(values):
             check('features.embed' in values, f'{where}: commands and fields require features.embed')
@@ -999,6 +1001,8 @@ def _check_theme_metadata(theme, where):
 
 
 def check_theme(raw, manifest_id, where, *, manifest=None, registry=None):
+    if registry is None:
+        registry = protocol()
     check(len(raw) <= THEME_LIMIT, f'{where}: theme.json exceeds 64 KiB')
     theme = strict_loads(raw, where)
     check(isinstance(theme, dict), f'{where}: theme.json must be an object')
@@ -1024,7 +1028,7 @@ def check_theme(raw, manifest_id, where, *, manifest=None, registry=None):
         check(VERSION.fullmatch(theme['version'].strip()),
               f'{where}.version: invalid version')
 
-    _check_theme_metadata(theme, where)
+    _check_theme_metadata(theme, where, registry)
     if manifest is not None and 'features.embed' in theme.get('permissions', []):
         # 同版本号的开发者配套版可本地安装，公开市场按主线客户端能力判断。
         check(_version_tuple(manifest['minAppVersion'], f'{where}.minAppVersion') >= (4, 10, 0, 0),

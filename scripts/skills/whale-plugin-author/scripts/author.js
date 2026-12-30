@@ -3,6 +3,7 @@
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const {spawnSync} = require('node:child_process');
 const core = require('./lib/host-cli');
+const { parseStrict, validateThemeManifest } = require('./lib/pluginProtocol');
 const { nodeEntryWarning } = require('./lib/node-entry-warning');
 const registry = require('./lib/pluginProtocolRegistry.json');
 const { categories } = require('./lib/market-categories.json');
@@ -19,13 +20,9 @@ function marketCheck(directory) {
 }
 
 function inspectThemeEntries(entries, directoryId = null) {
- const manifest=JSON.parse(entries['plugin.json'].toString('utf8'));
- check(manifest.format==='whale-plugin/1'&&manifest.kind==='theme'&&!Object.hasOwn(manifest,'level'),'theme manifest must use kind=theme without level');
- check(manifest.runtime==='theme-runtime'&&manifest.entry==='theme.json','theme runtime/entry mismatch');
+ const manifest=validateThemeManifest(entries['plugin.json'], {entryBytes:entries['theme.json']});
  check((!directoryId||manifest.id===directoryId||directoryId==='theme')&&/^[a-z][a-z0-9-]{0,47}$/.test(manifest.id),'theme id must match directory basename');
- check(!Object.hasOwn(manifest,'calls')&&!Object.hasOwn(manifest,'provides'),'themes cannot declare host capabilities');
- check(!Object.hasOwn(manifest,'settingsSchema')&&!Object.hasOwn(manifest,'dataAccess'),'themes cannot declare settingsSchema/dataAccess');
- const theme=JSON.parse(entries['theme.json'].toString('utf8'));
+ const theme=parseStrict(entries['theme.json']);
  check(theme.schema===1&&theme.id===manifest.id,'theme schema/id mismatch');
  require('./theme-dev').validatePermissions(theme);
  const refs = new Set();
@@ -54,7 +51,15 @@ function inspectTheme(directory) {
 
 function main([cmd,target,...args]) {
  check(Number(process.versions.node.split('.')[0])>=18,'Node >=18 required');
- if(['--help','-h'].includes(cmd))return {commands:['doctor','theme list [keyword]','theme serve <dir> [port]','sticker-pack <project.json>','sticker-check <id>-<version>.zip','select <requirements.json>',initUsage,'categories','validate/test/trial <dir-or-zip>','pack <dir> --out <new.zip>','market-check <dir>']};
+ if(['--help','-h'].includes(cmd))return {commands:['doctor','api [name]','check-io <name> <input.json> [output.json]','theme list [keyword]','theme serve <dir> [port]','sticker-pack <project.json>','sticker-check <id>-<version>.zip','select <requirements.json>',initUsage,'categories','validate/test/trial <dir-or-zip>','pack <dir> --out <new.zip>','market-check <dir>']};
+ if(cmd==='api') {
+  check(!args.length,'api [name]');
+  return require('./lib/interfaces').describe(target);
+ }
+ if(cmd==='check-io') {
+  check(target && args.length>=1 && args.length<=2,'check-io <name> <input.json> [output.json]');
+  return require('./lib/interfaces').checkIO(target,...args);
+ }
  if(cmd==='theme') {
   check((target==='list' && args.length<=1) || (target==='serve' && args.length>=1 && args.length<=2),
    'theme list [keyword] | theme serve <dir> [port]');
@@ -108,7 +113,7 @@ function main([cmd,target,...args]) {
  check(cmd==='pack' ? args.length===2&&args[0]==='--out' : args.length===0,'Unexpected arguments');
  const isDirectory=fs.statSync(path.resolve(target)).isDirectory();
  const themeEntries=isDirectory?null:core.readZip(fs.readFileSync(path.resolve(target)));
- const themeCandidate=isDirectory?(fs.existsSync(path.join(path.resolve(target),'plugin.json'))&&JSON.parse(fs.readFileSync(path.join(path.resolve(target),'plugin.json'),'utf8')).kind==='theme'):(themeEntries&&JSON.parse(themeEntries['plugin.json'].toString('utf8')).kind==='theme');
+ const themeCandidate=isDirectory?(fs.existsSync(path.join(path.resolve(target),'plugin.json'))&&parseStrict(fs.readFileSync(path.join(path.resolve(target),'plugin.json'))).kind==='theme'):(themeEntries&&parseStrict(themeEntries['plugin.json']).kind==='theme');
  if(themeCandidate){
   const result=isDirectory?inspectTheme(path.resolve(target)):inspectThemeEntries(themeEntries);
   if(cmd==='trial')return {ok:true,id:result.manifest.id,kind:'theme',executed:false,installed:false};

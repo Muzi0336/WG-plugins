@@ -7,7 +7,8 @@ const {spawnSync} = require('node:child_process');
 const {main} = require('../scripts/skills/whale-plugin-author/scripts/author');
 const {themeAssets} = require('../scripts/plugin-market');
 const {readZip} = require('../scripts/skills/whale-plugin-author/scripts/lib/host-cli');
-const host = path.resolve(__dirname, '../../whale_gril/launcher_flutter/examples');
+const configuredHost = process.env.WHALE_CONTRACT_HOST || process.env.WHALE_HOST_ROOT;
+const host = path.join(configuredHost || path.resolve(__dirname, '../../whale_gril'), 'launcher_flutter/examples');
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'theme-html-package-'));
 const fixture = path.join(temp, 'fixture-source');
 fs.mkdirSync(path.join(fixture, 'ui'), {recursive: true});
@@ -18,7 +19,8 @@ fs.writeFileSync(path.join(fixture, 'theme.json'), JSON.stringify(fixtureTheme))
 fs.writeFileSync(path.join(fixture, 'ui/index.html'), '<html><body>Fixture</body></html>');
 fs.writeFileSync(path.join(fixture, 'ui/app.js'), 'whale.theme.ready();');
 fs.writeFileSync(path.join(fixture, 'ui/style.css'), 'body{color:black}');
-const sources = [fixture, ...['html-full-theme', 'html-light-theme'].map(name => path.join(host, name)).filter(source => fs.existsSync(source))];
+const sources = [fixture, ...['html-full-theme', 'html-light-theme', 'html-workspace-theme']
+  .map(name => path.join(host, name)).filter(source => configuredHost || fs.existsSync(source))];
 const compatibilityProject = path.join(temp, 'compatibility', fixtureManifest.id);
 fs.cpSync(fixture, compatibilityProject, {recursive: true});
 for (const minAppVersion of ['4.5.0', '4.8.99']) {
@@ -53,6 +55,20 @@ for (const source of sources) {
 }
 // Exercise the files an author actually receives, away from either checkout.
 const {test} = require('node:test');
+test('author refuses malformed and incompatible theme manifests before packing', () => {
+  for (const [change, reason] of [
+    [{ maxAppVersion: '4.9.0' }, /app_version_incompatible/],
+    [{ appEpoch: null }, /manifest_app_epoch_invalid/],
+    [{ version: '2147483648.0.0' }, /manifest_version_invalid/],
+    [{ executionTimeoutMs: 200 }, /manifest_theme_field_invalid/],
+  ]) {
+    fs.writeFileSync(path.join(compatibilityProject, 'plugin.json'), JSON.stringify({...fixtureManifest, ...change}));
+    const output = path.join(temp, 'invalid.zip');
+    assert.throws(() => main(['pack', compatibilityProject, '--out', output]), reason);
+    assert.equal(fs.existsSync(output), false);
+  }
+});
+
 test('standalone skill and generated theme both work without a host checkout', async () => {
   const installed = path.join(temp, 'installed skill');
   fs.cpSync(path.resolve(__dirname,'../scripts/skills/whale-plugin-author'),installed,{recursive:true});

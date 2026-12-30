@@ -1,5 +1,6 @@
 import copy
 import json
+import os
 import unittest
 from pathlib import Path
 from validate import check_theme, _read_package
@@ -48,13 +49,17 @@ class HtmlThemeSchemaTests(unittest.TestCase):
                                      manifest={'minAppVersion': '4.5.0'}, registry=registry), {'ui/page.html'})
 
     def test_official_examples(self):
-        host = ROOT.parent / 'whale_gril' / 'launcher_flutter' / 'examples'
-        for name in ('html-full-theme', 'html-light-theme'):
+        configured = os.getenv('WHALE_CONTRACT_HOST') or os.getenv('WHALE_HOST_ROOT')
+        host = Path(configured or ROOT.parent / 'whale_gril') / 'launcher_flutter' / 'examples'
+        if not configured and not host.is_dir():
+            self.skipTest('host examples unavailable')
+        for name in ('html-full-theme', 'html-light-theme', 'html-minimal-theme',
+                     'html-partial-theme', 'html-workspace-theme', 'color-theme'):
             file = host / name / 'theme.json'
-            if not file.exists():
-                self.skipTest('host examples unavailable')
+            self.assertTrue(file.is_file(), name)
             theme = json.loads(file.read_text(encoding='utf-8'))
-            assets = check_theme(file.read_bytes(), theme['id'], name)
+            manifest = json.loads((file.parent / 'plugin.json').read_text(encoding='utf-8'))
+            assets = check_theme(file.read_bytes(), manifest['id'], name, manifest=manifest)
             self.assertTrue(all((file.parent / asset).is_file() for asset in assets))
 
     def test_package_reader_checks_full_layout_minimum(self):

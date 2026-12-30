@@ -13,9 +13,7 @@ const catalogPath = 'assets/theme-dev/catalog.json';
 assert.equal(source.contentHashes[catalogPath],sdk.catalogSha256,'theme SDK catalog drift');
 const catalog = JSON.parse(normalized(catalogPath));
 assert.equal(catalog.sdk,sdk.sdk,'theme SDK version drift');
-const grants = new Set([...b.themes.packageSchema.permissions,
-  'features.embed','features.invoke','settings.fields.read','settings.fields.write']);
-assert.deepEqual([...catalog.permissions].sort(), [...grants].sort(),'theme SDK permissions drift');
+assert.deepEqual([...catalog.permissions].sort(), [...b.themes.packageSchema.permissions].sort(),'theme SDK permissions drift');
 for (const file of ['scripts/theme-dev.js','references/theme-workspace.md',
   'assets/theme-dev/feature-sdk.txt','assets/theme-dev/mock-sdk.js','assets/theme-dev/whale.d.ts']) {
   assert.ok(source.contentHashes[file],'untracked theme SDK resource: ' + file);
