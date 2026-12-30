@@ -290,6 +290,8 @@ interface WhaleFeatureBinding {
   dispose(): Promise<void>;
 }
 interface WhaleFeatureSDK {
+  /** Local progress callback. Integer target 30–480 Hz, capped by the display. Returns cancel. */
+  animate?(draw: (progress:number)=>void, options?: {ms?:number;fps?:number;still?:boolean}): ()=>void;
   prepare?<T extends WhaleFeatureId>(slot: HTMLElement | string, id: T, options?: WhaleFeatureStyle): Promise<{
     commit(ready?: () => boolean): Promise<WhalePanel<T>>;
     cancel(): Promise<void>;
@@ -310,7 +312,10 @@ type WhaleFieldPatch = Partial<Record<WhaleEditablePath, number | boolean>>;
 interface WhaleThemeSDK {
   readonly features: WhaleFeatureSDK;
   ready(): Promise<WhaleAppInfo>;
-  readonly theme: { ready(): Promise<null> };
+  readonly theme: {
+    ready(options?: {deferPresentation?: boolean}): Promise<null>;
+    presented?(): Promise<null>;
+  };
   readonly app: { getInfo(): Promise<WhaleAppInfo> };
   readonly runtime: { getStatus(): Promise<WhaleRuntimeStatus>;
     start(): Promise<null>; stop(): Promise<null>; restart(): Promise<null> };

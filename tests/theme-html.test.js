@@ -106,7 +106,7 @@ test('standalone skill and generated theme both work without a host checkout', a
   assert.equal(catalog.fields.length,78);
   assert.equal(catalog.fields.filter(f=>f.direct).length,32);
   assert.ok(catalog.fields.some(f=>f.direct && f.path==='deepseek.temperature'));
-  for (const name of ['color','minimal','light','full','partial','workspace']) {
+  for (const name of ['color','minimal','light','full','partial','startup','workspace']) {
     const sample = path.join(temp,'example-'+name);
     command(dev,'init',sample,name);
     command(cli,'market-check',sample);
@@ -134,6 +134,8 @@ test('standalone skill and generated theme both work without a host checkout', a
     const window={dispatchEvent(){}};
     require('node:vm').runInNewContext(js,{window,CustomEvent:class{},
       setTimeout,clearTimeout,requestAnimationFrame:()=>1,cancelAnimationFrame(){}});
+    assert.equal(typeof window.whale.features.animate,'function');
+    assert.equal(typeof window.whale.theme.presented,'function');
     assert.equal(typeof window.whale.features.prepare,'function');
     assert.equal(typeof window.whale.features.profile,'function');
     const profile=await window.whale.features.profile(250);

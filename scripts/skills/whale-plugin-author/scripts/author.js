@@ -8,7 +8,7 @@ const { nodeEntryWarning } = require('./lib/node-entry-warning');
 const registry = require('./lib/pluginProtocolRegistry.json');
 const { categories } = require('./lib/market-categories.json');
 const ROOT = path.resolve(__dirname,'..');
-const sdkTemplates = { 'theme-color': 'color', 'theme-workspace': 'workspace' };
+const sdkTemplates = { 'theme-color': 'color', 'theme-workspace': 'workspace', 'theme-startup': 'startup' };
 const themeTemplates = ['theme', 'theme-partial', 'theme-full', ...Object.keys(sdkTemplates)];
 const initUsage = `init <new-dir> <${themeTemplates.join('|')}|1..4|agent-tool|agent-tool-node> [--category <id>]`;
 function check(c,m) { if (!c) throw new Error(m); }

@@ -1120,7 +1120,13 @@ def check_theme(raw, manifest_id, where, *, manifest=None, registry=None):
                 label = f'{where}.ui.surfaces[{i}]'
                 check(isinstance(surface, dict) and set(surface) <= {'page', 'pages', 'engine', 'entry', 'script', 'class', 'mode'}, f'{label}: invalid fields')
                 targets = surface.get('pages', [surface.get('page')])
-                check(isinstance(targets, list) and targets and all(x == '*' or x in pages for x in targets), f'{label}: invalid page target')
+                check(isinstance(targets, list) and targets and all(x in ('*', 'startup') or x in pages for x in targets), f'{label}: invalid page target')
+                if 'startup' in targets or surface.get('page') == 'startup':
+                    check(targets == ['startup'] and len(surfaces) == 1 and not full
+                          and not ('pages' in surface and 'page' in surface)
+                          and surface.get('engine') == 'html' and surface.get('mode', 'replace') == 'replace'
+                          and not theme.get('permissions') and 'chrome' not in ui and 'background' not in theme,
+                          f'{label}: startup must be a standalone, unprivileged HTML replacement')
                 check(not seen.intersection(targets) and not ('*' in seen or '*' in targets and seen), f'{label}: duplicate page target')
                 seen.update(targets)
                 check(surface.get('engine', 'widget') in {'widget', 'html', 'dart'}, f'{label}: unsupported engine')

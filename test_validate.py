@@ -632,6 +632,20 @@ class V5Tests(unittest.TestCase):
             validate(self.root)
 
     # ---- theme -----------------------------------------------------------
+    def test_theme_startup_is_independent_and_unprivileged(self):
+        manifest = base_theme_manifest(minAppVersion='4.10.0')
+        surface = {'page': 'startup', 'engine': 'html', 'entry': 'ui/page.html'}
+        theme = base_theme(ui={'surfaces': [surface]})
+        self.publish_ok(manifest, json.dumps(theme))
+        self.assertEqual(validate(self.root), 1)
+        for invalid in [
+            dict(theme, permissions=['runtime.read']),
+            base_theme(ui={'surfaces': [dict(surface, mode='overlay')]}),
+            base_theme(ui={'surfaces': [surface, dict(surface, page='settings')]}),
+            base_theme(ui={'surfaces': [dict(surface, pages=['status'])]}),
+        ]:
+            self.assert_rejected(manifest, json.dumps(invalid), pattern='startup')
+
     def test_theme_tokens_are_bounded(self):
         manifest = base_theme_manifest()
         for theme, pattern in [
