@@ -19,8 +19,23 @@ const catalog = JSON.parse(normalized(catalogPath));
 assert.equal(catalog.sdk,sdk.sdk,'theme SDK version drift');
 assert.deepEqual([...catalog.permissions].sort(), [...b.themes.packageSchema.permissions].sort(),'theme SDK permissions drift');
 for (const file of ['scripts/theme-dev.js','references/theme-workspace.md',
+  'references/theme-self-draw.md','assets/theme-dev/action-labels.json',
   'assets/theme-dev/feature-sdk.txt','assets/theme-dev/mock-sdk.js','assets/theme-dev/whale.d.ts']) {
   assert.ok(source.contentHashes[file],'untracked theme SDK resource: ' + file);
+}
+const labels=JSON.parse(normalized('assets/theme-dev/action-labels.json'));
+for (const entry of catalog.features) {
+  assert.deepEqual(Object.keys(labels[entry.id]).sort(),[...entry.actions].sort(),entry.id+' label drift');
+  const model=catalog.models[entry.id];
+  assert.ok(model && model.requests.every(a=>entry.actions.includes(a)),entry.id+' command drift');
+}
+for (const template of ['html-selfdraw-theme','html-startup-theme','whalehaus']) {
+  const prefix = 'assets/theme-dev/templates/'+template+'/';
+  const {files}=require('./theme-dev').validate(path.join(root,prefix));
+  for (const name of files.keys()) {
+    const full=prefix+name;
+    assert.ok(Boolean(source.contentHashes[full])!==Boolean(source.binaryHashes?.[full]),'untracked or ambiguous: '+full);
+  }
 }
 console.log('theme SDK ' + sdk.sdk + ' source and permissions match');
 if(process.argv[2]){

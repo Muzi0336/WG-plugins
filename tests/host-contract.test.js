@@ -38,5 +38,9 @@ test('compare the same checkout after changing only version, schema, implementat
     sdk.fields.pop();
   })), /catalog\.json/);
   assert.throws(() => replace('launcher_flutter/examples/color-theme/theme.json', text => text + ' '), /color-theme/);
+  assert.throws(() => replace('launcher_flutter/examples/whalehaus/ui/working.webp',
+    bytes => Buffer.concat([bytes,Buffer.from([0,255])])), /working\.webp/);
+  assert.throws(() => replace('launcher_flutter/examples/html-startup-theme/ui/orbit.mp4',
+    bytes => Buffer.concat([bytes,Buffer.from([13,10])])), /orbit\.mp4/);
   assert.deepEqual(run(original.read), expected);
 });

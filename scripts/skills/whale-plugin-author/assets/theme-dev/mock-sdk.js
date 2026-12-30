@@ -1,7 +1,7 @@
 /* Browser preview only. Load before your theme script, never ship in a theme ZIP. */
 (() => {
   if (window.whale) return;
-  const listeners = new Map(['runtime.changed', 'settings.changed', 'storage.changed', 'navigation.changed']
+  const listeners = new Map(['runtime.changed', 'settings.changed', 'storage.changed', 'navigation.changed', 'plugins.changed']
     .map(name => [name, new Set()]));
   let status = {running: false, ready: false, bridgeConnected: false,
     wechatConnected: false, uptimeSeconds: 0, busy: false};
@@ -53,7 +53,7 @@
   const momentsFields = {enabled: bool, featureEnabled: bool, withImage: bool, interval: number(.5, 168), maxPerDay: number(0, 100, true)};
   const personaFields = {};
   for (const [key, limit] of Object.entries({name:80,job:200,personality:4000,appearance:4000,background:12000,customPrompt:24000})) personaFields[key] = value => typeof value === 'string' && value.length <= limit;
-  for (const [key, min, max] of [['age',0,150],['privateMaxChars',40,800],['groupMaxChars',20,300],['maxBubbles',1,8],['historyTurns',4,400],['groupHistoryTurns',2,300],['emojiChance',0,1]]) personaFields[key] = number(min,max,key !== 'emojiChance');
+  for (const [key, min, max] of [['age',0,150],['privateMaxChars',40,4000],['groupMaxChars',20,4000],['maxBubbles',1,8],['historyTurns',4,400],['groupHistoryTurns',2,300],['emojiChance',0,1]]) personaFields[key] = number(min,max,key !== 'emojiChance');
   const pages = new Set(['status', 'persona', 'stickers', 'voice', 'moments',
     'reminders', 'bridge', 'diagnostics', 'plugins', 'themes', 'settings']);
   let currentPage = 'status';
@@ -70,7 +70,16 @@
       try { listener(Object.freeze({...detail})); } catch (_) { /* Isolate listeners. */ }
     }
   };
+  async function readText(path) {
+    const files = window.whalePreviewAssets || {};
+    if (typeof path !== 'string' || !Object.hasOwn(files, path)) {
+      const code = typeof path === 'string' ? 'ASSET_NOT_FOUND' : 'INVALID_PARAMS';
+      throw Object.assign(new Error(code), {code});
+    }
+    return files[path];
+  }
   const schema = window.whalePreviewCatalog;
+  const captions = schema?.labels || {};
   const allowed = permission => !!schema && (window.whalePreviewPermissions||[]).includes(permission);
   const embed = allowed('features.embed');
   const fieldValues = new Map();
@@ -148,6 +157,51 @@
       await new Promise(resolve=>setTimeout(resolve,params.ms));
       return {mock:true,windowMs:params.ms,frames:0,buildP95Ms:0,rasterP95Ms:0,totalP95Ms:0};
     }
+    if(method==='features.fields'||method==='features.update'){
+      const id=params.id, group=schema.pageFields?.[id];
+      if(!group)fail('INVALID_PARAMS');
+      if(id.split('.')[0]!==currentPage)fail('FEATURE_INACTIVE');
+      if(!allowed('settings.fields.read')||!allowed(schema.models[id].permission))fail('PERMISSION_DENIED');
+      if(method==='features.fields')return copy(group.fields.map(f=>({...f,value:fieldValues.get(f.path)??f.value})));
+      if(!allowed('features.invoke')||!allowed('settings.fields.write')||!allowed(group.write))fail('PERMISSION_DENIED');
+      const entries=Object.entries(params.patch||{});
+      if(!entries.length)fail('INVALID_PARAMS');
+      for (const [key,value] of entries) {
+        const f=group.fields.find(item=>item.path===key);
+        if(!f || (f.kind==='bool'?typeof value!=='boolean':
+          f.kind==='time'? typeof value!=='string'||value.length!==5||!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value):
+          f.options?!f.options.some(o=>o.value===value):!Number.isFinite(value)||
+            value<f.min||value>f.max||(f.step===1&&!Number.isInteger(value)))) fail('INVALID_PARAMS');
+      }
+      for (const [key,value] of entries)fieldValues.set(key,value);
+      if (params.patch['sticker.mode']&&params.patch['sticker.mode']!=='smart')fieldValues.set('sticker.fallback',false);
+      request(method,params);
+      return null;
+    }
+    if (method==='features.describe'||method==='features.execute') {
+      const descriptor=schema.features.find(f=>f.id===params.id);
+      if(!descriptor)fail('INVALID_PARAMS');
+      if(descriptor.page!==currentPage)fail('FEATURE_INACTIVE');
+      if(current)fail('FEATURE_BUSY');
+      const access=schema.models?.[descriptor.id];
+      const canRead=access && allowed(access.permission);
+      if(method==='features.execute'){
+        if(!allowed('features.invoke'))fail('PERMISSION_DENIED');
+        if(!access?.requests.includes(params.action))fail('INVALID_PARAMS');
+        request(method,params);
+        return null;
+      }
+      const market=canRead && (descriptor.page==='plugins'||descriptor.id==='themes.installed');
+      return {id:descriptor.id,loading:false,
+        summary:market?{accepted:true,enabled:true}:{},
+        items:market?(descriptor.id==='themes.installed'?[
+          {id:'default:startup',name:'鲸鲸默认动画',builtIn:true,startup:true,selected:true},
+          {id:'bundled',name:'当前内置主题',builtIn:true,selected:true}
+        ]:previewPlugins.filter(p=>descriptor.id==='plugins.overview'||descriptor.id==='plugins.themes'&&p.kind==='theme')
+          .map(p=>({...p,theme:p.kind==='theme',installed:true,builtIn:false,selected:p.enabled}))):[],
+        actions:descriptor.actions.map(action=>({action,label:captions[descriptor.id]?.[action]||action,enabled:true,
+          editor:!access?.requests.includes(action)}))};
+    }
     if (method==='features.list') return copy(schema.features);
     if (method==='settings.fields') return copy(schema.fields);
     if (method==='features.dismiss'||method==='features.resetToolbar') {
@@ -158,7 +212,7 @@
     }
     if (!current||params.id!==current) fail('FEATURE_INACTIVE');
     const list=schema.features.find(f=>f.id===current).actions;
-    if (method==='features.actions') return list.map(action=>({action,label:action,enabled:true}));
+    if (method==='features.actions') return list.map(action=>({action,label:captions[current]?.[action]||action,enabled:true}));
     if (method==='features.invoke') {
       if (!allowed('features.invoke')) fail('PERMISSION_DENIED');
       if (!list.includes(params.action)) invalidBusiness();
@@ -174,6 +228,7 @@
   }
   const extraSettings=shared && {
     fields:()=>callFeature('settings.fields'),
+    describe:async id=>(await callFeature('settings.fields')).filter(f=>f.feature===id),
     openField: shared.openField,
     readFields:async paths=>{
       if(!allowed('settings.fields.read'))fail('PERMISSION_DENIED');
@@ -194,7 +249,8 @@
     }
   };
   Object.defineProperty(window, 'whale', {value: Object.freeze({
-    features:shared?.featureApi,
+    features:shared?.featureApi, pages:shared?.featureApi.pages, render:shared?.featureApi.render,
+    performance:{getMetrics:shared?.featureApi.profile},
     ready: async () => ({...info}),
     app: Object.freeze({getInfo: async () => ({...info})}),
     runtime: Object.freeze({getStatus: async () => snapshot(),
@@ -202,14 +258,15 @@
       stop: async () => { request('runtime.stop', {}); status = {...status, running: false}; return null; },
       restart: async () => { request('runtime.restart', {}); return null; }}),
     theme: Object.freeze({ready: async () => null,presented: async () => null}),
+    assets: Object.freeze({readText, readJson: async path => JSON.parse(await readText(path))}),
     capabilities: Object.freeze({get: async () => ({runtimeRead: true, runtimeEvents: true,
       nativeNavigation: true, runtimeControl: true, storage: true,
-      featuresEmbed:embed, featuresToolbar:embed, featuresInvoke:embed&&allowed('features.invoke'),
+      pageModels:embed,featuresEmbed:embed, featuresToolbar:embed, featuresInvoke:embed&&allowed('features.invoke'),
       settingsFields:embed,settingsFieldsRead:allowed('settings.fields.read'),settingsFieldsWrite:allowed('settings.fields.write'),
       themeNavigation: true, navigationEvents: true,
       window: true, personaRead: true, personaWrite: true, settingsRead: true, settingsWrite: true,
       personaPresetsRead:true,personaPresetsWrite:true,momentsContentRead:true,bridgeControl:true,voiceRead: true, voiceWrite: true, momentsRead: true, momentsWrite: true, personaContentRead: true, personaContentWrite: true, bridgeRead: true, reminderSettingsRead: true, reminderSettingsWrite: true,
-      stickersRead: true, stickersWrite: true, diagnosticsRead: true, pluginsRead: true,
+      stickersRead: true, stickersPreview:allowed('stickers.read')&&allowed('stickers.preview'),stickersWrite: true, diagnosticsRead: true, pluginsRead: true,
       remindersRead: true, remindersWrite: true})}),
     storage: Object.freeze({get: async key => storage.get(key) ?? null,
       set: async (key, value) => { storage.set(key, value);
@@ -281,6 +338,11 @@
     bridge: Object.freeze({restart:async()=>{request('bridge.restart',{});return null;},getStatus: async () => ({connected:status.bridgeConnected,wechatConnected:status.wechatConnected,uiaReady:false,listenerReady:false,lastSeenSeconds:-1,accountIssue:false})}),
     stickers: Object.freeze({getStatus: async () => ({enabled: true, total: previewStickers.length,
       categories: [{id: 'happy', label: '开心', count: previewStickers.length}]}),
+      thumbnails:async ids=>{
+        if(!allowed('stickers.read')||!allowed('stickers.preview'))fail('PERMISSION_DENIED');
+        if(!Array.isArray(ids)||!ids.length||ids.length>8||ids.some(x=>typeof x!=='string'||!x)||new Set(ids).size!==ids.length)fail('INVALID_PARAMS');
+        return {};
+      },
       list: async (options = {}) => {
         const limit = listOptions(options, ['limit', 'category']);
         if ('category' in options && (typeof options.category !== 'string' || !options.category ||

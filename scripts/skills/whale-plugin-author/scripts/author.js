@@ -8,7 +8,8 @@ const { nodeEntryWarning } = require('./lib/node-entry-warning');
 const registry = require('./lib/pluginProtocolRegistry.json');
 const { categories } = require('./lib/market-categories.json');
 const ROOT = path.resolve(__dirname,'..');
-const sdkTemplates = { 'theme-color': 'color', 'theme-workspace': 'workspace', 'theme-startup': 'startup' };
+const sdkTemplates = { 'theme-color': 'color', 'theme-workspace': 'workspace', 'theme-startup': 'startup',
+ 'theme-selfdraw': 'selfdraw', 'theme-whalehaus': 'whalehaus' };
 const themeTemplates = ['theme', 'theme-partial', 'theme-full', ...Object.keys(sdkTemplates)];
 const initUsage = `init <new-dir> <${themeTemplates.join('|')}|1..4|agent-tool|agent-tool-node> [--category <id>]`;
 function check(c,m) { if (!c) throw new Error(m); }
@@ -53,7 +54,7 @@ function inspectTheme(directory) {
 
 function main([cmd,target,...args]) {
  check(Number(process.versions.node.split('.')[0])>=18,'Node >=18 required');
- if(['--help','-h'].includes(cmd))return {commands:['doctor','api [name]','check-io <name> <input.json> [output.json]','theme list [keyword]','theme serve <dir> [port]','sticker-pack <project.json>','sticker-check <id>-<version>.zip','select <requirements.json>',initUsage,'categories','validate/test/trial <dir-or-zip>','pack <dir> --out <new.zip>','market-check <dir>']};
+ if(['--help','-h'].includes(cmd))return {commands:['doctor','api [name]','check-io <name> <input.json> [output.json]','theme list [keyword]','theme inspect <feature-id>','theme serve <dir> [port]','sticker-pack <project.json>','sticker-check <id>-<version>.zip','select <requirements.json>',initUsage,'categories','validate/test/trial <dir-or-zip>','pack <dir> --out <new.zip>','market-check <dir>']};
  if(cmd==='api') {
   check(!args.length,'api [name]');
   return require('./lib/interfaces').describe(target);
@@ -63,8 +64,8 @@ function main([cmd,target,...args]) {
   return require('./lib/interfaces').checkIO(target,...args);
  }
  if(cmd==='theme') {
-  check((target==='list' && args.length<=1) || (target==='serve' && args.length>=1 && args.length<=2),
-   'theme list [keyword] | theme serve <dir> [port]');
+  check((target==='list' && args.length<=1) || (target==='inspect' && args.length===1) || (target==='serve' && args.length>=1 && args.length<=2),
+   'theme list [keyword] | theme inspect <feature-id> | theme serve <dir> [port]');
   // 复用启动器作者工具的参数解析、输出和预览生命周期。
   return require('./theme-dev').run([target,...args]);
  }

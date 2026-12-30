@@ -904,7 +904,7 @@ def _check_theme_chrome(chrome, where):
         for control, fields, styles in (
             ('button', {'style', 'radius', 'height'}, {'filled', 'outline', 'ghost', 'text'}),
             ('input', {'style', 'radius', 'height'}, {'filled', 'outline', 'underline'}),
-            ('checkbox', {'size', 'radius', 'gap'}, None),
+            ('checkbox', {'size', 'radius', 'gap', 'style'}, {'switch', 'box'}),
             ('dropdown', {'height', 'radius', 'padding'}, None),
             ('slider', {'trackHeight', 'thumbRadius'}, None),
             ('chip', {'height', 'radius'}, None),
@@ -974,7 +974,7 @@ def _check_theme_metadata(theme, where, registry):
             check('features.embed' in values, f'{where}: commands and fields require features.embed')
         if 'features.embed' in values:
             ui = theme.get('ui')
-            check(isinstance(ui, dict) and ui.get('layout') == 'full' and ui.get('engine') == 'html',
+            check(isinstance(ui, dict) and ui.get('layout') == 'full' and ui.get('engine') in ('html', 'webview2'),
                   f'{where}: features.embed requires a full HTML theme')
             compat = theme.get('compatibility', {})
             check('platforms' not in compat or 'windows' in compat['platforms'],
@@ -1097,29 +1097,48 @@ def check_theme(raw, manifest_id, where, *, manifest=None, registry=None):
         startup = not full and any(isinstance(s, dict) and (s.get('page') == 'startup' or
                       isinstance(s.get('pages'), list) and 'startup' in s['pages'])
                       for s in (ui.get('surfaces') if isinstance(ui.get('surfaces'), list) else []))
-        if startup:
+        web = registry['themes']['packageSchema'].get('webResources', {})
+        windows_engine = web.get('windowsEngine', 'webview2')
+        engines = ('html', windows_engine)
+        fragments = set(web.get('textExtensions', ()))
+        extended = fragments | set(web.get('additionalExtensions', ()))
+        requires_new = startup
+        requires_windows = ui.get('engine') == windows_engine
+        if not full and (startup or web):
             allowed_ui.add('assets')
         _theme_object(ui, f'{where}.ui', allowed_ui)
-        check(full or 'surfaces' in ui or 'chrome' in ui, f'{where}.ui: must declare layout, surfaces or chrome')
+        check(full or 'surfaces' in ui or 'chrome' in ui or (theme.get('background') or {}).get('html'),
+              f'{where}.ui: must declare layout, surfaces, wallpaper or chrome')
         if full:
-            check(ui.get('engine') == 'html' and ui.get('fallback') == 'native', f'{where}.ui: full layout requires html and native fallback')
+            check(ui.get('engine') in engines and ui.get('fallback') == 'native', f'{where}.ui: full layout requires html and native fallback')
             add_asset(ui.get('entry'), f'{where}.ui.entry')
-            check(Path(ui['entry']).suffix.lower() == '.html', f'{where}.ui.entry: must be HTML')
+            suffix = Path(ui['entry']).suffix.lower()
+            check(suffix in web.get('entryExtensions', ['.html']), f'{where}.ui.entry: must be HTML')
+            requires_new |= suffix == '.htm'
             if 'script' in ui:
                 add_asset(ui['script'], f'{where}.ui.script')
                 check(Path(ui['script']).suffix.lower() == '.js', f'{where}.ui.script: must be JavaScript')
-        if full or startup:
+        if 'assets' in ui:
             extra = ui.get('assets', [])
             check(isinstance(extra, list) and len(extra) <= 50, f'{where}.ui.assets: at most 50 assets')
-            seen_assets = set()
+            requires_new |= not full and bool(extra)
+            supported = {'.css', '.js', '.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg',
+                         '.woff', '.woff2', '.ttf'} | extended
+            if startup:
+                supported |= {'.webm', '.mp4'}
+            seen_assets = {name.casefold() for name in assets}
             for asset in extra:
                 add_asset(asset, f'{where}.ui.assets')
-                check(asset not in seen_assets and Path(asset).suffix.lower() in ({'.css', '.js', '.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg', '.woff', '.woff2', '.ttf'} | ({'.webm', '.mp4'} if startup else set())), f'{where}.ui.assets: duplicate or unsupported asset')
-                seen_assets.add(asset)
+                check(asset.casefold() not in seen_assets, f'{where}.ui.assets: duplicate or unsupported asset')
+                seen_assets.add(asset.casefold())
+                suffix = Path(asset).suffix.lower()
+                check(suffix in supported, f'{where}.ui.assets: duplicate or unsupported asset')
+                requires_new |= suffix in extended
         if 'surfaces' in ui:
+            reserved = {name.casefold() for name in assets}
             surfaces = ui['surfaces']
-            check(isinstance(surfaces, list) and 1 <= len(surfaces) <= 10,
-                  f'{where}.ui.surfaces: must contain 1–10 surfaces')
+            check(isinstance(surfaces, list) and 1 <= len(surfaces) <= 12,
+                  f'{where}.ui.surfaces: must contain 1–12 surfaces')
             seen = set()
             pages = {'status', 'persona', 'stickers', 'voice', 'moments', 'reminders', 'bridge', 'diagnostics', 'plugins', 'settings'}
             for i, surface in enumerate(surfaces):
@@ -1130,17 +1149,31 @@ def check_theme(raw, manifest_id, where, *, manifest=None, registry=None):
                 if 'startup' in targets or surface.get('page') == 'startup':
                     check(targets == ['startup'] and len(surfaces) == 1 and not full
                           and not ('pages' in surface and 'page' in surface)
-                          and surface.get('engine') == 'html' and surface.get('mode', 'replace') == 'replace'
+                          and surface.get('engine') in engines and surface.get('mode', 'replace') == 'replace'
                           and not theme.get('permissions') and 'chrome' not in ui and 'background' not in theme,
                           f'{label}: startup must be a standalone, unprivileged HTML replacement')
                 check(not seen.intersection(targets) and not ('*' in seen or '*' in targets and seen), f'{label}: duplicate page target')
                 seen.update(targets)
-                check(surface.get('engine', 'widget') in {'widget', 'html', 'dart'}, f'{label}: unsupported engine')
+                check(surface.get('engine', 'widget') in ('widget', 'dart', *engines), f'{label}: unsupported engine')
                 check(surface.get('mode', 'replace') in {'replace', 'overlay'}, f'{label}: invalid mode')
                 add_asset(surface.get('entry'), f'{label}.entry')
                 if 'script' in surface: add_asset(surface['script'], f'{label}.script')
-                if surface.get('engine') == 'html':
+                for key in ('entry', 'script'):
+                    if key in surface:
+                        check(surface[key].casefold() not in reserved, f'{label}.{key}: conflicts with another resource')
+                requires_windows |= surface.get('engine') == windows_engine
+                if surface.get('engine') in engines:
                     check(Path(surface['entry']).suffix.lower() in {'.html', '.htm'}, f'{label}.entry: must be HTML')
+                    if 'script' in surface:
+                        check(Path(surface['script']).suffix.lower() == '.js', f'{label}.script: must be JavaScript')
+        if requires_windows:
+            platforms = theme.get('compatibility', {}).get('platforms')
+            check(not platforms or 'windows' in platforms, f'{where}: webview2 requires Windows')
+        if manifest is not None and (requires_new or requires_windows):
+            minimum = web.get('minAppVersion', '4.10.0')
+            check(_version_tuple(manifest['minAppVersion'], f'{where}.minAppVersion') >=
+                  _version_tuple(minimum, f'{where}.webResources.minAppVersion'),
+                  f'{where}: extended web resources require minAppVersion >= {minimum}')
         if 'chrome' in ui:
             _check_theme_chrome(ui['chrome'], f'{where}.ui.chrome')
     if 'preview' in theme:
@@ -1262,6 +1295,24 @@ def _safe_source_file(root, relative):
     return cursor
 
 
+def _check_theme_asset(asset, payload, extra, registry, where):
+    """投稿预检和 ZIP 验收共用宿主资源规则，入口文档与附加片段的限额不同。"""
+    suffix = Path(asset).suffix.lower()
+    web = registry['themes']['packageSchema'].get('webResources', {})
+    if extra and suffix in web.get('textExtensions', ()):
+        check(len(payload) <= web['maxTextBytes'], f'{where}/{asset}: text asset exceeds size limit')
+        if suffix == '.json':
+            strict_loads(payload, f'{where}/{asset}')
+    if suffix in {'.html', '.htm', '.css', '.js', '.mjs', '.svg', '.txt'}:
+        try: text = payload.decode('utf-8')
+        except UnicodeDecodeError as error: raise ValueError(f'{where}/{asset}: theme source must be UTF-8') from error
+        if suffix != '.txt':
+            check(not re.search(r'\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|importScripts)\s*\(', text),
+                  f'{where}/{asset}: network APIs are forbidden in theme assets')
+            check(not re.search(r'\b(?:eval|Function)\s*\(', text),
+                  f'{where}/{asset}: dynamic code evaluation is forbidden')
+
+
 def _read_package(root, manifest, registry, where, report):
     is_theme = manifest.get('kind') == 'theme'
     level = None if is_theme else manifest['level']
@@ -1299,7 +1350,9 @@ def _read_package(root, manifest, registry, where, report):
         check(set(names) == {'plugin.json', policy['entry']} | resource_names and assets == resource_names,
               f'{where}: ZIP may contain only plugin.json, theme.json and background/ui assets')
         check(len(resource_names) <= registry['themes']['maxAssets'], f'{where}: too many theme assets')
-        bg = (strict_loads(entry_bytes, where).get('background') or {}) if is_theme else {}
+        definition = strict_loads(entry_bytes, where) if is_theme else {}
+        bg = definition.get('background') or {}
+        extra = set(definition.get('ui', {}).get('assets', []))
         for asset in resource_names:
             payload = package.read(asset)
             limit = registry['themes']['maxBackgroundBytes'] if asset == bg.get('image') else registry['themes']['maxAssetBytes']
@@ -1307,14 +1360,7 @@ def _read_package(root, manifest, registry, where, report):
             source_asset = _safe_source_file(root, Path('plugins') / manifest['id'] / Path(*asset.split('/')))
             check(source_asset is not None and source_asset.read_bytes() == payload,
                   f'{where}/{asset}: package asset differs from plugin source')
-            suffix = Path(asset).suffix.lower()
-            if suffix in {'.html', '.htm', '.css', '.js', '.mjs'}:
-                try: text = payload.decode('utf-8')
-                except UnicodeDecodeError as error: raise ValueError(f'{where}/{asset}: theme source must be UTF-8') from error
-                check(not re.search(r'\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|importScripts)\s*\(', text),
-                      f'{where}/{asset}: network APIs are forbidden in theme assets')
-                check(not re.search(r'\b(?:eval|Function)\s*\(', text),
-                      f'{where}/{asset}: dynamic code evaluation is forbidden')
+            _check_theme_asset(asset, payload, asset in extra, registry, where)
     source_path = _safe_source_file(root, Path('plugins') / manifest['id'] / 'plugin.json')
     check(source_path is not None, f'{where}: missing or linked plugins/{manifest["id"]}/plugin.json')
     check(source_path.read_bytes() == manifest_bytes,

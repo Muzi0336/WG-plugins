@@ -17,7 +17,9 @@ v.check(len(entry) <= policy['maxEntryBytes'], 'entry too large')
 if is_theme:
     assets = v.check_theme(entry, m['id'], 'theme.json', manifest=m, registry=r)
     packed = set()
-    background = v.strict_loads(entry, 'theme.json').get('background') or {}
+    definition = v.strict_loads(entry, 'theme.json')
+    background = definition.get('background') or {}
+    extra = set(definition.get('ui', {}).get('assets', []))
     for root_name in ('background', 'ui'):
         root_path = directory/root_name
         if root_path.exists():
@@ -27,6 +29,7 @@ if is_theme:
                     relative = file.relative_to(directory).as_posix(); packed.add(relative)
                     limit = policy['maxBackgroundBytes'] if relative == background.get('image') else policy['maxAssetBytes']
                     v.check(relative in assets and 0 < file.stat().st_size <= limit, 'invalid/unreferenced theme asset: '+relative)
+                    v._check_theme_asset(relative, file.read_bytes(), relative in extra, r, 'theme.json')
     v.check(packed == assets, 'declared theme assets must exactly match package files')
 elif m['level'] in (1,2,3): v.check_wasm(entry, m['level'], 'plugin.wasm', bool(m.get('compat')))
 display = v._display(directory.parent.parent, directory, m)

@@ -95,20 +95,31 @@ test('standalone skill and generated theme both work without a host checkout', a
   assert.equal(JSON.parse(command(cli,'init',project,'theme-workspace')).sdk,'1.1.0');
   assert.match(fs.readFileSync(path.join(project,'.whale-dev/whale.d.ts'),'utf8'), /importLocal/);
   const catalog = require(path.join(project,'.whale-dev/catalog.json'));
-  assert.deepEqual(catalog,require(path.join(installed,'assets/theme-dev/catalog.json')));
+  assert.deepEqual(catalog,{...require(path.join(installed,'assets/theme-dev/catalog.json')),
+    labels:require(path.join(installed,'assets/theme-dev/action-labels.json'))});
   assert.equal(new Set(catalog.features.map(f=>f.page)).size,11);
   assert.equal(catalog.features.length,54);
-  assert.equal(catalog.features.reduce((count,f)=>count+f.actions.length,0),288);
+  assert.equal(catalog.features.reduce((count,f)=>count+f.actions.length,0),290);
   const actions = id => catalog.features.find(feature => feature.id === id).actions;
-  assert.deepEqual(actions('themes.installed'), ['refresh', 'apply', 'restore']);
+  assert.deepEqual(actions('themes.installed'), ['refresh', 'apply', 'restore', 'startup']);
   assert.ok(!actions('plugins.themes').some(action => ['toggle', 'toggleItem'].includes(action)));
   for (const action of ['installFromMarket', 'rollback', 'uninstall']) assert.ok(actions('plugins.themes').includes(action));
+  assert.ok(actions('stickers.gallery').includes('recent'));
+  assert.ok(catalog.permissions.includes('stickers.preview'));
+  assert.equal(Object.values(catalog.pageFields).flatMap(f=>f.fields).length,39);
   assert.equal(catalog.fields.length,78);
+  assert.match(command(cli,'theme','list','仅分享提示词'),/persona\.presets#exportPrompt/);
+  const describe = JSON.parse(command(cli,'theme','inspect','reminders.diary'));
+  assert.equal(describe.pageFields.write,'reminders.settings.write');
+  assert.ok(describe.actions.some(a=>a.method==='pages.execute'));
+  assert.ok(describe.actions.some(a=>a.method==='features.run'));
   assert.equal(catalog.fields.filter(f=>f.direct).length,32);
   assert.ok(catalog.fields.some(f=>f.direct && f.path==='deepseek.temperature'));
-  for (const name of ['color','minimal','light','full','partial','startup','workspace']) {
+  for (const name of ['color','minimal','light','full','partial','startup','workspace','selfdraw','whalehaus']) {
     const sample = path.join(temp,'example-'+name);
-    command(dev,'init',sample,name);
+    if(['selfdraw','whalehaus','startup'].includes(name)) command(cli,'init',sample,'theme-'+name);
+    else command(dev,'init',sample,name);
+    assert.ok(fs.existsSync(path.join(sample,'.whale-dev/theme-self-draw.md')));
     command(cli,'market-check',sample);
     const output=path.join(temp,'check-'+name+'.zip');
     command(cli,'pack',sample,'--out',output);
@@ -131,13 +142,16 @@ test('standalone skill and generated theme both work without a host checkout', a
     assert.match(await (await fetch(base)).text(),/data-whale-slot/);
     assert.equal((await fetch(base+'/.whale-dev/catalog.json')).status,404);
     const js = await (await fetch(base+'/__whale/mock.js')).text();
-    const window={dispatchEvent(){}};
+    const window={dispatchEvent(){},addEventListener(){},removeEventListener(){}};
     require('node:vm').runInNewContext(js,{window,CustomEvent:class{},
       setTimeout,clearTimeout,requestAnimationFrame:()=>1,cancelAnimationFrame(){}});
     assert.equal(typeof window.whale.features.animate,'function');
     assert.equal(typeof window.whale.theme.presented,'function');
     assert.equal(typeof window.whale.features.prepare,'function');
     assert.equal(typeof window.whale.features.profile,'function');
+    assert.equal(typeof window.whale.pages.describe,'function');
+    assert.equal(typeof window.whale.render.createStage,'function');
+    assert.equal(typeof window.whale.performance.getMetrics,'function');
     const profile=await window.whale.features.profile(250);
     assert.equal(profile.mock,true);
     assert.equal(profile.frames,0);

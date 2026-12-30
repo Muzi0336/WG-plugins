@@ -1,9 +1,9 @@
 {
   "_source": {
     "repo": "https://github.com/Banan1cee/whale_girl",
-    "commit": "e1a981d770d53be9e4f20b1b59d8a8098d161a9c",
+    "commit": "e171ffa6722171771a9a96bb605d4663838a1e3e",
     "path": "src/services/pluginProtocolRegistry.json",
-    "sha256": "7ce62bc2792d185b2b19cb05ae0c1003c27f5d33f588718d2a4e109bec0a8e8c",
+    "sha256": "e2770a64e2e8ab9b313c9c5d64468a3c94c668485d65692f93ae8f15940c36f2",
     "copiedAt": "2026-12-30",
     "commitNote": "按固定宿主提交同步注册表、清单和接口校验以及受限 Wasm 实现。作者文档按当前市场规则维护。"
   },
@@ -3707,12 +3707,12 @@
           "privateMaxChars": {
             "type": "integer",
             "minimum": 40,
-            "maximum": 800
+            "maximum": 4000
           },
           "groupMaxChars": {
             "type": "integer",
             "minimum": 20,
-            "maximum": 300
+            "maximum": 4000
           },
           "historyTurns": {
             "type": "integer",
@@ -6118,6 +6118,7 @@
           "reminders.read",
           "reminders.write",
           "stickers.read",
+          "stickers.preview",
           "stickers.write",
           "diagnostics.read",
           "plugins.read",
@@ -6167,6 +6168,32 @@
           "entryExtension": ".html",
           "scriptExtension": ".js",
           "maxAssets": 50
+        },
+        "webResources": {
+          "minAppVersion": "4.10.0",
+          "windowsEngine": "webview2",
+          "entryExtensions": [
+            ".html",
+            ".htm"
+          ],
+          "layouts": [
+            "full",
+            "partial",
+            "wallpaper"
+          ],
+          "additionalExtensions": [
+            ".mjs",
+            ".otf",
+            ".ico",
+            ".avif"
+          ],
+          "textExtensions": [
+            ".html",
+            ".htm",
+            ".json",
+            ".txt"
+          ],
+          "maxTextBytes": 262144
         }
       },
       "minAppVersion": "4.5.0",

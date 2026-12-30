@@ -1,17 +1,10 @@
 # 用功能区制作鲸鲸完整主题
 
-适用于 Windows 完整 HTML 主题和 SDK 1.1.0。面向主线的主题用 4.10.0 作为最低客户端版本。新动效和启动页只面向 4.10 配套版。包格式继续使用 schema 1。
+适用于 Windows 4.10.0 配套启动器、完整 HTML 主题和 SDK 1.1.0。包格式继续使用 schema 1。
 
-主题决定顶栏、导航、分组、各区位置、快捷键、过渡和视觉。宿主把正在编辑的功能区绘制在 WebView2 上方，直接复用启动器的表单、校验、文件选择、保存和业务动作。用户留在主题窗口完成操作。内核、微信、插件市场、文件权限及各业务原有的启用条件继续生效。
+作者可以用 `selfdraw` 模板自行渲染分区，也可以在 `workspace` 模板中嵌入宿主表单。两者都可自定顶栏、导航、分组、快捷键和动效。当前 SDK 支持 54 个业务分区和 290 个操作入口，运行时请读取可用状态。宿主负责业务校验、敏感输入和授权。完整主题与独立启动动画在「外观与主题」切换，插件市场负责文件管理。
 
-## 内置主题与下载主题
-
-以下分工适用于已加入内置主题切换的 Windows 配套版（宿主提交 f65bebbc）。发布前用目标客户端的 whale.features.list() 核对实际动作。旧版 SDK 1.1 客户端也可能缺少 restore。
-
-- 在「外观与主题」嵌入 `themes.installed`。用 `apply` 选择内置或已下载主题，用 `restore` 切回原生外观。保留原生入口和宿主保存、授权及加载失败恢复流程。
-- 「插件市场」的 `plugins.themes` 负责下载、更新、回退和卸载。下载完成后提示用户到外观页切换。不要向此区发送 `toggle` 或 `toggleItem`。替换正在使用的文件前先切换主题。
-- 随启动器打包时，独立主题放在 launcher_flutter/examples/<主题ID>/，在 pubspec.yaml 中逐项声明资源目录。宿主从资源清单发现主题。市场 ZIP 无法自行注册为内置主题。验收时分别测试离线切换、重启恢复及卸载同名下载包。
-- 录屏验收要同时检查 WebView 导航和原生表单的首帧。快速切页时避免新表单覆盖旧背景，折叠侧栏时检查表单是否先跳到终点。尊重系统减少动效设置。
+新建自绘工程可运行 `node scripts/theme-dev.js init my-desk selfdraw`。查阅工程中的 `.whale-dev/theme-self-draw.md` 和 `.whale-dev/whale.d.ts`。用 `node scripts/theme-dev.js inspect persona.presets` 查看当前分区的命令、读取权限与执行路径。下文演示嵌入式编辑器。
 
 ## 从模板开始
 
@@ -175,7 +168,7 @@ await whale.features.run('moments.assistant', 'reviewReply')
 
 ## 功能区和操作 ID
 
-下表由配套启动器目录生成。每行对应一个功能区，共 11 个页面、54 个功能区和 288 个“功能区 + 操作”组合。不同功能区可使用相同操作名。生成的项目自带 `.whale-dev/catalog.json` 和 `.whale-dev/whale.d.ts`。用 `node .whale-dev/theme-dev.js list 图库` 搜索命令或字段。
+下表由配套启动器目录生成。每行对应一个功能区，共 11 个页面、54 个功能区和 290 个“功能区 + 操作”组合。不同功能区可使用相同操作名。生成的项目自带 `.whale-dev/catalog.json` 和 `.whale-dev/whale.d.ts`。用 `node .whale-dev/theme-dev.js list 图库` 搜索命令或字段。
 
 | 功能区 | ID | 操作 |
 |---|---|---|
@@ -190,7 +183,7 @@ await whale.features.run('moments.assistant', 'reviewReply')
 | 表达方式 | `persona.expression` | `refresh`、`save`、`discard` |
 | 上下文与记忆 | `persona.memory` | `refresh`、`save`、`memoryChats`、`clearMemory`、`discard` |
 | 知识库 | `persona.knowledge` | `loadKnowledge`、`pickTarget`、`import`、`saveKnowledge`、`cancelEdit`、`editKnowledge`、`deleteKnowledge`、`changeScope` |
-| 图库 | `stickers.gallery` | `refresh`、`rescan`、`add`、`directory`、`createCategory`、`renameCategory`、`removeCategory`、`importPresets`、`match`、`importMeanings`、`exportMeanings`、`recognize`、`commonTags`、`categories`、`select`、`share`、`recognizeSelected`、`shareSelected`、`openCategory`、`openFolder`、`editImage`、`toggleImage`、`deleteImage`、`data` |
+| 图库 | `stickers.gallery` | `refresh`、`recent`、`rescan`、`add`、`directory`、`createCategory`、`renameCategory`、`removeCategory`、`importPresets`、`match`、`importMeanings`、`exportMeanings`、`recognize`、`commonTags`、`categories`、`select`、`share`、`recognizeSelected`、`shareSelected`、`openCategory`、`openFolder`、`editImage`、`toggleImage`、`deleteImage`、`data` |
 | 发送规则 | `stickers.rules` | `refresh`、`rescan`、`directory`、`pickDirectory`、`testSend`、`save`、`data`、`saveAndRefresh` |
 | 表情包管理 | `stickers.packs` | `refresh`、`rescan`、`directory`、`importLocal`、`share`、`market`、`refreshPacks`、`refreshMarket`、`previewPack`、`togglePack`、`rebuildPack`、`uninstallPack` |
 | 发送设置 | `voice.delivery` | `refresh`、`save` |
@@ -220,7 +213,7 @@ await whale.features.run('moments.assistant', 'reviewReply')
 | 人设包 | `plugins.personas` | `refresh`、`install`、`toggle`、`terms`、`discover`、`installed`、`details`、`managePersona`、`document`、`clearSearch` |
 | 表情包 | `plugins.stickers` | `refresh`、`install`、`terms`、`discover`、`installed`、`details`、`manage`、`toggleItem`、`rebuild`、`uninstall`、`document`、`clearSearch` |
 | 主题包 | `plugins.themes` | `refresh`、`install`、`terms`、`discover`、`installed`、`details`、`manage`、`uninstall`、`installFromMarket`、`favorite`、`discuss`、`rollback`、`document`、`clearSearch` |
-| 切换主题 | `themes.installed` | `refresh`、`apply`、`restore` |
+| 切换主题 | `themes.installed` | `refresh`、`apply`、`restore`、`startup` |
 | 内置外观 | `themes.builtin` | `refresh`、`restore`、`backdrop`、`clearBackdrop`、`save` |
 | 聊天接口 | `settings.api.chat` | `refresh`、`test`、`save`、`defaults` |
 | 看图接口 | `settings.api.vision` | `refresh`、`test`、`save`、`copyChat` |
@@ -237,58 +230,3 @@ await whale.features.run('moments.assistant', 'reviewReply')
 ## 回退
 
 启动时传入 `--safe-mode` 可进入内置安全模式。新主题无法完成就绪握手时，可从「外观与主题」恢复已知可用的外观。SDK 1.0 的 `navigation.openNative` 仍为老主题保留。
-
-## 自定义动效与原生表单
-
-Windows 主题动效配套版在 SDK 1.1 上扩展了 `features.embed`。先检测方法，不能只按版本号判断。作者自己选择 DOM 结构、状态管理以及 CSS、Web Animations 或随包动画库。自绘组件直接在 HTML 里动，调用 `settings.fields()` 筛选 `direct` 数值和开关，用 `readFields` 读取、`updateFields` 只提交变更。需要相应字段读写权限。敏感项和复杂业务保留原生编辑及确认，不能用截图或假按钮替代。
-
-原生表单使用稳定的空槽。先完成页面布局，再准备控件。以下函数返回面板句柄，换页前等待旧句柄的 `dispose()` 完成，若保存失败则保留当前界面。连续点击应串行切换，用递增序号淘汰旧请求。
-
-```js
-async function attach(slot, id, stillCurrent) {
-  const api = whale.features
-  const base = {flat: true, still: matchMedia('(prefers-reduced-motion: reduce)').matches}
-  if (!api.prepare) return api.mount(slot, id, base)
-  const progress = [0, 0.58, 0.86, 0.98, 1]
-  const motion = {
-    ms: 280,
-    frames: progress.map(t => [0, .06 * (1-t), 1, t]),
-    reflow: progress
-  }
-  const pending = await api.prepare(slot, id, {...base, motion})
-  return pending.commit(stillCurrent)
-}
-```
-
-- `prepare` 先布局，期间不可交互。用一次 `commit(() => ticket === latest)` 或 `cancel()` 结束。提交前让出两次网页绘制机会，后台或超时会降级，这不保证显示器已经刷新。过期请求返回 `FEATURE_CANCELLED`，不用显示故障提示。
-- 轨迹只发一次。时长为 0–1500 的整数毫秒，2–32 个等间距样本依次为横移、纵移、缩放、透明度。位移相对面板宽高，范围各为 −1 到 1，缩放 0.5–1.5，透明度 0–1。末帧必须为 `[0,0,1,1]`。静态主题传 `still:true`。工具栏不接受轨迹。
-- 侧栏收展一次性设置最终布局。可选 `reflow` 与样本等长，值域 0–1，首尾为 0、1。宿主按该进度插值两次布局。装饰在旁边单独做变换，避免每帧修改槽位或祖先几何。
-- 可见面板可短时 `await panel.update({frozen:true})`，在 `finally` 里解除冻结。宿主尽可能缓存画面，暂停交互，不向网页返回像素。不要跨权限确认或长时间冻结。
-- 验收时在切页前启动 `const sample = whale.features.profile?.(2000)`，操作完成后再等待结果。250–3000 毫秒内只允许一个采样。对照网页帧间隔、Flutter 构建和光栅耗时的 P95 及样本数。没有样本不能判定流畅。浏览器预览返回 `mock:true`，只可用于调试时序，实际交付还要测配套客户端的连续点击、弹窗、输入、缩放、减少动态效果和恢复原生。
-
-## 启动动画和首屏交接
-
-Windows 4.10 配套版支持独立的启动动画。进入「外观与主题 → 启动动画」选择，下次启动生效。市场只管理文件。只加载已选中且摘要匹配的本地包。包更新后需要重新选择，卸载、校验失败及安全模式均回退。初始化先完成时不等待插件，也不设置最短播放时长。
-
-使用 `type: "partial"`，权限数组为空，`ui.surfaces` 只包含一项 `{"page":"startup","engine":"html","entry":"ui/index.html","mode":"replace"}`。页面不可混用其他页面、壁纸和 chrome。启动期间没有业务桥接权限，不依赖点击、联网、读配置或业务加载回调。用本地 HTML、CSS 动画和随包脚本，尊重减少动态效果。宿主决定何时移除页面。用时间驱动动画，即使被任意截断也应完整可读。
-
-完整主题可将权限激活与首屏绘制分开。先初始化背景与布局，再执行以下流程。没有等待原生控件的主题仍可直接使用 `whale.theme.ready()`。
-
-```js
-const deferred = typeof whale.theme.presented === 'function'
-await whale.theme.ready(deferred ? {deferPresentation:true} : {})
-await renderFirstPage() // 作者自己的初始化逻辑，勿等待后台轮询
-if (deferred) await whale.theme.presented()
-```
-
-切换时宿主尽可能保留上一帧，等新界面可见再淡出。信号迟到有超时保护，不能用来无限期遮挡用户界面。
-
-自绘脚本可调用 `const cancel = whale.features.animate?.(t => draw(t), {ms:360, fps:120})`。进度范围 0–1。整数目标帧率 30–480，默认上限 480。取消时调用 `cancel?.()`。支持系统减少动态效果和 `still:true`。按浏览器时钟抽样，落后时跳过旧样本，不能承诺设备最低帧率。CSS、Web Animations 和原生合成仍由各自的显示时钟调度。
-
-创建独立示例用 `node scripts/author.js init glass-orbit theme-startup`。
-
-### 启动页媒体
-
-示例使用本地静音 MP4，解码失败时换用 GIF，最后保留矢量标识。将图片、GIF、MP4 或 WebM 列入 `ui.assets`，例如 `["ui/orbit.mp4","ui/orbit.gif"]`。单个资源不超过 2 MiB。相对路径以 HTML 所在目录为起点，使用 `<video muted autoplay loop playsinline src="orbit.mp4"></video>` 或 `<img src="orbit.gif" alt="">`。减少动态效果时禁用媒体。只允许离线包内资源，视频播放取决于系统解码器，不等待播放结束。
-
-启动页可监听 `window` 的 `whale:startup` 事件，读取 `window.whaleStartupStep`。阶段 0、1、2、3 分别为准备工作台、加载主题、连接本地服务、绘制工作台。先读取当前阶段再监听变更。阶段编号不代表精确的剩余时长。

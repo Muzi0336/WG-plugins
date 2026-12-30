@@ -3698,12 +3698,12 @@
         "privateMaxChars": {
           "type": "integer",
           "minimum": 40,
-          "maximum": 800
+          "maximum": 4000
         },
         "groupMaxChars": {
           "type": "integer",
           "minimum": 20,
-          "maximum": 300
+          "maximum": 4000
         },
         "historyTurns": {
           "type": "integer",
@@ -6109,6 +6109,7 @@
         "reminders.read",
         "reminders.write",
         "stickers.read",
+        "stickers.preview",
         "stickers.write",
         "diagnostics.read",
         "plugins.read",
@@ -6158,6 +6159,32 @@
         "entryExtension": ".html",
         "scriptExtension": ".js",
         "maxAssets": 50
+      },
+      "webResources": {
+        "minAppVersion": "4.10.0",
+        "windowsEngine": "webview2",
+        "entryExtensions": [
+          ".html",
+          ".htm"
+        ],
+        "layouts": [
+          "full",
+          "partial",
+          "wallpaper"
+        ],
+        "additionalExtensions": [
+          ".mjs",
+          ".otf",
+          ".ico",
+          ".avif"
+        ],
+        "textExtensions": [
+          ".html",
+          ".htm",
+          ".json",
+          ".txt"
+        ],
+        "maxTextBytes": 262144
       }
     },
     "minAppVersion": "4.5.0",

@@ -60,7 +60,7 @@ interface WhaleFeatureCommands {
   'persona.expression': 'refresh' | 'save' | 'discard';
   'persona.memory': 'refresh' | 'save' | 'memoryChats' | 'clearMemory' | 'discard';
   'persona.knowledge': 'loadKnowledge' | 'pickTarget' | 'import' | 'saveKnowledge' | 'cancelEdit' | 'editKnowledge' | 'deleteKnowledge' | 'changeScope';
-  'stickers.gallery': 'refresh' | 'rescan' | 'add' | 'directory' | 'createCategory' | 'renameCategory' | 'removeCategory' | 'importPresets' | 'match' | 'importMeanings' | 'exportMeanings' | 'recognize' | 'commonTags' | 'categories' | 'select' | 'share' | 'recognizeSelected' | 'shareSelected' | 'openCategory' | 'openFolder' | 'editImage' | 'toggleImage' | 'deleteImage' | 'data';
+  'stickers.gallery': 'refresh' | 'recent' | 'rescan' | 'add' | 'directory' | 'createCategory' | 'renameCategory' | 'removeCategory' | 'importPresets' | 'match' | 'importMeanings' | 'exportMeanings' | 'recognize' | 'commonTags' | 'categories' | 'select' | 'share' | 'recognizeSelected' | 'shareSelected' | 'openCategory' | 'openFolder' | 'editImage' | 'toggleImage' | 'deleteImage' | 'data';
   'stickers.rules': 'refresh' | 'rescan' | 'directory' | 'pickDirectory' | 'testSend' | 'save' | 'data' | 'saveAndRefresh';
   'stickers.packs': 'refresh' | 'rescan' | 'directory' | 'importLocal' | 'share' | 'market' | 'refreshPacks' | 'refreshMarket' | 'previewPack' | 'togglePack' | 'rebuildPack' | 'uninstallPack';
   'voice.delivery': 'refresh' | 'save';
@@ -90,7 +90,7 @@ interface WhaleFeatureCommands {
   'plugins.personas': 'refresh' | 'install' | 'toggle' | 'terms' | 'discover' | 'installed' | 'details' | 'managePersona' | 'document' | 'clearSearch';
   'plugins.stickers': 'refresh' | 'install' | 'terms' | 'discover' | 'installed' | 'details' | 'manage' | 'toggleItem' | 'rebuild' | 'uninstall' | 'document' | 'clearSearch';
   'plugins.themes': 'refresh' | 'install' | 'terms' | 'discover' | 'installed' | 'details' | 'manage' | 'uninstall' | 'installFromMarket' | 'favorite' | 'discuss' | 'rollback' | 'document' | 'clearSearch';
-  'themes.installed': 'refresh' | 'apply' | 'restore';
+  'themes.installed': 'refresh' | 'apply' | 'restore' | 'startup';
   'themes.builtin': 'refresh' | 'restore' | 'backdrop' | 'clearBackdrop' | 'save';
   'settings.api.chat': 'refresh' | 'test' | 'save' | 'defaults';
   'settings.api.vision': 'refresh' | 'test' | 'save' | 'copyChat';
@@ -231,6 +231,8 @@ interface WhaleSettingDescriptor {
   readonly kind: string;
   readonly unit: string;
   readonly direct: boolean;
+  readonly hint?: string;
+  readonly visibleWhen?: Readonly<Record<string, string | number | boolean>>;
   readonly min?: number | null;
   readonly max?: number | null;
   readonly step?: number | null;
@@ -252,6 +254,11 @@ interface WhalePanelProfile {
   totalP95Ms:number;
   webIntervals:number;
   webP95Ms:number;
+  webP99Ms?:number; webMaxMs?:number; webOverBudget?:number;
+  totalP99Ms?:number; totalMaxMs?:number; totalMeanMs?:number; overBudget?:number;
+  inputs?:number; inputP95Ms?:number;
+  bridgeCalls?:number; bridgeP95Ms?:number;
+  mounts?:number; mountP95Ms?:number;
   mock?: boolean;
 }
 interface WhaleFeatureStyle {
@@ -275,6 +282,8 @@ interface WhaleRegion {
 }
 interface WhalePanel<T extends WhaleFeatureId = WhaleFeatureId> extends WhaleRegion {
   readonly id: T;
+  freeze?(): Promise<void>;
+  resume?(): Promise<void>;
   actions(): Promise<readonly WhaleAction[]>;
   menu(): Promise<WhaleFeatureCommands[T] | null>;
   invoke(action: WhaleFeatureCommands[T]): Promise<null>;
@@ -289,7 +298,49 @@ interface WhaleFeatureBinding {
   readonly toolbar?: WhaleRegion;
   dispose(): Promise<void>;
 }
+interface WhalePreparedPage<T = unknown> {
+  readonly entry: WhaleFeatureDescription;
+  readonly data: T;
+  activate<R>(draw:(entry:WhaleFeatureDescription,data:T)=>R):R;
+  release():void;
+}
+interface WhalePageModel<T extends WhaleFeatureId = WhaleFeatureId> {
+  readonly id: T;
+  readonly loading: boolean;
+  readonly summary: Readonly<Record<string, string | number | boolean>>;
+  readonly items: readonly Readonly<Record<string, string | number | boolean>>[];
+  readonly actions: readonly (WhaleAction & {readonly action: WhaleFeatureCommands[T]; readonly editor: boolean})[];
+}
+interface WhalePageField {
+  readonly path:string;
+  readonly label:string;
+  readonly kind:'bool'|'num'|'time'|'select';
+  readonly value:string|number|boolean;
+  readonly unit?:string;
+  readonly min?:number;
+  readonly max?:number;
+  readonly step?:number;
+  readonly options?: readonly {label:string;value:string|number}[];
+}
+interface WhalePages extends WhalePageLoader {
+  fields(id:WhaleFeatureId):Promise<readonly WhalePageField[]>;
+  update(id:WhaleFeatureId,patch:Readonly<Record<string,string|number|boolean>>):Promise<null>;
+  /** Current section only. A protected editor and a document never share the panel. */
+  describe<T extends WhaleFeatureId>(id:T, options?:{signal?:AbortSignal}):Promise<WhalePageModel<T>>;
+  /** For actions marked editor:false. The host chooses targets and requests confirmation. */
+  execute<T extends WhaleFeatureId>(id:T, action:WhaleFeatureCommands[T], target?:string):Promise<null>;
+  leave():Promise<void>;
+}
+interface WhalePageLoader {
+  prepare<T=undefined>(id:WhaleFeatureId,options?:{load?:(entry:WhaleFeatureDescription, signal?:AbortSignal)=>T|Promise<T>; signal?:AbortSignal}):Promise<WhalePreparedPage<T>>;
+}
+interface WhaleStage {
+  begin(): WhalePageLoader & {commit<R>(draw:(page:WhalePreparedPage)=>R):R;cancel():void};
+  cancel():void;
+}
 interface WhaleFeatureSDK {
+  readonly pages?: WhalePages;
+  readonly render?: WhaleStage & {createStage():WhaleStage};
   /** Local progress callback. Integer target 30–480 Hz, capped by the display. Returns cancel. */
   animate?(draw: (progress:number)=>void, options?: {ms?:number;fps?:number;still?:boolean}): ()=>void;
   prepare?<T extends WhaleFeatureId>(slot: HTMLElement | string, id: T, options?: WhaleFeatureStyle): Promise<{
@@ -311,10 +362,18 @@ interface WhaleFeatureSDK {
 type WhaleFieldPatch = Partial<Record<WhaleEditablePath, number | boolean>>;
 interface WhaleThemeSDK {
   readonly features: WhaleFeatureSDK;
+  readonly pages?: WhalePages;
+  readonly render?: WhaleStage & {createStage():WhaleStage};
+  readonly performance?: {getMetrics(ms?:number):Promise<WhalePanelProfile>};
   ready(): Promise<WhaleAppInfo>;
   readonly theme: {
     ready(options?: {deferPresentation?: boolean}): Promise<null>;
     presented?(): Promise<null>;
+  };
+  /** 4.10+ — read a declared HTML, JSON or TXT file by its package-relative path. */
+  readonly assets: {
+    readText(path: string): Promise<string>;
+    readJson<T = unknown>(path: string): Promise<T>;
   };
   readonly app: { getInfo(): Promise<WhaleAppInfo> };
   readonly runtime: { getStatus(): Promise<WhaleRuntimeStatus>;
@@ -325,7 +384,7 @@ interface WhaleThemeSDK {
   readonly capabilities: {
     get(): Promise<{runtimeRead: true; runtimeEvents: true; nativeNavigation: true;
       themeNavigation: true; navigationEvents: true;
-      featuresEmbed: boolean; featuresToolbar: boolean; featuresInvoke: boolean;
+      pageModels?: boolean; featuresEmbed: boolean; featuresToolbar: boolean; featuresInvoke: boolean;
       settingsFields: boolean; settingsFieldsRead: boolean; settingsFieldsWrite: boolean;
       runtimeControl: boolean; storage: boolean; window: boolean;
       settingsRead: boolean; settingsWrite: boolean;
@@ -341,7 +400,7 @@ interface WhaleThemeSDK {
       reminderSettingsRead: boolean;
       reminderSettingsWrite: boolean;
       personaPresetsRead: boolean; personaPresetsWrite: boolean; bridgeControl: boolean; momentsContentRead: boolean;
-      stickersRead: boolean; stickersWrite: boolean; diagnosticsRead: boolean; pluginsRead: boolean}>;
+      stickersRead: boolean; stickersPreview?: boolean; stickersWrite: boolean; diagnosticsRead: boolean; pluginsRead: boolean}>;
   };
   readonly navigation: { getCurrent(): Promise<Readonly<WhaleNavigationState>>;
     navigate(page: WhalePage): Promise<null>;
@@ -365,6 +424,8 @@ interface WhaleThemeSDK {
     cancel(id: string): Promise<null>;
   };
   readonly stickers: { getStatus(): Promise<Readonly<WhaleStickerStatus>>;
+    /** stickers.read + stickers.preview. 1 to 8 listed IDs, PNG data URIs up to 96 px. */
+    thumbnails(ids:readonly string[]):Promise<Readonly<Record<string,string>>>;
     list(options?: {limit?: number; category?: string}): Promise<ReadonlyArray<Readonly<WhaleSticker>>>;
     rescan(): Promise<null> };
   readonly diagnostics: {summary(): Promise<Readonly<WhaleDiagnosticsSummary>>};
@@ -372,6 +433,7 @@ interface WhaleThemeSDK {
   readonly window: { minimize(): Promise<null>; maximize(): Promise<null>; restore(): Promise<null> };
   readonly settings: { get(): Promise<Record<string, unknown>>;
     fields(): Promise<readonly WhaleSettingDescriptor[]>;
+    describe(id:WhaleFeatureId): Promise<readonly WhaleSettingDescriptor[]>;
     openField(path: WhaleSettingPath, options?: WhaleFeatureStyle): Promise<WhaleEditor>;
     readFields(paths: readonly WhaleEditablePath[]): Promise<Partial<Record<WhaleEditablePath, number | boolean | null>>>;
     updateFields(patch: WhaleFieldPatch): Promise<null>;
@@ -381,10 +443,12 @@ interface WhaleThemeSDK {
     on(name: 'runtime.changed', listener: (status: Readonly<WhaleRuntimeStatus>) => void): () => void;
     on(name: 'settings.changed', listener: (settings: Readonly<WhaleSettingsSnapshot>) => void): () => void;
     on(name: 'storage.changed', listener: (change: Readonly<WhaleStorageChange>) => void): () => void;
+    on(name: 'plugins.changed', listener: (change: Readonly<{revision: number}>) => void): () => void;
     on(name: 'navigation.changed', listener: (state: Readonly<WhaleNavigationState>) => void): () => void;
     off(name: 'runtime.changed', listener: (status: Readonly<WhaleRuntimeStatus>) => void): void;
     off(name: 'settings.changed', listener: (settings: Readonly<WhaleSettingsSnapshot>) => void): void;
     off(name: 'storage.changed', listener: (change: Readonly<WhaleStorageChange>) => void): void;
+    off(name: 'plugins.changed', listener: (change: Readonly<{revision: number}>) => void): void;
     off(name: 'navigation.changed', listener: (state: Readonly<WhaleNavigationState>) => void): void;
   };
 }

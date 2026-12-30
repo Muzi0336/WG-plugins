@@ -6,6 +6,8 @@ const os = require('node:os');
 const crypto = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const { sync } = require('../scripts/sync-plugin-protocol');
+// 测试检入时的过滤器。工作目录里的媒体摘要正确并不能证明 Git blob 未被改写。
+const attrs = fs.readFileSync(path.resolve(__dirname,'../.gitattributes'));
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'whale-skill-sync-'));
 const market = path.join(temp, 'market'), host = path.join(temp, 'host');
 fs.mkdirSync(host); fs.mkdirSync(market);
@@ -35,6 +37,12 @@ write(market, prefix + 'source.json', JSON.stringify({ host: { commit: 'historic
   { source: 'src/services/unifiedWasm.js', file: 'scripts/lib/unifiedWasm.js' },
   { source: 'docs/removed.md', file: 'references/protocol.md', sha256: 'historical' },
 ], marketUpstream: [{ file: 'protocol.json' }, { file: 'validate.py' }], contentHashes: {} }));
+const video = Buffer.from([0x00,0xff,0x0d,0x0a,0x22,0x80]);
+write(market, '.gitattributes',attrs);
+write(market, prefix + 'assets/theme-dev/orbit.mp4',video);
+for (const suffix of ['mp4','webm','png','webp','gif','woff2']) {
+  write(market, prefix+'assets/theme-dev/templates/sample/ui/media.'+suffix,video);
+}
 write(market, prefix + 'SKILL.md', 'skill\r\n');
 write(market, prefix + 'references/new-rule.md', 'new rule\r\n');
 write(market, prefix + 'references/protocol.md', 'maintained historical adaptation\n');
@@ -43,6 +51,10 @@ write(market, 'validate.py', '# validator\r\n');
 write(market, 'scripts/market-categories.json', '{"categories":{}}\r\n');
 write(market, 'protocol.json', '{}');
 git(market, 'add', '.'); git(market, 'commit', '-m', 'fixture');
+for (const suffix of ['mp4','webm','png','webp','gif','woff2']) {
+  const file = prefix+'assets/theme-dev/templates/sample/ui/media.'+suffix;
+  assert.deepEqual(execFileSync('git',['-C',market,'show','HEAD:'+file]),video,file);
+}
 const options = { ref: commit, copiedAt: '2026-12-03' };
 sync(market, host, options);
 const read = file => fs.readFileSync(path.join(market, prefix, file), 'utf8');
@@ -60,6 +72,8 @@ assert.equal(fs.readFileSync(path.join(host, 'src/services/unifiedWasm.js'), 'ut
 const sha256 = value => crypto.createHash('sha256').update(value).digest('hex');
 assert.equal(source.contentHashes['references/new-rule.md'], sha256('new rule\n'));
 assert.equal(source.contentHashes['scripts/__pycache__/ignored.pyc'], undefined);
+assert.equal(source.binaryHashes['assets/theme-dev/orbit.mp4'],sha256(video));
+assert.equal(source.contentHashes['assets/theme-dev/orbit.mp4'],undefined);
 assert.equal(source.upstream.find(item => item.source === 'docs/removed.md').commit, 'historical');
 const wrapper = JSON.parse(fs.readFileSync(path.join(market, 'protocol.json'), 'utf8'));
 assert.deepEqual(wrapper.registry, registry);

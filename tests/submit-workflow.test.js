@@ -70,6 +70,8 @@ const themeFiles = {
   'theme-full': ['ui/index.html', 'ui/app.js', 'ui/style.css'],
   'theme-workspace': ['ui/index.html', 'ui/app.js', 'ui/style.css'],
   'theme-color': [],
+  'theme-selfdraw': ['ui/index.html', 'ui/app.js', 'ui/style.css'],
+  'theme-startup': ['ui/index.html', 'ui/orbit.gif', 'ui/orbit.mp4'],
 };
 for (const kind of ['1', '2', '3', '4', ...Object.keys(themeFiles)]) {
   test(`Skill 生成的 ${themeFiles[kind] ? kind : kind + ' 级插件'}通过市场投稿且两份 ZIP 内容一致`, t => {
@@ -95,14 +97,16 @@ for (const kind of ['1', '2', '3', '4', ...Object.keys(themeFiles)]) {
       } else if (kind === 'theme') {
         assert.equal(theme.ui.surfaces, undefined);
         assert.equal(theme.background.html, 'background/mint.html');
+      } else if (kind === 'theme-startup') {
+        assert.equal(theme.ui.surfaces[0].page,'startup');
       } else if (kind === 'theme-partial') {
         assert.deepEqual(theme.ui.surfaces.map(s => s.pages), [['status']]);
       } else {
         assert.equal(theme.ui.layout, 'full');
         assert.equal(theme.ui.fallback, 'native');
       }
-      if (kind === 'theme-workspace' || kind === 'theme-color') {
-        if (kind === 'theme-workspace') assert.ok(theme.permissions.includes('features.embed'));
+      if (['theme-workspace','theme-selfdraw','theme-startup','theme-color'].includes(kind)) {
+        if (kind === 'theme-workspace' || kind === 'theme-selfdraw') assert.ok(theme.permissions.includes('features.embed'));
         run(temp, [cli, 'test', project]);
       } else {
         run(source, ['test.js']);

@@ -48,13 +48,68 @@ class HtmlThemeSchemaTests(unittest.TestCase):
         self.assertEqual(check_theme(json.dumps(token_theme).encode(), 'html-example', 'fixture',
                                      manifest={'minAppVersion': '4.5.0'}, registry=registry), {'ui/page.html'})
 
+    def test_desktop_410_resources_and_scoped_permissions(self):
+        theme = self.theme()
+        theme['permissions'].extend(['features.embed', 'stickers.read', 'stickers.preview'])
+        theme['ui'].update(engine='webview2', entry='ui/index.htm',
+                           chrome={'controls': {'checkbox': {'style': 'switch'}}})
+        theme['ui']['assets'].extend(['ui/info.json', 'ui/readme.txt', 'ui/layout.htm',
+                                       'ui/font.otf', 'ui/app.mjs', 'ui/icon.ico', 'ui/photo.avif'])
+        raw = json.dumps(theme).encode()
+        self.assertIn('ui/app.mjs', check_theme(raw, 'html-example', 'fixture',
+                                               manifest={'minAppVersion':'4.10.0'}))
+        theme['ui']['chrome']['controls']['checkbox']['style'] = 'box'
+        self.check(theme)
+        theme['ui']['chrome']['controls']['checkbox']['style'] = 'custom'
+        with self.assertRaisesRegex(ValueError, 'style'):
+            self.check(theme)
+        theme['ui'].pop('chrome')
+        theme['compatibility']['platforms'] = ['linux']
+        with self.assertRaisesRegex(ValueError, 'Windows'):
+            self.check(theme)
+        theme['permissions'] = []
+        theme['ui']['engine'] = 'html'
+        with self.assertRaisesRegex(ValueError, '4.10.0'):
+            check_theme(json.dumps(theme).encode(), 'html-example', 'fixture',
+                        manifest={'minAppVersion':'4.9.0'})
+        theme['ui']['assets'].append('ui/trailer.mp4')
+        with self.assertRaises(ValueError):
+            self.check(theme)
+
+    def test_localized_pages_and_startup_media_have_separate_scopes(self):
+        theme = {'id': 'html-example', 'schema': 1, 'name': 'Partial',
+                 'ui': {'surfaces': [{'page': 'voice', 'entry': 'ui/view.htm', 'engine': 'html'}],
+                        'assets': ['ui/shared.css', 'ui/info.json']}}
+        self.assertIn('ui/info.json', self.check(theme))
+        with self.assertRaisesRegex(ValueError, '4.10.0'):
+            check_theme(json.dumps(theme).encode(), 'html-example', 'fixture',
+                        manifest={'minAppVersion':'4.9.0'})
+        theme['ui']['assets'].append('ui/wait.webm')
+        with self.assertRaises(ValueError):
+            self.check(theme)
+        theme['ui']['surfaces'][0]['page'] = 'startup'
+        self.assertIn('ui/wait.webm', self.check(theme))
+        theme['permissions'] = ['runtime.read']
+        with self.assertRaisesRegex(ValueError, 'unprivileged'):
+            self.check(theme)
+
+    def test_web_asset_bytes(self):
+        from validate import _check_theme_asset
+        registry = json.loads((ROOT / 'protocol.json').read_text(encoding='utf-8'))['registry']
+        _check_theme_asset('ui/instructions.txt', b'a' * 262144, True, registry, 'fixture')
+        for name, data in [('part.html', b'a' * 262145), ('data.json', b'{"broken":}'),
+                           ('font.css', b'\xff'), ('bad.mjs', b'fetch("test")')]:
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                _check_theme_asset('ui/' + name, data, True, registry, 'fixture')
+
     def test_official_examples(self):
         configured = os.getenv('WHALE_CONTRACT_HOST') or os.getenv('WHALE_HOST_ROOT')
         host = Path(configured or ROOT.parent / 'whale_gril') / 'launcher_flutter' / 'examples'
         if not configured and not host.is_dir():
             self.skipTest('host examples unavailable')
         for name in ('html-full-theme', 'html-light-theme', 'html-minimal-theme',
-                     'html-partial-theme', 'html-workspace-theme', 'color-theme'):
+                     'html-partial-theme', 'html-workspace-theme', 'color-theme',
+                     'html-selfdraw-theme', 'html-startup-theme', 'whalehaus'):
             file = host / name / 'theme.json'
             self.assertTrue(file.is_file(), name)
             theme = json.loads(file.read_text(encoding='utf-8'))

@@ -1,4 +1,18 @@
 {
+  "themeDevelopment410": {
+    "date": "2026-12-30",
+    "skillVersion": "1.10.0",
+    "hostTestCommit": "e171ffa6722171771a9a96bb605d4663838a1e3e",
+    "hostVersion": "4.10.0",
+    "themeSDK": "1.1.0",
+    "checks": [
+      "Compared the host checkout with the pinned protocol, 54 sections, 290 action labels, 78 settings and 39 page fields",
+      "Created selfdraw, workspace, startup and Whalehaus projects in an isolated copy of the Skill and checked their ZIP contents",
+      "Checked template artwork and startup media as raw bytes across synchronization and mocked installation",
+      "Ran the market Node and Python test suites and the launcher offline Flutter tests on Windows"
+    ],
+    "scope": "Local Windows build and simulated data only. The release package was not used to access a real account. No marketplace listing or remote Skill installation."
+  },
   "themeTemplates": {
     "date": "2026-12-29",
     "skillVersion": "1.5.0",
