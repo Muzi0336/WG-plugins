@@ -1,5 +1,5 @@
 {
-  "version": "1.7.1",
+  "version": "1.8.0",
   "stickerHost": {
     "commit": "fd9c723a0601e4061a39b5e1a10f1380130c5074",
     "repo": "https://github.com/Banan1cee/whale_girl",
@@ -105,7 +105,7 @@
   ],
   "contentHashes": {
     "LICENSE": "7859fd3e0031dae28e146820427050c1976843048b4f43c7cb6ee0b241c8791c",
-    "SKILL.md": "740b6ec485ea4fd2cb7b7f1eaaf5c27679dfb83a27d6cc19e8c1119051d00eb4",
+    "SKILL.md": "d98ff7d36db4883167c2419d79e695e236ba8e038c84e5b27cead6993163051b",
     "agents/openai.yaml": "7954418da21e09248355259f3da1565ae9490183b3203e00f8ecbbb1643822fe",
     "assets/templates/1/README.md": "00451dc54de6f51e9ed46a91809d5b2772cda3966143bb450c408bcd304194b4",
     "assets/templates/1/build-c.js": "41baeef07bb0f52dca1c8dba44dc4f5e5dc10598285de12fca9aff507c9e4b96",
@@ -174,8 +174,8 @@
     "assets/templates/theme/test.js": "bfc492816c18d0b889b0ee589cde053e83d78ae614e03a32ad80970c05f52595",
     "assets/templates/theme/theme.json": "3358c4d57f574b293d005c2b1b232738930b3ee4754cd5676abda3075a35ea53",
     "assets/theme-dev/catalog.json": "13eb75ec841bc529b8f2f862d2da588760137d7f88631fb2e71b4451818c0c64",
-    "assets/theme-dev/feature-sdk.txt": "b67a9ef8d76878240389a99860a4882eddfdf383c86ccd05e4cfd71d61f847d7",
-    "assets/theme-dev/mock-sdk.js": "66a40a31dab149ada322db83b7d9859abce9a5f67972f9ff38d77f79e962a93b",
+    "assets/theme-dev/feature-sdk.txt": "c7af66afa6ca74785052884be9fd0c4ffe089a897e9c08d1bfdadd0798b5f19a",
+    "assets/theme-dev/mock-sdk.js": "809f44bae476f72475d6571c007365234bd0891cec6b86a0ad68f6c9cb66b341",
     "assets/theme-dev/templates/color-theme/plugin.json": "e55b38bac513a472f008451a69dd779896b115ba2c58027f2f20714bfa6b64da",
     "assets/theme-dev/templates/color-theme/theme.json": "268adc52ef682c0dc204b4c60da85bc649e814f17ec53275109de78b830bd3fb",
     "assets/theme-dev/templates/html-full-theme/plugin.json": "86d5d0c5b07139f623ab9326f7cb8dffab62ddcc01b51731bb555fa15a38ba5f",
@@ -204,7 +204,7 @@
     "assets/theme-dev/templates/html-workspace-theme/ui/app.js": "a00efedc6d94c82325150fee6c015e083906e26a8ace36b80e28077d152262bc",
     "assets/theme-dev/templates/html-workspace-theme/ui/index.html": "35e637fee85a66088e5422102e8796eb7c78206a87888ac1761151da9fbf8389",
     "assets/theme-dev/templates/html-workspace-theme/ui/style.css": "bda0b4302f71eb427ad8b2203da784ea848aec571df8e46ce8bb2d8a2fce88fa",
-    "assets/theme-dev/whale.d.ts": "054a1a63966f65da28e0b487d55af82717ba34c33e02119b51cd92829f4cde48",
+    "assets/theme-dev/whale.d.ts": "b1ee189c73a60e59ba68cf93d8b53d4be64f6da175fcde61f561a00ad3b7baf2",
     "protocol.json": "c4cfa5f81dc57b18c5e8d8742c58e09d961863d80a9f5b01177d4918f6433165",
     "references/adaptation.md": "e5febaecea8231ac743f05825fb6335cb534fb1ab8c594e0ae4c3a64f1a920de",
     "references/agent-tools.md": "aa8eadb6124352e506b6afc3edb7ce69e8d89d15c253538fda593680bb28447d",
@@ -217,7 +217,7 @@
     "references/sticker-packs.md": "a51571b3cc647746be6079ab7ab9871fcdb6110e51ce95eb6a3f28688e8203ee",
     "references/submission.md": "c52ef274ccfa081a794e666b80f120e54939ac1b862c07e98dcaec82d71965c6",
     "references/theme-packs.md": "1052a758c65c59336a621a87c0c214928d8d9e1bdbd55166e8fa11af11581300",
-    "references/theme-workspace.md": "d07334bc6c22c2a2affc2de9fd1002485d9cf2b202f882ba57a85681dd3d10ce",
+    "references/theme-workspace.md": "1cc11bb1e07ffd183886682131234fce9c636b5afa178f124820bb7d6b9c605a",
     "references/workflow.md": "4e74fee08f01a1cdffc1a8914dcc5d39c8880782fe4a593057c41f545ced1f51",
     "scripts/author.js": "f11e78771c76652a60836a14cc2b0a608ea54c57c4402567e1af4156addecaf5",
     "scripts/install.py": "d8b408536ac0b52f537185fc5a36e7ccf76416240654614983f130571517defd",
@@ -243,10 +243,10 @@
   "maintenancePathReason": "Trusted gate allows scripts/ maintenance paths, not a new top-level skills/ directory; no gate changes.",
   "themeSdk": {
     "repo": "https://github.com/Banan1cee/whale_girl",
-    "commit": "64ae1d97d8bca236e505e0719573a61b48d1e711",
+    "commit": "571c4a9a8ee64405cbbe9650678413d64b0e6345",
     "hostVersion": "4.10.0",
     "sdk": "1.1.0",
     "catalogSha256": "13eb75ec841bc529b8f2f862d2da588760137d7f88631fb2e71b4451818c0c64",
-    "note": "本地内置主题配套版的功能目录和切换动作。市场协议及其他工具仍以各自固定来源为准。"
+    "note": "本地 Windows 动效配套版，按方法检测可选能力。其他市场工具仍以各自固定来源为准。"
   }
 }

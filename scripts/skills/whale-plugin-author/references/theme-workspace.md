@@ -6,7 +6,7 @@
 
 ## 内置主题与下载主题
 
-以下分工适用于已加入内置主题切换的 Windows 配套版（宿主提交 64ae1d97，4.9.3 配套版 da88632a）。发布前用目标客户端的 whale.features.list() 核对实际动作。旧版 SDK 1.1 客户端也可能缺少 restore。
+以下分工适用于已加入内置主题切换的 Windows 配套版（宿主提交 571c4a9a，4.9.3 配套版 bb47b640）。发布前用目标客户端的 whale.features.list() 核对实际动作。旧版 SDK 1.1 客户端也可能缺少 restore。
 
 - 在「外观与主题」嵌入 `themes.installed`。用 `apply` 选择内置或已下载主题，用 `restore` 切回原生外观。保留原生入口和宿主保存、授权及加载失败恢复流程。
 - 「插件市场」的 `plugins.themes` 负责下载、更新、回退和卸载。下载完成后提示用户到外观页切换。不要向此区发送 `toggle` 或 `toggleItem`。替换正在使用的文件前先切换主题。
@@ -237,3 +237,31 @@ await whale.features.run('moments.assistant', 'reviewReply')
 ## 回退
 
 启动时传入 `--safe-mode` 可进入内置安全模式。新主题无法完成就绪握手时，可从「外观与主题」恢复已知可用的外观。SDK 1.0 的 `navigation.openNative` 仍为老主题保留。
+
+## 自定义动效与原生表单
+
+Windows 主题动效配套版在 SDK 1.1 上扩展了 `features.embed`。先检测方法，不能只按版本号判断。作者自己选择 DOM 结构、状态管理以及 CSS、Web Animations 或随包动画库。自绘组件直接在 HTML 里动，调用 `settings.fields()` 筛选 `direct` 数值和开关，用 `readFields` 读取、`updateFields` 只提交变更。需要相应字段读写权限。敏感项和复杂业务保留原生编辑及确认，不能用截图或假按钮替代。
+
+原生表单使用稳定的空槽。先完成页面布局，再准备控件。以下函数返回面板句柄，换页前等待旧句柄的 `dispose()` 完成，若保存失败则保留当前界面。连续点击应串行切换，用递增序号淘汰旧请求。
+
+```js
+async function attach(slot, id, stillCurrent) {
+  const api = whale.features
+  const base = {flat: true, still: matchMedia('(prefers-reduced-motion: reduce)').matches}
+  if (!api.prepare) return api.mount(slot, id, base)
+  const progress = [0, 0.58, 0.86, 0.98, 1]
+  const motion = {
+    ms: 280,
+    frames: progress.map(t => [0, .06 * (1-t), 1, t]),
+    reflow: progress
+  }
+  const pending = await api.prepare(slot, id, {...base, motion})
+  return pending.commit(stillCurrent)
+}
+```
+
+- `prepare` 先布局，期间不可交互。用一次 `commit(() => ticket === latest)` 或 `cancel()` 结束。提交前让出两次网页绘制机会，后台或超时会降级，这不保证显示器已经刷新。过期请求返回 `FEATURE_CANCELLED`，不用显示故障提示。
+- 轨迹只发一次。时长为 0–1500 的整数毫秒，2–32 个等间距样本依次为横移、纵移、缩放、透明度。位移相对面板宽高，范围各为 −1 到 1，缩放 0.5–1.5，透明度 0–1。末帧必须为 `[0,0,1,1]`。静态主题传 `still:true`。工具栏不接受轨迹。
+- 侧栏收展一次性设置最终布局。可选 `reflow` 与样本等长，值域 0–1，首尾为 0、1。宿主按该进度插值两次布局。装饰在旁边单独做变换，避免每帧修改槽位或祖先几何。
+- 可见面板可短时 `await panel.update({frozen:true})`，在 `finally` 里解除冻结。宿主尽可能缓存画面，暂停交互，不向网页返回像素。不要跨权限确认或长时间冻结。
+- 验收时在切页前启动 `const sample = whale.features.profile?.(2000)`，操作完成后再等待结果。250–3000 毫秒内只允许一个采样。对照网页帧间隔、Flutter 构建和光栅耗时的 P95 及样本数。没有样本不能判定流畅。浏览器预览返回 `mock:true`，只可用于调试时序，实际交付还要测配套客户端的连续点击、弹窗、输入、缩放、减少动态效果和恢复原生。

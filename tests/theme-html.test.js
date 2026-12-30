@@ -132,7 +132,15 @@ test('standalone skill and generated theme both work without a host checkout', a
     assert.equal((await fetch(base+'/.whale-dev/catalog.json')).status,404);
     const js = await (await fetch(base+'/__whale/mock.js')).text();
     const window={dispatchEvent(){}};
-    require('node:vm').runInNewContext(js,{window,CustomEvent:class{}});
+    require('node:vm').runInNewContext(js,{window,CustomEvent:class{},
+      setTimeout,clearTimeout,requestAnimationFrame:()=>1,cancelAnimationFrame(){}});
+    assert.equal(typeof window.whale.features.prepare,'function');
+    assert.equal(typeof window.whale.features.profile,'function');
+    const profile=await window.whale.features.profile(250);
+    assert.equal(profile.mock,true);
+    assert.equal(profile.frames,0);
+    const typing=fs.readFileSync(path.join(isolated,'.whale-dev/whale.d.ts'),'utf8');
+    for (const name of ['WhalePanelMotion','WhalePanelProfile','prepare?','profile?']) assert.ok(typing.includes(name));
     assert.equal((await window.whale.ready()).sdkVersion,catalog.sdk);
     assert.equal(typeof window.whale.features.bind,'function');
     assert.equal((await window.whale.features.list()).length,catalog.features.length);
