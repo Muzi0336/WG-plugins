@@ -8,7 +8,8 @@ const { nodeEntryWarning } = require('./lib/node-entry-warning');
 const registry = require('./lib/pluginProtocolRegistry.json');
 const { categories } = require('./lib/market-categories.json');
 const ROOT = path.resolve(__dirname,'..');
-const sdkTemplates = { 'theme-color': 'color', 'theme-workspace': 'workspace' };
+const sdkTemplates = { 'theme-color': 'color', 'theme-dialog': 'dialog', 'theme-workspace': 'workspace', 'theme-startup': 'startup',
+ 'theme-selfdraw': 'selfdraw', 'theme-whalehaus': 'whalehaus' };
 const themeTemplates = ['theme', 'theme-partial', 'theme-full', ...Object.keys(sdkTemplates)];
 const initUsage = `init <new-dir> <${themeTemplates.join('|')}|1..4|agent-tool|agent-tool-node> [--category <id>]`;
 function check(c,m) { if (!c) throw new Error(m); }
@@ -36,7 +37,8 @@ function inspectThemeEntries(entries, directoryId = null) {
   refs.add(value);
  };
  if(theme.background){for(const key of ['image','html','script'])if(theme.background[key])add(theme.background[key]);}
- if(theme.ui?.layout==='full'){add(theme.ui.entry);if(theme.ui.script)add(theme.ui.script);for(const asset of theme.ui.assets||[])add(asset);}
+ if(theme.ui?.layout==='full'){add(theme.ui.entry);if(theme.ui.script)add(theme.ui.script);}
+ for(const asset of theme.ui?.assets||[])add(asset);
  for(const surface of theme.ui?.surfaces||[]){add(surface.entry);if(surface.script)add(surface.script);}
  const assetNames=Object.keys(entries).filter(name=>name!=='plugin.json'&&name!=='theme.json');
  check(assetNames.length===refs.size&&assetNames.every(name=>refs.has(name)),'declared theme resources must exactly match package files');
@@ -52,7 +54,7 @@ function inspectTheme(directory) {
 
 function main([cmd,target,...args]) {
  check(Number(process.versions.node.split('.')[0])>=18,'Node >=18 required');
- if(['--help','-h'].includes(cmd))return {commands:['doctor','api [name]','check-io <name> <input.json> [output.json]','theme list [keyword]','theme serve <dir> [port]','sticker-pack <project.json>','sticker-check <id>-<version>.zip','select <requirements.json>',initUsage,'categories','validate/test/trial <dir-or-zip>','pack <dir> --out <new.zip>','market-check <dir>']};
+ if(['--help','-h'].includes(cmd))return {commands:['doctor','api [name]','check-io <name> <input.json> [output.json]','theme list [keyword]','theme dialogs [group]','theme inspect <feature-id>','theme serve <dir> [port]','sticker-pack <project.json>','sticker-check <id>-<version>.zip','select <requirements.json>',initUsage,'categories','validate/test/trial <dir-or-zip>','pack <dir> --out <new.zip>','market-check <dir>']};
  if(cmd==='api') {
   check(!args.length,'api [name]');
   return require('./lib/interfaces').describe(target);
@@ -62,8 +64,8 @@ function main([cmd,target,...args]) {
   return require('./lib/interfaces').checkIO(target,...args);
  }
  if(cmd==='theme') {
-  check((target==='list' && args.length<=1) || (target==='serve' && args.length>=1 && args.length<=2),
-   'theme list [keyword] | theme serve <dir> [port]');
+  check((['list','dialogs'].includes(target) && args.length<=1) || (target==='inspect' && args.length===1) || (target==='serve' && args.length>=1 && args.length<=2),
+   'theme list [keyword] | theme dialogs [group] | theme inspect <feature-id> | theme serve <dir> [port]');
   // 复用启动器作者工具的参数解析、输出和预览生命周期。
   return require('./theme-dev').run([target,...args]);
  }

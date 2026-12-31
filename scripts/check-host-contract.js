@@ -7,6 +7,7 @@ const path = require('node:path');
 const { isDeepStrictEqual: same } = require('node:util');
 const { createHash } = require('node:crypto');
 const { services, adaptService } = require('./sync-plugin-protocol');
+const {canonical} = require('./skill-files');
 const { themeSnapshot } = require('./sync-theme-sdk');
 
 const sha = content => createHash('sha256').update(content).digest('hex');
@@ -50,9 +51,10 @@ function check(root, host) {
   const {files, sdk, features, fields} = themeSnapshot(host.read, host.list);
   if (source.themeSdk.sdk !== sdk || source.themeSdk.hostVersion !== pkg.version) issues.push('theme SDK target');
   for (const [file, content] of files) {
-    if (skill(file) !== content) issues.push(file);
+    const bundled = canonical(file,fs.readFileSync(path.join(root,'scripts/skills/whale-plugin-author',file)));
+    if (!same(bundled,content)) issues.push(file);
   }
-  for (const file of Object.keys(source.contentHashes)) {
+  for (const file of keys(source.contentHashes,source.binaryHashes || {})) {
     if (file.startsWith('assets/theme-dev/') && !files.has(file)) issues.push('removed ' + file);
   }
   if (issues.length) throw new Error('Host contract drift\n  ' + issues.join('\n  ') +
@@ -75,7 +77,7 @@ function checkout(directory) {
     if (entry.isSymbolicLink()) throw new Error('Unexpected host link: ' + file);
     return entry.isDirectory() ? list(file) : [file];
   });
-  return {read: name => text(filePath(name)), list};
+  return {read: name => canonical(name,fs.readFileSync(filePath(name))), list};
 }
 
 if (require.main === module) {

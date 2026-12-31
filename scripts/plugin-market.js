@@ -199,8 +199,8 @@ function themeAssets(theme) {
   if (theme?.ui?.layout === 'full') {
     add(theme.ui.entry);
     if (theme.ui.script) add(theme.ui.script);
-    for (const asset of theme.ui.assets || []) add(asset);
   }
+  for (const asset of theme?.ui?.assets || []) add(asset);
   for (const surface of theme?.ui?.surfaces || []) {
     add(surface.entry);
     if (surface.script) add(surface.script);

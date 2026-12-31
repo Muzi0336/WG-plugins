@@ -1,4 +1,34 @@
 {
+  "themeDialogs410": {
+    "date": "2026-12-31",
+    "skillVersion": "1.11.0",
+    "hostTestCommit": "f3c8e8f31f41498cd92dcd17a2a66837810e90d3",
+    "windowsReleaseCommit": "c2f0ea627fcbeda3b433d0e4d25d0d38b28e863b",
+    "hostVersion": "4.10.0",
+    "themeSDK": "1.1.0",
+    "checks": [
+      "Compared the dialog catalog, SDK, protocol, author templates and validators against the pinned launcher source",
+      "Created independent dialog and full theme projects in an isolated Skill copy and checked package contents and market submission fixtures",
+      "Exercised five mock dialog types, light and dark preferences, placement, labels and action results in a headless browser",
+      "Verified all 20 editor groups, original-title and button-specific overrides, independent resets and narrow layouts",
+      "Ran the market Node and Python suites, Windows release build, Flutter widget tests and offline integration with 22 market packages"
+    ],
+    "scope": "Local Windows build and simulated data. No remote Skill installation, publication or live account test."
+  },
+  "themeDevelopment410": {
+    "date": "2026-12-30",
+    "skillVersion": "1.10.0",
+    "hostTestCommit": "e171ffa6722171771a9a96bb605d4663838a1e3e",
+    "hostVersion": "4.10.0",
+    "themeSDK": "1.1.0",
+    "checks": [
+      "Compared the host checkout with the pinned protocol, 54 sections, 290 action labels, 78 settings and 39 page fields",
+      "Created selfdraw, workspace, startup and Whalehaus projects in an isolated copy of the Skill and checked their ZIP contents",
+      "Checked template artwork and startup media as raw bytes across synchronization and mocked installation",
+      "Ran the market Node and Python test suites and the launcher offline Flutter tests on Windows"
+    ],
+    "scope": "Local Windows build and simulated data only. The release package was not used to access a real account. No marketplace listing or remote Skill installation."
+  },
   "themeTemplates": {
     "date": "2026-12-29",
     "skillVersion": "1.5.0",

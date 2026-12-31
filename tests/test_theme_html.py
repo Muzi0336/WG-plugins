@@ -22,6 +22,43 @@ class HtmlThemeSchemaTests(unittest.TestCase):
     def check(self, theme):
         return check_theme(json.dumps(theme).encode(), 'html-example', 'fixture')
 
+    def test_dialog_only_package_and_version_gate(self):
+        # 单独的弹窗包不应被要求声明网页、配色或权限。
+        theme = {'schema': 1, 'id': 'html-example', 'name': 'Dialog', 'dialog': {
+            'surface': 'F8FFFF', 'borderStyle': 'double', 'corner': 12,
+            'body': {'color': '#202736', 'text': '核对 {text}'},
+            'button': {'height': 42, 'weight': 600},
+            'confirm': {'icon': 'check', 'text': '继续', 'color': '#ffffff', 'surface': '#183154'},
+            'controls': {'checkbox': {'style': 'switch'}, 'progress': {'thickness': 3}},
+            'dark': {'surface': '#F4122334', 'body': {'color': 'E9FCFF'},
+                     'variants': {'prompt': {'input': {'corner': 6}}}},
+            'byTitle': {'另存为': {'actions': {'提交': {'text': '保存', 'iconPosition': 'end'}}}},
+        }}
+        raw = json.dumps(theme).encode()
+        self.assertEqual(check_theme(raw, 'html-example', 'fixture',
+                                     manifest={'minAppVersion': '4.10.0'}), set())
+        with self.assertRaisesRegex(ValueError, '4.10.0'):
+            check_theme(raw, 'html-example', 'fixture', manifest={'minAppVersion': '4.9.3'})
+        theme.update(colors={'accent': '#196283'}, dialog={'border': '#112233', 'corner': 20})
+        self.assertEqual(check_theme(json.dumps(theme).encode(), 'html-example', 'fixture',
+                                     manifest={'minAppVersion': '4.5.0'}), set())
+
+    def test_dialog_rejects_unsupported_and_unreadable_overrides(self):
+        for value in [None, [], {}, {'corner': 24.5}, {'duration': 601}, {'opacity': True},
+                      {'unknown': {}}, {'title': {'family': 'not installed'}}, {'surface': '#FFF'},
+                      {'title': {'text': '\u202eabc'}}, {'labels': {'保存': ' \n'}},
+                      {'confirm': {'text': '🙂' * 21}}, {'layout': 'float'}, {'reverse': 'yes'},
+                      {'dark': {'dark': {}}}, {'byTitle': {'设置': {'variants': {}}}},
+                      {'variants': {'bad id': {}}}, {'variants': {f'v{i}': {} for i in range(65)}},
+                      {'actions': {'': {}}}, {'actions': {'保存': {'weight': 650}}},
+                      {'controls': {'checkbox': {'style': 'invalid'}}},
+                      {'controls': {'slider': {'trackHeight': 24}}},
+                      {'body': {'color': '#000000'}, 'dark': {'surfaceEnd': '#111111'}},
+                      {'button': {'color': '#ffffff'}, 'variants': {'prompt': {'confirm': {'surface': '#ffffff'}}}},
+                      {'byTitle': {'设置': {'actions': {'确认': {'surface': '#ffffff', 'color': '#fafafa'}}}}}]:
+            with self.subTest(dialog=value), self.assertRaises(ValueError):
+                self.check({'schema': 1, 'id': 'html-example', 'name': 'Bad', 'dialog': value})
+
     def test_full_schema_one_assets(self):
         self.assertEqual(self.check(self.theme()), {'ui/index.html', 'ui/app.js', 'ui/style.css', 'ui/preview.png'})
 
@@ -48,13 +85,68 @@ class HtmlThemeSchemaTests(unittest.TestCase):
         self.assertEqual(check_theme(json.dumps(token_theme).encode(), 'html-example', 'fixture',
                                      manifest={'minAppVersion': '4.5.0'}, registry=registry), {'ui/page.html'})
 
+    def test_desktop_410_resources_and_scoped_permissions(self):
+        theme = self.theme()
+        theme['permissions'].extend(['features.embed', 'stickers.read', 'stickers.preview'])
+        theme['ui'].update(engine='webview2', entry='ui/index.htm',
+                           chrome={'controls': {'checkbox': {'style': 'switch'}}})
+        theme['ui']['assets'].extend(['ui/info.json', 'ui/readme.txt', 'ui/layout.htm',
+                                       'ui/font.otf', 'ui/app.mjs', 'ui/icon.ico', 'ui/photo.avif'])
+        raw = json.dumps(theme).encode()
+        self.assertIn('ui/app.mjs', check_theme(raw, 'html-example', 'fixture',
+                                               manifest={'minAppVersion':'4.10.0'}))
+        theme['ui']['chrome']['controls']['checkbox']['style'] = 'box'
+        self.check(theme)
+        theme['ui']['chrome']['controls']['checkbox']['style'] = 'custom'
+        with self.assertRaisesRegex(ValueError, 'style'):
+            self.check(theme)
+        theme['ui'].pop('chrome')
+        theme['compatibility']['platforms'] = ['linux']
+        with self.assertRaisesRegex(ValueError, 'Windows'):
+            self.check(theme)
+        theme['permissions'] = []
+        theme['ui']['engine'] = 'html'
+        with self.assertRaisesRegex(ValueError, '4.10.0'):
+            check_theme(json.dumps(theme).encode(), 'html-example', 'fixture',
+                        manifest={'minAppVersion':'4.9.0'})
+        theme['ui']['assets'].append('ui/trailer.mp4')
+        with self.assertRaises(ValueError):
+            self.check(theme)
+
+    def test_localized_pages_and_startup_media_have_separate_scopes(self):
+        theme = {'id': 'html-example', 'schema': 1, 'name': 'Partial',
+                 'ui': {'surfaces': [{'page': 'voice', 'entry': 'ui/view.htm', 'engine': 'html'}],
+                        'assets': ['ui/shared.css', 'ui/info.json']}}
+        self.assertIn('ui/info.json', self.check(theme))
+        with self.assertRaisesRegex(ValueError, '4.10.0'):
+            check_theme(json.dumps(theme).encode(), 'html-example', 'fixture',
+                        manifest={'minAppVersion':'4.9.0'})
+        theme['ui']['assets'].append('ui/wait.webm')
+        with self.assertRaises(ValueError):
+            self.check(theme)
+        theme['ui']['surfaces'][0]['page'] = 'startup'
+        self.assertIn('ui/wait.webm', self.check(theme))
+        theme['permissions'] = ['runtime.read']
+        with self.assertRaisesRegex(ValueError, 'unprivileged'):
+            self.check(theme)
+
+    def test_web_asset_bytes(self):
+        from validate import _check_theme_asset
+        registry = json.loads((ROOT / 'protocol.json').read_text(encoding='utf-8'))['registry']
+        _check_theme_asset('ui/instructions.txt', b'a' * 262144, True, registry, 'fixture')
+        for name, data in [('part.html', b'a' * 262145), ('data.json', b'{"broken":}'),
+                           ('font.css', b'\xff'), ('bad.mjs', b'fetch("test")')]:
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                _check_theme_asset('ui/' + name, data, True, registry, 'fixture')
+
     def test_official_examples(self):
         configured = os.getenv('WHALE_CONTRACT_HOST') or os.getenv('WHALE_HOST_ROOT')
         host = Path(configured or ROOT.parent / 'whale_gril') / 'launcher_flutter' / 'examples'
         if not configured and not host.is_dir():
             self.skipTest('host examples unavailable')
         for name in ('html-full-theme', 'html-light-theme', 'html-minimal-theme',
-                     'html-partial-theme', 'html-workspace-theme', 'color-theme'):
+                     'html-partial-theme', 'html-workspace-theme', 'color-theme', 'dialog-theme',
+                     'html-selfdraw-theme', 'html-startup-theme', 'whalehaus'):
             file = host / name / 'theme.json'
             self.assertTrue(file.is_file(), name)
             theme = json.loads(file.read_text(encoding='utf-8'))

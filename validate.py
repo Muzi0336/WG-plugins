@@ -62,7 +62,7 @@ THEME_COLORS = ('accent', 'background', 'surface', 'text', 'muted', 'border', 'f
 THEME_FONTS = ('Microsoft YaHei UI', 'Microsoft YaHei', 'Segoe UI', 'SimSun')
 THEME_FONT_KEYS = {'family', 'scale'}
 THEME_METRIC_KEYS = {'corner', 'spacing'}
-THEME_DIALOG_KEYS = {'surface', 'border', 'corner'}
+LEGACY_DIALOG_KEYS = {'surface', 'border', 'corner'}
 THEME_LIMIT = 64 * 1024
 THEME_SCALE = (0.85, 1.15)
 THEME_CORNER = (0, 24)
@@ -904,7 +904,7 @@ def _check_theme_chrome(chrome, where):
         for control, fields, styles in (
             ('button', {'style', 'radius', 'height'}, {'filled', 'outline', 'ghost', 'text'}),
             ('input', {'style', 'radius', 'height'}, {'filled', 'outline', 'underline'}),
-            ('checkbox', {'size', 'radius', 'gap'}, None),
+            ('checkbox', {'size', 'radius', 'gap', 'style'}, {'switch', 'box'}),
             ('dropdown', {'height', 'radius', 'padding'}, None),
             ('slider', {'trackHeight', 'thumbRadius'}, None),
             ('chip', {'height', 'radius'}, None),
@@ -955,6 +955,94 @@ def _contrast(first, second):
     return (light + 0.05) / (dark + 0.05)
 
 
+def _check_theme_dialog(value, where, contract):
+    """Use the launcher's shared ranges, groups and enums on every submission."""
+    limits = {'label': 40, 'titleText': 120, 'bodyText': 512}
+
+    def label(text, limit):
+        # Dart 和 JavaScript 按 UTF-16 码元计算长度。
+        return (isinstance(text, str) and text.strip()
+                and len(text.encode('utf-16-le', 'surrogatepass')) <= 2 * limit
+                and not re.search(r'[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]', text))
+
+    def fields(data, group, path, depth=2):
+        check(isinstance(data, dict), f'{path}: must be an object')
+        for key, entry in data.items():
+            rule = contract[group].get(key)
+            here = f'{path}.{key}'
+            if depth == 0 and key == 'dark':
+                fields(entry, 'style', here, 1)
+            elif (depth < 2 and key in ('variants', 'byTitle')) or rule == 'actions':
+                check(isinstance(entry, dict) and len(entry) <= 64, f'{here}: expected up to 64 entries')
+                for name, style in entry.items():
+                    valid = (re.fullmatch(r'[A-Za-z][A-Za-z0-9_.-]{0,63}', name)
+                             if key == 'variants' else label(name, 120))
+                    check(valid, f'{here}: invalid key')
+                    fields(style, 'button' if rule == 'actions' else 'style', f'{here}.{name}')
+            elif rule == 'labels':
+                check(isinstance(entry, dict) and len(entry) <= 96
+                      and all(label(k, 120) and label(v, 160) for k, v in entry.items()),
+                      f'{here}: invalid translation map')
+            elif isinstance(rule, str) and isinstance(contract.get(rule), dict):
+                fields(entry, rule, here)
+            elif rule == 'color':
+                check(isinstance(entry, str) and re.fullmatch(r'#?(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})',
+                                                             entry.strip()), f'{here}: invalid color')
+            elif rule == 'bool':
+                check(isinstance(entry, bool), f'{here}: expected boolean')
+            elif isinstance(rule, str) and rule in limits:
+                check(label(entry, limits[rule]), f'{here}: invalid text')
+            elif isinstance(rule, list):
+                if len(rule) == 2 and all(type(n) in (int, float) for n in rule):
+                    number = _theme_number(entry, here, *rule)
+                    if key in ('corner', 'duration'):
+                        check(number.is_integer(), f'{here}: expected integer')
+                else:
+                    check(type(entry) is not bool and entry in rule, f'{here}: unsupported value')
+            else:
+                raise ValueError(f'{here}: unsupported dialog field')
+
+    def merge(*layers):
+        result = {}
+        for layer in layers:
+            for key, item in layer.items():
+                if isinstance(item, dict) and isinstance(result.get(key), dict):
+                    item = merge(result[key], item)
+                result[key] = item
+        return result
+
+    def contrast(text, surface, path):
+        if text and surface:
+            check(_contrast('#' + text.strip()[-6:], '#' + surface.strip()[-6:]) >= 4.5,
+                  f'{path}: text contrast is below 4.5')
+
+    def check_skin(skin, path):
+        surface = skin.get('surface')
+        body = skin.get('body', {}).get('color')
+        contrast(body, surface, f'{path}.body')
+        contrast(body, skin.get('surfaceEnd'), f'{path}.body')
+        contrast(skin.get('title', {}).get('color'), skin.get('header', {}).get('surface', surface),
+                 f'{path}.title')
+        for key in ('button', 'confirm', 'cancel', 'danger', 'input', 'menu'):
+            group = skin.get(key, {})
+            if key in ('confirm', 'cancel', 'danger'):
+                group = merge(skin.get('button', {}), group)
+            contrast(group.get('color'), group.get('surface'), f'{path}.{key}')
+        for name, button in skin.get('actions', {}).items():
+            contrast(button.get('color'), button.get('surface'), f'{path}.actions.{name}')
+
+    fields(value, 'style', where, 0)
+    for night in (False, True):
+        path = f'{where}.dark' if night else where
+        skin = merge(value, value.get('dark', {})) if night else dict(value)
+        overrides = [(name, skin.pop(name, {})) for name in ('variants', 'byTitle')]
+        skin.pop('dark', None)
+        check_skin(skin, path)
+        for name, entries in overrides:
+            for key, patch in entries.items():
+                check_skin(merge(skin, patch), f'{path}.{name}.{key}')
+
+
 def _check_theme_metadata(theme, where, registry):
     if 'type' in theme:
         check(theme['type'] in ('light', 'partial', 'full'), f'{where}.type: invalid type')
@@ -974,7 +1062,7 @@ def _check_theme_metadata(theme, where, registry):
             check('features.embed' in values, f'{where}: commands and fields require features.embed')
         if 'features.embed' in values:
             ui = theme.get('ui')
-            check(isinstance(ui, dict) and ui.get('layout') == 'full' and ui.get('engine') == 'html',
+            check(isinstance(ui, dict) and ui.get('layout') == 'full' and ui.get('engine') in ('html', 'webview2'),
                   f'{where}: features.embed requires a full HTML theme')
             compat = theme.get('compatibility', {})
             check('platforms' not in compat or 'windows' in compat['platforms'],
@@ -1057,16 +1145,15 @@ def check_theme(raw, manifest_id, where, *, manifest=None, registry=None):
             metrics['corner'] = _corner(theme['metrics']['corner'], f'{where}.metrics.corner')
         if 'spacing' in theme['metrics']:
             metrics['spacing'] = _scale(theme['metrics']['spacing'], f'{where}.metrics.spacing')
-    dialog = {}
+    dialog = theme.get('dialog', {})
     if 'dialog' in theme:
-        check(isinstance(theme['dialog'], dict) and set(theme['dialog']) <= THEME_DIALOG_KEYS,
-              f'{where}.dialog: invalid fields')
-        for key in ('surface', 'border'):
-            if key in theme['dialog']:
-                _hex_color(theme['dialog'][key], f'{where}.dialog.{key}')
-                dialog[key] = theme['dialog'][key]
-        if 'corner' in theme['dialog']:
-            dialog['corner'] = _corner(theme['dialog']['corner'], f'{where}.dialog.corner')
+        contract = registry['themes']['packageSchema']['dialogStyle']
+        _check_theme_dialog(dialog, f'{where}.dialog', contract)
+        if manifest is not None and set(dialog) - LEGACY_DIALOG_KEYS:
+            minimum = contract['minAppVersion']
+            check(_version_tuple(manifest['minAppVersion'], f'{where}.minAppVersion') >=
+                  _version_tuple(minimum, f'{where}.dialog.minAppVersion'),
+                  f'{where}: custom dialogs require minAppVersion >= {minimum}')
 
     assets = set()
     def add_asset(value, label):
@@ -1094,51 +1181,96 @@ def check_theme(raw, manifest_id, where, *, manifest=None, registry=None):
         allowed_ui = {'layout', 'engine', 'entry', 'script', 'fallback', 'assets'} if full else {'surfaces', 'chrome'}
         if full and 'features.embed' in theme.get('permissions', []):
             allowed_ui.add('chrome')
+        startup = not full and any(isinstance(s, dict) and (s.get('page') == 'startup' or
+                      isinstance(s.get('pages'), list) and 'startup' in s['pages'])
+                      for s in (ui.get('surfaces') if isinstance(ui.get('surfaces'), list) else []))
+        web = registry['themes']['packageSchema'].get('webResources', {})
+        windows_engine = web.get('windowsEngine', 'webview2')
+        engines = ('html', windows_engine)
+        fragments = set(web.get('textExtensions', ()))
+        extended = fragments | set(web.get('additionalExtensions', ()))
+        requires_new = startup
+        requires_windows = ui.get('engine') == windows_engine
+        if not full and (startup or web):
+            allowed_ui.add('assets')
         _theme_object(ui, f'{where}.ui', allowed_ui)
-        check(full or 'surfaces' in ui or 'chrome' in ui, f'{where}.ui: must declare layout, surfaces or chrome')
+        check(full or 'surfaces' in ui or 'chrome' in ui or (theme.get('background') or {}).get('html'),
+              f'{where}.ui: must declare layout, surfaces, wallpaper or chrome')
         if full:
-            check(ui.get('engine') == 'html' and ui.get('fallback') == 'native', f'{where}.ui: full layout requires html and native fallback')
+            check(ui.get('engine') in engines and ui.get('fallback') == 'native', f'{where}.ui: full layout requires html and native fallback')
             add_asset(ui.get('entry'), f'{where}.ui.entry')
-            check(Path(ui['entry']).suffix.lower() == '.html', f'{where}.ui.entry: must be HTML')
+            suffix = Path(ui['entry']).suffix.lower()
+            check(suffix in web.get('entryExtensions', ['.html']), f'{where}.ui.entry: must be HTML')
+            requires_new |= suffix == '.htm'
             if 'script' in ui:
                 add_asset(ui['script'], f'{where}.ui.script')
                 check(Path(ui['script']).suffix.lower() == '.js', f'{where}.ui.script: must be JavaScript')
+        if 'assets' in ui:
             extra = ui.get('assets', [])
             check(isinstance(extra, list) and len(extra) <= 50, f'{where}.ui.assets: at most 50 assets')
-            seen_assets = set()
+            requires_new |= not full and bool(extra)
+            supported = {'.css', '.js', '.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg',
+                         '.woff', '.woff2', '.ttf'} | extended
+            if startup:
+                supported |= {'.webm', '.mp4'}
+            seen_assets = {name.casefold() for name in assets}
             for asset in extra:
                 add_asset(asset, f'{where}.ui.assets')
-                check(asset not in seen_assets and Path(asset).suffix.lower() in {'.css', '.js', '.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg', '.woff', '.woff2', '.ttf'}, f'{where}.ui.assets: duplicate or unsupported asset')
-                seen_assets.add(asset)
+                check(asset.casefold() not in seen_assets, f'{where}.ui.assets: duplicate or unsupported asset')
+                seen_assets.add(asset.casefold())
+                suffix = Path(asset).suffix.lower()
+                check(suffix in supported, f'{where}.ui.assets: duplicate or unsupported asset')
+                requires_new |= suffix in extended
         if 'surfaces' in ui:
+            reserved = {name.casefold() for name in assets}
             surfaces = ui['surfaces']
-            check(isinstance(surfaces, list) and 1 <= len(surfaces) <= 10,
-                  f'{where}.ui.surfaces: must contain 1–10 surfaces')
+            check(isinstance(surfaces, list) and 1 <= len(surfaces) <= 12,
+                  f'{where}.ui.surfaces: must contain 1–12 surfaces')
             seen = set()
             pages = {'status', 'persona', 'stickers', 'voice', 'moments', 'reminders', 'bridge', 'diagnostics', 'plugins', 'settings'}
             for i, surface in enumerate(surfaces):
                 label = f'{where}.ui.surfaces[{i}]'
                 check(isinstance(surface, dict) and set(surface) <= {'page', 'pages', 'engine', 'entry', 'script', 'class', 'mode'}, f'{label}: invalid fields')
                 targets = surface.get('pages', [surface.get('page')])
-                check(isinstance(targets, list) and targets and all(x == '*' or x in pages for x in targets), f'{label}: invalid page target')
+                check(isinstance(targets, list) and targets and all(x in ('*', 'startup') or x in pages for x in targets), f'{label}: invalid page target')
+                if 'startup' in targets or surface.get('page') == 'startup':
+                    check(targets == ['startup'] and len(surfaces) == 1 and not full
+                          and not ('pages' in surface and 'page' in surface)
+                          and surface.get('engine') in engines and surface.get('mode', 'replace') == 'replace'
+                          and not theme.get('permissions') and 'chrome' not in ui and 'background' not in theme,
+                          f'{label}: startup must be a standalone, unprivileged HTML replacement')
                 check(not seen.intersection(targets) and not ('*' in seen or '*' in targets and seen), f'{label}: duplicate page target')
                 seen.update(targets)
-                check(surface.get('engine', 'widget') in {'widget', 'html', 'dart'}, f'{label}: unsupported engine')
+                check(surface.get('engine', 'widget') in ('widget', 'dart', *engines), f'{label}: unsupported engine')
                 check(surface.get('mode', 'replace') in {'replace', 'overlay'}, f'{label}: invalid mode')
                 add_asset(surface.get('entry'), f'{label}.entry')
                 if 'script' in surface: add_asset(surface['script'], f'{label}.script')
-                if surface.get('engine') == 'html':
+                for key in ('entry', 'script'):
+                    if key in surface:
+                        check(surface[key].casefold() not in reserved, f'{label}.{key}: conflicts with another resource')
+                requires_windows |= surface.get('engine') == windows_engine
+                if surface.get('engine') in engines:
                     check(Path(surface['entry']).suffix.lower() in {'.html', '.htm'}, f'{label}.entry: must be HTML')
+                    if 'script' in surface:
+                        check(Path(surface['script']).suffix.lower() == '.js', f'{label}.script: must be JavaScript')
+        if requires_windows:
+            platforms = theme.get('compatibility', {}).get('platforms')
+            check(not platforms or 'windows' in platforms, f'{where}: webview2 requires Windows')
+        if manifest is not None and (requires_new or requires_windows):
+            minimum = web.get('minAppVersion', '4.10.0')
+            check(_version_tuple(manifest['minAppVersion'], f'{where}.minAppVersion') >=
+                  _version_tuple(minimum, f'{where}.webResources.minAppVersion'),
+                  f'{where}: extended web resources require minAppVersion >= {minimum}')
         if 'chrome' in ui:
             _check_theme_chrome(ui['chrome'], f'{where}.ui.chrome')
     if 'preview' in theme:
         preview = theme['preview']
         check(isinstance(preview, str) and preview in assets and Path(preview).suffix.lower() in {'.png', '.jpg', '.jpeg', '.webp', '.gif'}, f'{where}.preview: must reference a declared package image')
     # 纯配色模板直接使用宿主令牌，无运行页面，不能借此省略可执行主题的资源。
-    palette = (bool(colors) and theme.get('type', 'light') == 'light'
+    palette = (bool(colors or dialog) and theme.get('type', 'light') == 'light'
                and not {'ui', 'background', 'settings'}.intersection(theme)
                and not theme.get('permissions'))
-    check(assets or palette, f'{where}: theme requires a color palette or a declared background or page resource')
+    check(assets or palette, f'{where}: theme requires a color palette, dialog style, background or page resource')
     if len(colors.get('text', '')) == 7 and len(colors.get('background', '')) == 7:
         check(_contrast(colors['text'], colors['background']) >= 4.5,
               f'{where}: text/background contrast is below 4.5')
@@ -1250,6 +1382,24 @@ def _safe_source_file(root, relative):
     return cursor
 
 
+def _check_theme_asset(asset, payload, extra, registry, where):
+    """投稿预检和 ZIP 验收共用宿主资源规则，入口文档与附加片段的限额不同。"""
+    suffix = Path(asset).suffix.lower()
+    web = registry['themes']['packageSchema'].get('webResources', {})
+    if extra and suffix in web.get('textExtensions', ()):
+        check(len(payload) <= web['maxTextBytes'], f'{where}/{asset}: text asset exceeds size limit')
+        if suffix == '.json':
+            strict_loads(payload, f'{where}/{asset}')
+    if suffix in {'.html', '.htm', '.css', '.js', '.mjs', '.svg', '.txt'}:
+        try: text = payload.decode('utf-8')
+        except UnicodeDecodeError as error: raise ValueError(f'{where}/{asset}: theme source must be UTF-8') from error
+        if suffix != '.txt':
+            check(not re.search(r'\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|importScripts)\s*\(', text),
+                  f'{where}/{asset}: network APIs are forbidden in theme assets')
+            check(not re.search(r'\b(?:eval|Function)\s*\(', text),
+                  f'{where}/{asset}: dynamic code evaluation is forbidden')
+
+
 def _read_package(root, manifest, registry, where, report):
     is_theme = manifest.get('kind') == 'theme'
     level = None if is_theme else manifest['level']
@@ -1287,7 +1437,9 @@ def _read_package(root, manifest, registry, where, report):
         check(set(names) == {'plugin.json', policy['entry']} | resource_names and assets == resource_names,
               f'{where}: ZIP may contain only plugin.json, theme.json and background/ui assets')
         check(len(resource_names) <= registry['themes']['maxAssets'], f'{where}: too many theme assets')
-        bg = (strict_loads(entry_bytes, where).get('background') or {}) if is_theme else {}
+        definition = strict_loads(entry_bytes, where) if is_theme else {}
+        bg = definition.get('background') or {}
+        extra = set(definition.get('ui', {}).get('assets', []))
         for asset in resource_names:
             payload = package.read(asset)
             limit = registry['themes']['maxBackgroundBytes'] if asset == bg.get('image') else registry['themes']['maxAssetBytes']
@@ -1295,14 +1447,7 @@ def _read_package(root, manifest, registry, where, report):
             source_asset = _safe_source_file(root, Path('plugins') / manifest['id'] / Path(*asset.split('/')))
             check(source_asset is not None and source_asset.read_bytes() == payload,
                   f'{where}/{asset}: package asset differs from plugin source')
-            suffix = Path(asset).suffix.lower()
-            if suffix in {'.html', '.htm', '.css', '.js', '.mjs'}:
-                try: text = payload.decode('utf-8')
-                except UnicodeDecodeError as error: raise ValueError(f'{where}/{asset}: theme source must be UTF-8') from error
-                check(not re.search(r'\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|importScripts)\s*\(', text),
-                      f'{where}/{asset}: network APIs are forbidden in theme assets')
-                check(not re.search(r'\b(?:eval|Function)\s*\(', text),
-                      f'{where}/{asset}: dynamic code evaluation is forbidden')
+            _check_theme_asset(asset, payload, asset in extra, registry, where)
     source_path = _safe_source_file(root, Path('plugins') / manifest['id'] / 'plugin.json')
     check(source_path is not None, f'{where}: missing or linked plugins/{manifest["id"]}/plugin.json')
     check(source_path.read_bytes() == manifest_bytes,

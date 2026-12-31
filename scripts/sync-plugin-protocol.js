@@ -15,15 +15,7 @@ function adaptService(file, original) {
   return original.replace(from, "require('../../source.json').hostVersion");
 }
 
-function contentFiles(directory, prefix = '') {
-  return fs.readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
-    if (entry.name === '__pycache__' || entry.name === '.git' || entry.name.endsWith('.pyc')) return [];
-    const name = prefix + entry.name;
-    if (entry.isSymbolicLink()) throw new Error('skill symlink forbidden: ' + name);
-    if (entry.isDirectory()) return contentFiles(path.join(directory, entry.name), name + '/');
-    return ['source.json', 'installation.json'].includes(name) ? [] : [name];
-  }).sort();
-}
+const {skillHashes} = require('./skill-files');
 
 function sync(root, hostRoot, { ref = 'HEAD', copiedAt = new Date().toISOString().slice(0, 10) } = {}) {
   const git = (...args) => execFileSync('git', ['-C', hostRoot, ...args], { maxBuffer: 16 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -93,9 +85,9 @@ function sync(root, hostRoot, { ref = 'HEAD', copiedAt = new Date().toISOString(
     fs.writeFileSync(target, content);
   }
   // 枚举整个发布目录，新增参考文档/模板也必须参与完整性校验；换行口径与安装器一致。
-  manifest.contentHashes = Object.fromEntries(contentFiles(skill).map(file => [file, sha256(normalize(fs.readFileSync(path.join(skill, file))))]));
+  Object.assign(manifest, skillHashes(skill));
   fs.writeFileSync(sourceFile, json(manifest));
-  return { commit, sha256: source.sha256, files: Object.keys(manifest.contentHashes).length };
+  return { commit, sha256: source.sha256, files: Object.keys(manifest.contentHashes).length + Object.keys(manifest.binaryHashes).length };
 }
 
 if (require.main === module) {

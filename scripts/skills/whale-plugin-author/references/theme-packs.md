@@ -1,37 +1,63 @@
 # 鲸鲸主题包制作与验收
 
-先确定哪些原生页面需要保留、目标客户端和平台、用户提供的图片与可用授权。展示用途优先保留原生业务页。只在需要接管内容区时选择完整布局。主题独立分发，无数字等级，不需要 Wasm、Node 运行时或插件授权。
+先确定完整主题、局部页面或配色，以及要保留的业务操作、目标平台和用户素材授权。重画界面时可自定信息结构，在主题里用正式接口调用业务能力。主题独立分发，无数字等级，不需要安装 npm 运行时。
 
 ## 选择模板
 
 | 用户需求 | init 参数 | 模板行为 | 版本 |
 | --- | --- | --- | --- |
+| 只定制全局弹窗 | [`theme-dialog`](../assets/theme-dev/templates/dialog-theme/theme.json) | 夜航。保留内置页面，分别配置窗口、文字、输入框、菜单与按钮 | 4.10.0 配套版 |
 | 只修改配色 | [`theme-color`](../assets/theme-dev/templates/color-theme/theme.json) | 使用颜色令牌，无需背景文件、页面或脚本 | 4.5.0 |
 | 配色、字体、导航、控件、静态或动态壁纸 | [`theme`](../assets/templates/theme/theme.json) | 渐变壁纸搭配 `ui.chrome`，全部原生页面可用 | 市场下限 4.5.0 |
 | 只重做一个或几个页面 | [`theme-partial`](../assets/templates/theme-partial/theme.json) | 仅替换 `status`，显示实时状态并提供原生状态页入口 | 局部布局下限 4.5.0，示例使用 SDK，保守声明 4.9.0 |
 | 自定义工作台、完整 HTML 内容区 | [`theme-full`](../assets/templates/theme-full/theme.json) | 一个 HTML 文档、独立 CSS 和脚本，可打开原生页面 | 完整布局下限 4.9.0 |
+| 自绘全部分区 | [`theme-selfdraw`](../assets/theme-dev/templates/html-selfdraw-theme/theme.json) | 自定布局和输入控件，使用页面事务及受保护的操作 | Windows 4.10.0 配套版 |
+| 液态玻璃与人物完整参考 | [`theme-whalehaus`](../assets/theme-dev/templates/whalehaus/theme.json) | 独立素材与动效、表单、命令和业务列表 | Windows 4.10.0 配套版 |
+| 独立开屏 | [`theme-startup`](../assets/theme-dev/templates/html-startup-theme/theme.json) | 真实加载阶段、静音视频和 GIF | Windows 4.10.0 配套版 |
 | 重排所有页面，在主题内编辑、管理插件和操作图库 | [`theme-workspace`](../assets/theme-dev/templates/html-workspace-theme/theme.json) | 自绘导航、功能区、操作菜单、字段搜索和系统工具栏 | Windows 4.10.0，SDK 1.1 |
 
 下限来自 [protocol.json](../protocol.json) 的 `registry.themes.minAppVersion` 和 `registry.themes.packageSchema.fullLayout.minAppVersion`。布局下限不能证明某个 SDK 方法已在该客户端发布。投稿前核对目标市场 **base** 的注册表和校验器。功能区权限使用与启动器同步的 [SDK 目录](../assets/theme-dev/catalog.json)，其固定源码提交见 `source.json` 的 `themeSdk`。旧市场可能只接收基本外观及局部页面字段，缺少 `packageSchema.fullLayout` 时不要投稿完整主题。若不支持 `type`、`permissions` 等新增元数据，保留受支持的轻量功能，明确缺少的能力，避免虚报版本或删权限强行通过。
+
+## 只定制弹窗
+
+从 Skill 根目录创建工程，选择确认、输入、提示、删除或多选项窗口预览。改 `theme.json` 后刷新。目录里的 `.whale-dev/` 可独立运行。
+
+```sh
+node scripts/author.js init my-dialog theme-dialog
+node scripts/author.js theme dialogs routes
+node scripts/author.js theme dialogs button
+node scripts/author.js theme serve my-dialog 4173
+```
+
+`theme-dialog` 只需要两个 JSON 文件。声明 `minAppVersion` 为 `4.10.0`，保留内置页面、背景与明暗开关。已有完整或局部主题可直接合并 `theme.json.dialog`。主题选择位一次只能启用一个完整、局部或配色主题，独立启动动画另选。交付时提供 `plugin.json` 和 `theme.json` 打成的 ZIP。本地也能导入独立样式的 `theme.json`。
+
+- 先设通用 `button`、`title`、`body`，再用 `confirm`、`cancel`、`danger` 区分动作。单个按钮按原始名称或选项 ID 写入 `actions`，可改文字、图标及位置、尺寸、边框、悬停、按下和禁用状态。业务回调按原始动作执行。
+- `dark` 覆盖暗色字段，`variants` 按窗口标识单独配置，`byTitle` 按窗口打开时的原标题细调。用 `node scripts/author.js theme dialogs` 查完整字段与范围，见[全局弹窗示例和优先级](theme-self-draw.md#全局弹窗)。
+- 编辑器在激活后按需读取 `await whale.dialogs.catalog()`，利用字段表生成控件。拖动滑杆时用 `whale.dialogs.resolve({dark, style}, variant, title)` 在本地合成草稿，保存时再调 `configure`。请先检测方法是否存在。随包的[编辑器实例](../assets/theme-dev/templates/whalehaus/ui/dialog-studio.js)演示了二十组控件、按原标题和原按钮名局部修改、还原单个字段与整个窗口。
+- 交互页按 `capabilities.get()` 返回的 `dialogStyle` 和 `dialogs` 能力使用 `whale.dialogs.get/configure`、`alert/confirm/prompt/choice`。自绘 HTML 可调用 `decorate` 保留自己的事件与布局。系统文件选择器、托盘原生菜单等由操作系统负责。
+- 在 4.10 配套版中，用户启用主题后直接使用清单声明的能力。样式和页面操作无需额外主题授权。写入或执行命令时，从可见页面的点击或按键直接调用，每次输入对应一次请求。保留原版的风险提示、未保存内容处理、目标选择和取消路径。不要将 SDK 调用绑定到加载、轮询或定时器。
+- 交付前检查默认、覆盖和恢复三种状态，分别测试明暗、窄窗、长文、多按钮、键盘取消、返回值及禁用按钮。检查风险提示仍可阅读，主题切换后不残留上一个主题的样式。
 
 ## 制作能直接编辑的完整主题
 
 Skill 自带新版开发工具，无需克隆主仓库、安装 Flutter 或执行 npm install。在 Skill 根目录运行下面的命令，建议使用 Node.js 22 或更高版本。
 
 ```powershell
-node scripts/author.js init ../my-desk theme-workspace
+node scripts/author.js init ../my-desk theme-selfdraw
 node scripts/author.js theme list 图库
-node scripts/author.js theme list settings.api.chat
+node scripts/author.js theme inspect settings.api.chat
 node scripts/author.js theme serve ../my-desk 4173
 ```
 
-浏览器打开 http://127.0.0.1:4173 ，修改 `ui/` 后查看预览。离开 Skill 目录后，项目内可直接运行 `node .whale-dev/theme-dev.js serve . 4173` 或 `node .whale-dev/theme-dev.js list importLocal`。按 Ctrl+C 停止服务。再用 Skill 的 `test`、`market-check`、`pack` 和 `trial` 校验作品。预览使用模拟数据，客户端另测授权、状态、保存和恢复。
+浏览器打开 http://127.0.0.1:4173 ，修改 `ui/` 后查看预览。离开 Skill 目录后，项目内可直接运行 `node .whale-dev/theme-dev.js serve . 4173` 或 `node .whale-dev/theme-dev.js list importLocal`。按 Ctrl+C 停止服务。再用 Skill 的 `test`、`market-check`、`pack` 和 `trial` 校验作品。预览使用模拟数据，客户端另测交互、状态、保存和恢复。
 
-先看[功能区制作指南](theme-workspace.md)和[模板入口](../assets/theme-dev/templates/html-workspace-theme/ui/app.js)。在绑定 `whale.features.bind(document)` 的页面上可添加 `<button data-whale-run="stickers.packs#importLocal">导入表情包</button>`，也能调用 `whale.features.run('plugins.plugins','settings')` 选择插件并打开设置。运行期间由用户在宿主确认操作，密钥和人员选择留在宿主。直接读取或更新布尔和数字字段时另查 `fields` 列表的 `direct` 与授权。
+自绘页面先看[页面生命周期与命令](theme-self-draw.md)。用 `node scripts/author.js theme inspect <分区ID>` 核对权限、字段与操作。启动动画单独管理，读[启动页与媒体](theme-startup.md)。
 
-开发工具脚本 `scripts/theme-dev.js` 也可单独使用。运行 `node scripts/theme-dev.js init ../my-desk workspace` 可选 `workspace`、`full`、`light`、`minimal`、`partial`、`color`。其中 `light` 是简洁的 HTML 工作台，`color` 才是纯配色。项目内含 `.whale-dev/whale.d.ts`、预览脚本和命令目录。不要把 `.whale-dev` 提交为投稿源码或打进主题 ZIP。
+使用 `theme-workspace` 时先看[功能区制作指南](theme-workspace.md)和[模板入口](../assets/theme-dev/templates/html-workspace-theme/ui/app.js)。在绑定 `whale.features.bind(document)` 的页面上可添加 `<button data-whale-run="stickers.packs#importLocal">导入表情包</button>`，也能调用 `whale.features.run('plugins.plugins','settings')` 选择插件并打开设置。运行期间由用户直接触发操作，密钥和人员选择留在宿主。直接读取或更新布尔和数字字段时另查 `fields` 列表的 `direct` 与授权。
 
-普通 4.9.3 使用 SDK 1.0。仅面向已将 SDK 1.1 移植到 4.9.3 的配套启动器时，可在独立工程中声明 `minAppVersion: "4.9.3"` 并本地验证、打包、安装。公开市场的功能区主题从 4.10.0 开始，`market-check` 会检查这一要求。客户端尚未提供 SDK 1.1 时不要声称该功能已正式发布。
+开发工具脚本 `scripts/theme-dev.js` 也可单独使用。运行 `node scripts/theme-dev.js init ../my-desk workspace` 可选 `selfdraw`、`whalehaus`、`startup`、`dialog`、`workspace`、`full`、`light`、`minimal`、`partial`、`color`。其中 `light` 是简洁的 HTML 工作台，`color` 才是纯配色。项目内含 `.whale-dev/whale.d.ts`、预览脚本和命令目录。不要把 `.whale-dev` 提交为投稿源码或打进主题 ZIP。
+
+面向 4.10.0 配套启动器开发。SDK 1.1 的自绘能力需在激活后检查 `pageModels`。新模板不适配 4.9 系列，不降低版本声明以绕过市场检查。
 
 ## 从项目到 ZIP
 
@@ -69,37 +95,42 @@ node $cli trial mist-desk-1.0.0.zip
 
 ## 局部页面
 
-从 [状态页](../assets/templates/theme-partial/ui/status.html) 和 [脚本](../assets/templates/theme-partial/ui/status.js) 开始。`ui` 只放 `surfaces` 和可选 `chrome`，不要填 `layout: "partial"` 或 `assets`。局部 HTML 把 CSS 写在入口内，脚本用每项的 `script` 声明，避免引用 WebView 无法加载的独立文件。
+从 [状态页](../assets/templates/theme-partial/ui/status.html) 和 [脚本](../assets/templates/theme-partial/ui/status.js) 开始。局部页通过 `ui.surfaces` 配置，省略 `ui.layout`。4.10 可由 `ui.assets` 声明多个页面共享的样式、字体和脚本。入口脚本由各项的 `script` 声明。同一文件不能同时作为入口和附加资源。
 
-- `surfaces` 有 1–10 项，每项使用 `page` 或 `pages`，目标不能重复。支持 `status/persona/stickers/voice/moments/reminders/bridge/diagnostics/plugins/settings`。`themes` 只能导航打开。
+- `surfaces` 有 1–12 项，每项使用 `page` 或 `pages`，目标不能重复。支持 `status/persona/stickers/voice/moments/reminders/bridge/diagnostics/plugins/settings`。`themes` 只能导航打开。
 - `mode: "replace"` 接管目标页主体，保留可用内容和原生入口。`overlay` 会叠在原生页面上，需检查点击和滚动。`pages: ["*"]` 会覆盖全部可替换页面，不能再列其他目标。仅换皮时直接去掉 `surfaces`，勿用空 HTML 覆盖。
-- `engine` 可为 `html`、`widget` 或 `dart`。HTML 明写 `engine: "html"`。非 HTML 入口还要核对目标端引擎和文档格式，宿主 widget 文档上限 512 KiB。
+- HTML 入口一般使用 `html`。声明 `webview2` 会将目标限制到 Windows 4.10。`startup` 只能独占一个无权限的替换页，不能附加壁纸或系统控件。非 HTML 入口还要核对目标端引擎和文档格式，宿主 widget 文档上限 512 KiB。
 
 ## 完整 HTML 与主题 SDK
 
-[完整示例](../assets/templates/theme-full/ui/index.html) 的 `ui` 只接受以下字段。`layout/engine/entry/fallback` 必填。不能混入 `chrome` 或 `surfaces`。
+[完整示例](../assets/templates/theme-full/ui/index.html) 的 `ui` 只接受以下字段。`layout/engine/entry/fallback` 必填。完整布局不混入 `surfaces`。声明 `features.embed` 后可使用宿主支持的 `chrome`。
 
 ```json
 {"layout":"full","engine":"html","entry":"ui/index.html","script":"ui/app.js","fallback":"native","assets":["ui/style.css"]}
 ```
 
-入口用 `.html`，主脚本用 `.js`。`assets` 最多 50 个额外资源，可含 CSS、JS、PNG、JPEG、GIF、WebP、SVG、WOFF、WOFF2、TTF。逐项列出并去重。HTML 按入口所在目录写 `href="style.css"`，清单按包根写 `ui/style.css`。主脚本由宿主在页面加载后执行一次，不再写 `<script src="app.js">`，也不要只监听可能已触发的 `DOMContentLoaded`。WebView 禁止联网，避免 CDN、远程字体、直接访问内核、动态求值和内嵌外站。
+入口用 `.html`，主脚本用 `.js`。`assets` 最多声明 50 个额外资源，包括 CSS、JS、PNG、JPEG、GIF、WebP、SVG、WOFF、WOFF2 和 TTF。逐项列出并去重。
+
+4.10 支持以 `.htm` 作为完整主题入口，还可添加 MJS、OTF、ICO 和 AVIF。附加的 HTML、HTM、JSON 与 TXT 文件须为 UTF-8，单个上限 256 KiB。用 `whale.assets.readText(path)` 与 `readJson(path)` 读取。MP4 和 WebM 只允许放在独立启动页内。这些扩展、非完整布局中的外部资源和 `webview2` 需要 `minAppVersion` 至少为 `4.10.0`。
+
+HTML 按入口所在目录写 `href="style.css"`，清单按包根写 `ui/style.css`。主脚本由宿主在页面加载后执行一次，不再写 `<script src="app.js">`，也不要只监听可能已触发的 `DOMContentLoaded`。WebView 禁止联网，避免 CDN、远程字体、直接访问内核、动态求值和内嵌外站。
 
 按 [工作台脚本](../assets/templates/theme-full/ui/app.js) 的顺序处理启动和恢复。
 
 1. 使用宿主注入的 `window.whale`，等待 `await whale.ready()`。候选预加载只读初始化信息，如 `runtime.getStatus()`、`navigation.getCurrent()` 和 `capabilities.get()`。不要等待用户输入、业务查询或写操作。
 2. 渲染首屏，注册必要事件，再 `await whale.theme.ready()`。初始化失败时显示恢复提示，不上报成功。完整布局候选超时或加载失败应保留旧主题。不要把模拟 SDK 装进 ZIP。
 3. 激活后再查询所需能力并开放操作。`navigation.openNative('themes')` 打开原生主题页。`navigation.navigate(page)` 保持主题呈现，完整布局需订阅 `navigation.changed` 自行切换面板。组件重复装载时用 `events.on` 返回的函数取消前一次订阅。
-4. `theme.json.permissions` 只声明实际用到的权限，基本权限查 `registry.themes.packageSchema.permissions`，功能区和字段权限查 [SDK 目录](../assets/theme-dev/catalog.json) 的 `permissions`。示例只读运行状态并导航。业务写入由用户触发，等待原生确认和结果，拒绝、过期或失败时保留草稿。语音、人设、朋友圈、提醒和桥接等见[宿主能力](host-capabilities.md)。
+4. `theme.json.permissions` 只声明实际用到的权限，基本权限查 `registry.themes.packageSchema.permissions`，功能区和字段权限查 [SDK 目录](../assets/theme-dev/catalog.json) 的 `permissions`。示例只读运行状态并导航。业务写入由用户触发，等原版操作完成后再更新状态。取消、过期或失败时保留草稿。语音、人设、朋友圈、提醒和桥接等见[宿主能力](host-capabilities.md)。
 5. 可选 `theme.json.settings` 最多 50 项，`key` 唯一，匹配 `^[a-zA-Z][a-zA-Z0-9_]{0,47}$`，`label` 1–80 字符。`boolean` 只给布尔默认值，`number` 给有限的 `min ≤ default ≤ max`。例如 `{"key":"compact","type":"boolean","label":"紧凑视图","default":false}`。用 `storage` 权限和 `whale.storage.get/set` 读写主题偏好，首次读取提供默认值。`settings.read/write` 用于宿主外观设置。
 
 | 主题权限 | JavaScript 接口与范围 |
 | --- | --- |
-| `features.embed` | 在 Windows 完整 HTML 主题内挂载编辑区、系统工具栏、定位设置字段。 |
-| `features.invoke` | 请求可见功能区的操作，依赖 `features.embed` 和用户确认。 |
-| `settings.fields.read`、`settings.fields.write` | 读取和申请更新公开的数值与布尔字段，依赖 `features.embed`。 |
+| `features.embed` | 读取自绘目录和分区，或在 Windows 完整 HTML 主题内挂载编辑区、系统工具栏和定位设置字段。 |
+| `features.invoke` | 请求可见功能区的操作，依赖 `features.embed` 和用户操作。 |
+| `settings.fields.read`、`settings.fields.write` | 读取和申请更新公开字段，业务分区需附加对应的读写权限。 |
+| `stickers.preview` | 配合 `stickers.read` 接收可见条目的小尺寸预览，每批至多 8 张。 |
 | `stickers.read` | `whale.stickers.getStatus()` 返回分类计数，`whale.stickers.list({limit, category})` 返回逻辑标识、分类与标签；列表最多 100 项，不提供图片正文或本地路径。 |
-| `stickers.write` | `whale.stickers.rescan()` 请求宿主确认后重新扫描图库；声明权限不代表可以静默执行。 |
+| `stickers.write` | `whale.stickers.rescan()` 从用户点击或按键直接触发重新扫描。后台调用会被拒绝。 |
 | `diagnostics.read` | `whale.diagnostics.summary()` 读取固定运行状态、桥接状态与脱敏计数，不读取日志正文、账号、凭据或本地路径。 |
 | `plugins.read` | `whale.plugins.list({limit})` 最多返回 100 项，仅含 `id/name/version/kind/enabled`；不返回完整清单、插件配置或安装路径。 |
 
@@ -142,6 +173,7 @@ node $cli trial mist-desk-1.0.0.zip
 | `controls.button.radius` / `controls.input.radius` | number，0–28 |
 | `controls.button.height` | number，28–72 |
 | `controls.input.height` | number，28–72；严格固定所有单行输入框高度。多行输入框不使用该高度，继续按内容自适应 |
+| `controls.checkbox.style` | `box` 或 `switch` |
 | `controls.checkbox.size` / `controls.checkbox.radius` / `controls.checkbox.gap` | number；分别为 12–28 / 0–12 / 2–20 |
 | `controls.dropdown.height` / `controls.dropdown.radius` / `controls.dropdown.padding` | number；分别为 28–72 / 0–28 / 4–24 |
 | `controls.slider.trackHeight` / `controls.slider.thumbRadius` | number；分别为 2–12 / 6–18 |
@@ -152,10 +184,20 @@ node $cli trial mist-desk-1.0.0.zip
 
 ## 维护者同步开发工具
 
-仅在维护市场 Skill 时，从市场仓库根目录运行 `node scripts/sync-theme-sdk.js <启动器源码目录> <已确认的提交>`。它复用启动器作者工具、示例、类型、预览 SDK 和文档，同时复制本仓库的校验器并刷新 `source.json`。检查变更范围后运行 `node scripts/skills/whale-plugin-author/scripts/verify-sources.js .` 和 `node --test tests/theme-html.test.js`。普通作者使用安装后的 Skill 即可。
+维护市场 Skill 时，先审核启动器差异。在市场根目录依次对同一固定提交执行下面的命令。
+
+~~~sh
+node scripts/sync-plugin-protocol.js <启动器源码目录> <提交>
+node scripts/sync-theme-sdk.js <启动器源码目录> <提交>
+node scripts/check-host-contract.js <匹配该提交的启动器工作树>
+node scripts/skills/whale-plugin-author/scripts/verify-sources.js .
+node scripts/test.js
+~~~
+
+`contentHashes` 以 LF 换行核对文本，`binaryHashes` 逐字节核对图片、字体和视频。新增接口时核对目录、权限、模拟 SDK、类型声明、示例和测试。保留每个主题独立选择布局及动效的能力。普通作者可直接使用独立的 Skill。
 
 ## 验收与投稿
 
 - 先读自己准备执行的项目测试。HTML 模板的 `node test.js` 用模拟 SDK 验证状态更新、就绪和跳转，改页面时一并更新测试。`author.js test/trial` 只做结构检查，不执行主题。`market-check` 另用 Python 校验清单、布局下限、资源和展示资料。单独 `pack` 成功不能代替它。
-- 经授权在客户端安装后，到「外观与主题」应用。检查窄窗口、滚动和键盘焦点、原生页退路、权限拒绝、重启重载、更新与恢复。壁纸不能遮挡交互，局部页逐一确认未覆盖页面仍能使用，完整页检查脚本失败能否恢复。仅有静态检查时写明未验证客户端渲染。
+- 经授权在客户端安装后，到「外观与主题」应用。检查窄窗口、滚动和键盘焦点、原生页退路、权限拒绝、重启重载、更新与恢复。壁纸不能遮挡交互。局部页逐一确认未覆盖页面仍能使用，完整页检查脚本失败能否恢复。仅有静态检查时写明未验证客户端渲染。
 - 交付源码、版本与最低客户端、声明权限及原因、固定版本 ZIP 和 `pack` 输出的 SHA-256。用户明确要求投稿时，按[投稿指南](submission.md)运行 `node scripts/submit.js plugins/<id>`。它会自行打包并校验真实 ZIP、源码字节一致性和禁用 API。此前独立制作的 ZIP 保留在市场 `packages/` 之外。

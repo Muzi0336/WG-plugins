@@ -30,6 +30,11 @@ class InstallTests(unittest.TestCase):
         result=i.install(self.dest,get=self.get)
         self.assertEqual(result['commit'],self.sha)
         self.assertEqual((self.dest/'whale-plugin-author'/'SKILL.md').read_bytes(),self.files['SKILL.md'])
+    def test_media_byte_drift_before_staging(self):
+        name='assets/theme-dev/templates/html-startup-theme/ui/orbit.mp4'
+        self.files[name]+=b'\r\n'
+        with self.assertRaisesRegex(ValueError,'binary integrity mismatch'):i.install(self.dest,get=self.get)
+        self.assertFalse((self.dest/'whale-plugin-author').exists())
     def test_network_failure(self):
         def broken(url):
             if 'raw.githubusercontent' in url:raise OSError('synthetic network failure')

@@ -1,5 +1,5 @@
 {
-  "version": "1.7.0",
+  "version": "1.11.0",
   "stickerHost": {
     "commit": "fd9c723a0601e4061a39b5e1a10f1380130c5074",
     "repo": "https://github.com/Banan1cee/whale_girl",
@@ -11,13 +11,13 @@
   },
   "host": {
     "repo": "https://github.com/Banan1cee/whale_girl",
-    "commit": "e1a981d770d53be9e4f20b1b59d8a8098d161a9c",
+    "commit": "f3c8e8f31f41498cd92dcd17a2a66837810e90d3",
     "path": "src/services/pluginProtocolRegistry.json",
-    "sha256": "7ce62bc2792d185b2b19cb05ae0c1003c27f5d33f588718d2a4e109bec0a8e8c",
-    "copiedAt": "2026-12-30",
+    "sha256": "96773c3369c037537728902b33846a35cd3ca050e6af24835760b9ff2f7c5f59",
+    "copiedAt": "2026-12-31",
     "commitNote": "按固定宿主提交同步注册表、清单和接口校验以及受限 Wasm 实现。作者文档按当前市场规则维护。"
   },
-  "marketCommit": "84e6295a2795148baadf589bc1e324ecf4bbd71f2fbf9225b084c3482f80ba25",
+  "marketCommit": "8100811d1f721af1f7cfd48c2aa2506b0a123445f3b1d2e0390ff62406a704c0",
   "upstream": [
     {
       "source": "scripts/plugin-cli.js",
@@ -29,19 +29,19 @@
       "source": "src/services/pluginProtocol.js",
       "file": "scripts/lib/pluginProtocol.js",
       "sha256": "6e570ff9480749b606a2b973a337688726c7f55ea2e8183f19350da9ae4c7188",
-      "commit": "e1a981d770d53be9e4f20b1b59d8a8098d161a9c"
+      "commit": "f3c8e8f31f41498cd92dcd17a2a66837810e90d3"
     },
     {
       "source": "src/services/unifiedWasm.js",
       "file": "scripts/lib/unifiedWasm.js",
       "sha256": "310efc7c79f9a477835494126dde17ac29e61c44b9ab950c9b484fd53a4a4a4c",
-      "commit": "e1a981d770d53be9e4f20b1b59d8a8098d161a9c"
+      "commit": "f3c8e8f31f41498cd92dcd17a2a66837810e90d3"
     },
     {
       "source": "src/services/pluginProtocolRegistry.json",
       "file": "scripts/lib/pluginProtocolRegistry.json",
-      "sha256": "7ce62bc2792d185b2b19cb05ae0c1003c27f5d33f588718d2a4e109bec0a8e8c",
-      "commit": "e1a981d770d53be9e4f20b1b59d8a8098d161a9c"
+      "sha256": "96773c3369c037537728902b33846a35cd3ca050e6af24835760b9ff2f7c5f59",
+      "commit": "f3c8e8f31f41498cd92dcd17a2a66837810e90d3"
     },
     {
       "source": "docs/插件协议.md",
@@ -53,7 +53,7 @@
       "file": "scripts/lib/capabilitySchema.js",
       "source": "src/services/capabilitySchema.js",
       "sha256": "75003ab4a5db6537750af4c70586e686cbb045181111450cbf535856b14321ae",
-      "commit": "e1a981d770d53be9e4f20b1b59d8a8098d161a9c"
+      "commit": "f3c8e8f31f41498cd92dcd17a2a66837810e90d3"
     }
   ],
   "adaptations": [
@@ -76,11 +76,11 @@
     },
     {
       "file": "validate.py",
-      "sha256": "90523ff6b5ce4037b313d9799df605e9ab446732b4e3f2f4f2f1c49672cec0a6"
+      "sha256": "d98617e7dc91b887dca86d327a249056f184009d3562c49aafba4885a292a079"
     },
     {
       "file": "protocol.json",
-      "sha256": "c4cfa5f81dc57b18c5e8d8742c58e09d961863d80a9f5b01177d4918f6433165"
+      "sha256": "46677ef0a7120e8ce2597d55f9ab8a7c28cdb10ec67ab105fa5eb02957f3a83c"
     },
     {
       "file": "docs/submission.md",
@@ -105,8 +105,8 @@
   ],
   "contentHashes": {
     "LICENSE": "7859fd3e0031dae28e146820427050c1976843048b4f43c7cb6ee0b241c8791c",
-    "SKILL.md": "ee8522812007cc6c9504168c79f2b813001b024df677ae2cb1599cbe661fe1a9",
-    "agents/openai.yaml": "7954418da21e09248355259f3da1565ae9490183b3203e00f8ecbbb1643822fe",
+    "SKILL.md": "6841335095ce41fe4168bf56fc8387df98be50c1dcc1e6d603a71a237669b61d",
+    "agents/openai.yaml": "d21783c92c04132aadf134c234664f8c981d9db4062bbce368fb19f40417b2a6",
     "assets/templates/1/README.md": "00451dc54de6f51e9ed46a91809d5b2772cda3966143bb450c408bcd304194b4",
     "assets/templates/1/build-c.js": "41baeef07bb0f52dca1c8dba44dc4f5e5dc10598285de12fca9aff507c9e4b96",
     "assets/templates/1/build.js": "8b5ee52b8cf465ee7ff2cf34cb656881c90071a9acc5afb7283be67c862af984",
@@ -173,11 +173,14 @@
     "assets/templates/theme/plugin.json": "3916eca13c3b5cb51ccca9e1c68c190d5ffc0ef45d78ff60fc774d79e7b760f3",
     "assets/templates/theme/test.js": "bfc492816c18d0b889b0ee589cde053e83d78ae614e03a32ad80970c05f52595",
     "assets/templates/theme/theme.json": "3358c4d57f574b293d005c2b1b232738930b3ee4754cd5676abda3075a35ea53",
-    "assets/theme-dev/catalog.json": "f226e5889806a90bed13cd020389d740b92c88ba9850cdd5403eae12a37ae9ad",
-    "assets/theme-dev/feature-sdk.txt": "b67a9ef8d76878240389a99860a4882eddfdf383c86ccd05e4cfd71d61f847d7",
-    "assets/theme-dev/mock-sdk.js": "66a40a31dab149ada322db83b7d9859abce9a5f67972f9ff38d77f79e962a93b",
+    "assets/theme-dev/action-labels.json": "ef4c3fc557f14df03221f6dabe11a5796ca91c730472a15112b7e82b358968bc",
+    "assets/theme-dev/catalog.json": "df4e0fd0802657d1105160c46cab66efe9c657a677d61e329492fce775532624",
+    "assets/theme-dev/feature-sdk.txt": "e99a5d11a5dfcd9a47d770e122764b2e89dd292572c0ca87814dff8d20aa3b6d",
+    "assets/theme-dev/mock-sdk.js": "d040fbdbd082ccd0f45aacfb61ef40ae81888ad1b7a4c584595171a5be82916e",
     "assets/theme-dev/templates/color-theme/plugin.json": "e55b38bac513a472f008451a69dd779896b115ba2c58027f2f20714bfa6b64da",
     "assets/theme-dev/templates/color-theme/theme.json": "268adc52ef682c0dc204b4c60da85bc649e814f17ec53275109de78b830bd3fb",
+    "assets/theme-dev/templates/dialog-theme/plugin.json": "ced5143c088da44863953995c1978989678d746d436a65f8ea280bb5e2a3d3b4",
+    "assets/theme-dev/templates/dialog-theme/theme.json": "cece70df55f80ccaef0706721322dfc88058e2d1c6e7da526046e6380e488564",
     "assets/theme-dev/templates/html-full-theme/plugin.json": "86d5d0c5b07139f623ab9326f7cb8dffab62ddcc01b51731bb555fa15a38ba5f",
     "assets/theme-dev/templates/html-full-theme/theme.json": "f3632bb319db2e8973870a69813984629a44a43e06b2b8122f9c42f8f2c8d5d9",
     "assets/theme-dev/templates/html-full-theme/ui/app.js": "c4abb0361b562a0e4950e366ee55ac3d13fc8a1cc038b8b7d18c9b5a23e04f45",
@@ -199,13 +202,34 @@
     "assets/theme-dev/templates/html-partial-theme/ui/app.js": "034b89fa1394588a0c2e00e33538fd347b93403f95c92eb6eed7bfbf09ba3679",
     "assets/theme-dev/templates/html-partial-theme/ui/settings.html": "e311b788fb6f49d561b9f4b6cf45891b3655edde1f649d9323c53d9226afced3",
     "assets/theme-dev/templates/html-partial-theme/ui/status.html": "e670fe9420feaf04d9e2b100fb39868891dbd1d3059a23e98c430e8308ed19d9",
+    "assets/theme-dev/templates/html-selfdraw-theme/plugin.json": "ec05f0ae3086b3d80eb86970038046931745a6cb902dc6bb041c6fbc33e2fb8f",
+    "assets/theme-dev/templates/html-selfdraw-theme/theme.json": "cfcadcbc3e8a7f081909437a37314a1d552e671f6dec497ec086cc27e2ba87e6",
+    "assets/theme-dev/templates/html-selfdraw-theme/ui/app.js": "00bc522404cff2ba1b2b55110e28cace0d0a51e8e99cae18381aff375f9d4c7b",
+    "assets/theme-dev/templates/html-selfdraw-theme/ui/index.html": "651a57c9ad830cf824d578cf4f84948436f1eb9a5e6185b0cd2a6e03e56e1e6f",
+    "assets/theme-dev/templates/html-selfdraw-theme/ui/style.css": "f75d56660fe6b2086a85f0b6db9eec648b0e2a298fc8f37ad662d52b77d55f21",
+    "assets/theme-dev/templates/html-startup-theme/plugin.json": "f322de2b4d3b36fde6d1d8fd42e58a9257bbd1d5c99760212395bdb0910d7f51",
+    "assets/theme-dev/templates/html-startup-theme/theme.json": "b10b733f829e5c62e081c1ca931fe96eebeffc94b9617bdb97bafafb616d534f",
+    "assets/theme-dev/templates/html-startup-theme/ui/index.html": "055ff2f2cc587bfb4627809c5b566f202991bda7295e6248c702e4f0c5f89733",
     "assets/theme-dev/templates/html-workspace-theme/plugin.json": "15faba5e857bae20a8553a31fe8e6cc7bb7b7c1a45d72020f60cfd55acbd9203",
     "assets/theme-dev/templates/html-workspace-theme/theme.json": "547741bfabac4e6b7cd3baba5a157251002964e397fea06d6127e4b55837dfa9",
     "assets/theme-dev/templates/html-workspace-theme/ui/app.js": "a00efedc6d94c82325150fee6c015e083906e26a8ace36b80e28077d152262bc",
     "assets/theme-dev/templates/html-workspace-theme/ui/index.html": "35e637fee85a66088e5422102e8796eb7c78206a87888ac1761151da9fbf8389",
     "assets/theme-dev/templates/html-workspace-theme/ui/style.css": "bda0b4302f71eb427ad8b2203da784ea848aec571df8e46ce8bb2d8a2fce88fa",
-    "assets/theme-dev/whale.d.ts": "a77652d7f8fd62694036c80ee2bd4b297a5f79d4ca2803a066d94a3d01ec439f",
-    "protocol.json": "c4cfa5f81dc57b18c5e8d8742c58e09d961863d80a9f5b01177d4918f6433165",
+    "assets/theme-dev/templates/whalehaus/plugin.json": "f75f4ff1b2c921b3028faf5c7fa3ab672563f9c8c80bad053939d58f801c0af6",
+    "assets/theme-dev/templates/whalehaus/theme.json": "ae393baff26274f71f7f28b688f6f92f9cb68ef2c8a208a86b8f1f32ce7341a5",
+    "assets/theme-dev/templates/whalehaus/ui/app.js": "f8b1ced37240437203b21d2e0e0521809e1f5f839a10b957834ab3350cf9fa3a",
+    "assets/theme-dev/templates/whalehaus/ui/controls.js": "10cf5ae83c4a8d5f0f9ebc52ee6c455012149acef48cd8840605d6212008859b",
+    "assets/theme-dev/templates/whalehaus/ui/dialog-studio.css": "774527b234b1c7111cf6ef0a57b72b5dc7a33ff550df52624f3f351f4ef655e4",
+    "assets/theme-dev/templates/whalehaus/ui/dialog-studio.js": "bbe62546e92f8ba96631e6f25fdd22b4ad484a0d98b6bc6c3888f1abe7071457",
+    "assets/theme-dev/templates/whalehaus/ui/index.html": "f166b8dca54d89f34e1fc50a6028da2a02a3c3c8c5969ecca0eb0090131613c4",
+    "assets/theme-dev/templates/whalehaus/ui/liquid-glass.css": "23739c286f71853e32e18112032125c68c0b4d2cbb9fa2e2897f913bdbf46e98",
+    "assets/theme-dev/templates/whalehaus/ui/liquid-glass.js": "c1b0e6fd0055bd317d810c9dddd3950fe99b3131e227f1ff32a3d7df4c37edd3",
+    "assets/theme-dev/templates/whalehaus/ui/style.css": "13af3d8f03c54a3a63c514b852b17970c56757307188612955b0d64f2783ea97",
+    "assets/theme-dev/templates/whalehaus/ui/workbench.css": "9ebd223795e9e8839b763c19df0ffa8058bce8beaa30c678fe485f2459897797",
+    "assets/theme-dev/templates/whalehaus/ui/workbench.js": "a7858db391382f2e617f94a8f692ed0598ccc0f58cc684d9760db3199b3c7ddc",
+    "assets/theme-dev/templates/whalehaus/ui/workspace.css": "eb453cece10bca8a669fe84f603f317e2dfffaf1f6f23059c9e7d0de0a439134",
+    "assets/theme-dev/whale.d.ts": "f424d91aa7ac05e1e6b5c497c78e4bdd545cdb271f0fedebf26a5832b628ebba",
+    "protocol.json": "46677ef0a7120e8ce2597d55f9ab8a7c28cdb10ec67ab105fa5eb02957f3a83c",
     "references/adaptation.md": "e5febaecea8231ac743f05825fb6335cb534fb1ab8c594e0ae4c3a64f1a920de",
     "references/agent-tools.md": "aa8eadb6124352e506b6afc3edb7ce69e8d89d15c253538fda593680bb28447d",
     "references/authoring.md": "6eaa23b737a9a9457b0d338e6b62e36bfa4bd90f215119691f8a351b6c396581",
@@ -216,36 +240,48 @@
     "references/protocol.md": "25ce5d97a992a16b6778599441ea71bb0b53cb6a37630fa9d2e6572eaeb9abc5",
     "references/sticker-packs.md": "a51571b3cc647746be6079ab7ab9871fcdb6110e51ce95eb6a3f28688e8203ee",
     "references/submission.md": "c52ef274ccfa081a794e666b80f120e54939ac1b862c07e98dcaec82d71965c6",
-    "references/theme-packs.md": "1052a758c65c59336a621a87c0c214928d8d9e1bdbd55166e8fa11af11581300",
-    "references/theme-workspace.md": "2566c557ce7f11147eecf4aa7ba83797bb6a41abe0cd8eda897bab6c1e5d9d94",
+    "references/theme-packs.md": "07599a2ac734981c9a5243a7cff13592b90119448989767c0c0a9a3d282fa9a1",
+    "references/theme-self-draw.md": "13972125ba297bf9ad9c84e1926c90a4c53297408d1651dc3edf8418250eb7fb",
+    "references/theme-startup.md": "0868c54f6c6ae81c55ac4ba5a48e58bfecc017a202810597e7f6787895b9df73",
+    "references/theme-workspace.md": "1248d1b81969b4d6453cf04d8d7e37bd9c82d5bf3a6609d0250376491c522ec0",
     "references/workflow.md": "4e74fee08f01a1cdffc1a8914dcc5d39c8880782fe4a593057c41f545ced1f51",
-    "scripts/author.js": "f11e78771c76652a60836a14cc2b0a608ea54c57c4402567e1af4156addecaf5",
-    "scripts/install.py": "d8b408536ac0b52f537185fc5a36e7ccf76416240654614983f130571517defd",
+    "scripts/author.js": "0cd10d90f467bfe2d57a928c13ff75f72fe4443cb08411f1765a38a5a0ce17ec",
+    "scripts/install.py": "e2fba789395e5c9a6a65b16769c6c5d4dfceda3350c7a49f4822683bb58e807d",
     "scripts/lib/adapters/stickerPackArchive.js": "14eb4346c9385a10a58f7de10d6b70180aeb72c4ef73d1aee9430708088f98e8",
     "scripts/lib/capabilitySchema.js": "75003ab4a5db6537750af4c70586e686cbb045181111450cbf535856b14321ae",
     "scripts/lib/core/stickerVectors.js": "6344cd52e6656c5ee781c9eceb9da944ff38702285300751ff1b48ad9638a8fc",
     "scripts/lib/host-cli.js": "13b0e4559719f0f8c444c73350551248fd3c0e135d0daf19141432a9f6ca02bc",
     "scripts/lib/interfaces.js": "5f7c54ab749d69324e00f36225d739c7c42df5bd90f551bb7fbdbc9f2eb40db2",
     "scripts/lib/market-categories.json": "d63a3c7dcb919830583dd4a8424aea98d3f11e893ba16f903bef4ad8a53ca43f",
-    "scripts/lib/market-validate.py": "90523ff6b5ce4037b313d9799df605e9ab446732b4e3f2f4f2f1c49672cec0a6",
+    "scripts/lib/market-validate.py": "d98617e7dc91b887dca86d327a249056f184009d3562c49aafba4885a292a079",
     "scripts/lib/node-entry-warning.js": "ec3b77a8348069539b7ff3497de83a19ffb8d649860d45e07105105b5405a04d",
     "scripts/lib/pluginProtocol.js": "2fe870531b0ec38f9eb4275552ea37fb1f501322d440f0e640e106e6d3b99a9a",
-    "scripts/lib/pluginProtocolRegistry.json": "7ce62bc2792d185b2b19cb05ae0c1003c27f5d33f588718d2a4e109bec0a8e8c",
-    "scripts/lib/protocol.json": "c4cfa5f81dc57b18c5e8d8742c58e09d961863d80a9f5b01177d4918f6433165",
+    "scripts/lib/pluginProtocolRegistry.json": "96773c3369c037537728902b33846a35cd3ca050e6af24835760b9ff2f7c5f59",
+    "scripts/lib/protocol.json": "46677ef0a7120e8ce2597d55f9ab8a7c28cdb10ec67ab105fa5eb02957f3a83c",
     "scripts/lib/unifiedWasm.js": "310efc7c79f9a477835494126dde17ac29e61c44b9ab950c9b484fd53a4a4a4c",
-    "scripts/market-check.py": "12f7c37108c468723634389242f9a41e05689a3a19c6d46b88602efc0af1fecd",
+    "scripts/market-check.py": "0bef55e190ab7927bb03d60edc8bb6fd20585d0ac213a7b1d8127e731bde82dc",
     "scripts/select-level.js": "06b35331b99c60e5ad597a09f290c109eaed925feabb8c4d9e8041c96a7a9fa1",
     "scripts/stickers.js": "2bdec0812d6aa85ede72d30f302c47524bc508b5cc4dc62759011e4fffd221b1",
-    "scripts/theme-dev.js": "9df2c3ec71e10f4e870d7632cb69d56c9cc73b2bfb92c7756481f3a3f6ea3b06",
-    "scripts/verify-sources.js": "100b4f207e6b56c0be58fc5491b6ef0cedc1b87bd8a78585ec42c0daa7b9114a",
-    "verification.json": "43241a069b00a9eeec8e325dc0947783282d43913c892e87868362afe3935e77"
+    "scripts/theme-dev.js": "f3febcb7b388efbe8c4d2d874d13586920c8edd1caf6b03b2b43c85dbff3e6cf",
+    "scripts/verify-sources.js": "2842a04a7734e922b8aceea95daee3bfe290a8e990c47fc584f1b83d95d0b695",
+    "verification.json": "573137eef77a3d46c5391a321be47d4d686ee749c1838af02939592ae6a7a0ad"
   },
   "maintenancePathReason": "Trusted gate allows scripts/ maintenance paths, not a new top-level skills/ directory; no gate changes.",
   "themeSdk": {
     "repo": "https://github.com/Banan1cee/whale_girl",
-    "commit": "e1a981d770d53be9e4f20b1b59d8a8098d161a9c",
+    "commit": "f3c8e8f31f41498cd92dcd17a2a66837810e90d3",
     "hostVersion": "4.10.0",
     "sdk": "1.1.0",
-    "catalogSha256": "f226e5889806a90bed13cd020389d740b92c88ba9850cdd5403eae12a37ae9ad"
+    "catalogSha256": "df4e0fd0802657d1105160c46cab66efe9c657a677d61e329492fce775532624"
+  },
+  "binaryHashes": {
+    "assets/theme-dev/templates/html-startup-theme/ui/orbit.gif": "5d97b2dac3a884ed3673892d239c67ff74c864a84f8a02fce6afaf10d8b7cf62",
+    "assets/theme-dev/templates/html-startup-theme/ui/orbit.mp4": "47390d1353e86c7621f32d26e86fee491c4e34455bf74522b49f21222fe8ff5e",
+    "assets/theme-dev/templates/whalehaus/ui/cover.png": "8b79e64763bb6f057b0832733c88083b7f1d18691c0bcd52d96a664b2ce6b7e9",
+    "assets/theme-dev/templates/whalehaus/ui/daylight.png": "69403bd8eeb353ff4dc8b9aa0afe6faf4b463e44d7337c7bf6db1b8bfcc8b4e8",
+    "assets/theme-dev/templates/whalehaus/ui/jingjing.png": "68ee922aad81313749a65e9800cff1026dc1f0fd4762f414e940248ab5cd51be",
+    "assets/theme-dev/templates/whalehaus/ui/midnight.png": "df3ea7906f9813ef8d3a2d0eca78d6ba93e7faad9b452f33226da549835645a4",
+    "assets/theme-dev/templates/whalehaus/ui/preferences.webp": "8e7bd9997c405424358101b235551d47e86cf77896a8a130d8cf0042bd68ca23",
+    "assets/theme-dev/templates/whalehaus/ui/working.webp": "df584b6ab1c8e8a7ceb0a7d0f5a247d1e4ad7da736513a469a459f72564d06f6"
   }
 }

@@ -1,8 +1,8 @@
 ---
 name: whale-plugin-author
-description: 制作、测试、打包和投稿鲸鲸插件、主题包（壁纸、局部页、完整 HTML 工作台和 SDK 1.1 业务编辑区）及表情资源包。支持从图片和逐图标注离线生成语义向量、校验 whale-sticker-pack/1 ZIP。功能插件优先选择最低充分等级。
+description: 制作、测试、打包和投稿鲸鲸插件、主题包（配色、全局弹窗、开屏 GIF 与视频、自绘分区、完整工作台和 SDK 1.1 业务编辑区）及表情资源包。支持从图片和逐图标注离线生成语义向量、校验 whale-sticker-pack/1 ZIP。功能插件优先选择最低充分等级。
 metadata:
-  version: 1.7.0
+  version: 1.11.0
 ---
 
 # 鲸鲸插件作者
@@ -13,9 +13,22 @@ metadata:
 
 只改配色时选 `theme-color`。安装包只需要 `plugin.json` 和 `theme.json`，无需创建占位图片或 HTML。
 
-用户要制作鲸鲸主题包、皮肤、壁纸、局部页面或 HTML 工作台时，直接读[主题包制作与验收](references/theme-packs.md)。壁纸与外观用 `theme`，局部页用 `theme-partial`，普通 HTML 工作台用 `theme-full`。需要重做全部页面并在主题内使用原生功能时，选 `theme-workspace`，读[功能区、命令与设置字段](references/theme-workspace.md)。主题都用 `kind: "theme"`，不分级。先说明目标客户端、保留的原生功能、所需主题权限与验收范围。核对目标市场与客户端是否支持相应布局和 SDK。
+制作鲸鲸主题、皮肤、壁纸、启动页或 HTML 工作台时，先读[主题包制作与验收](references/theme-packs.md)。主题使用 `kind: "theme"`，不分插件等级。明确目标客户端、要保留的业务功能、权限和验收范围。4.10 的主题按能力检测，避免从版本号推断可用接口。
 
-本 Skill 已包含启动器的主题开发工具。用 `node scripts/author.js init <新目录> theme-workspace` 创建独立项目，`node scripts/author.js theme list <关键词>` 查功能、命令和字段，`node scripts/author.js theme serve <目录> 4173` 本地预览。工程内的 `.whale-dev` 可独立使用。业务操作优先用 SDK 声明式绑定、`whale.features` 和字段接口，保留原有授权与确认。模拟预览和 Windows 客户端分开验收。
+- 只改弹窗时，运行 `node scripts/author.js init my-dialog theme-dialog`，读[弹窗模板](references/theme-packs.md#只定制弹窗)和[全局弹窗接口](references/theme-self-draw.md#全局弹窗)。已有主题直接合并 `theme.json.dialog`。用 `node scripts/author.js theme dialogs button` 查按钮样式和文案，`dialogs routes` 查窗口标识。验证确认、取消、明暗模式和小窗口。
+- 4.10 配套版沿用原版操作。按需声明清单权限，启用后无需额外的主题授权。写入和命令从可见页面的用户操作直接发起。保留原有风险提示、校验和取消流程。
+- 要重做全部页面并保留业务能力，先读[自绘指南](references/theme-self-draw.md)，选 `theme-selfdraw`。自选页面结构、视觉、控件和动效库。用 `pages.describe` 读取当前分区，按 `editor` 选择普通命令或受保护的编辑步骤，写入由用户触发。完整参考工程可选 `theme-whalehaus`。其玻璃材质、人物和动效只在示例中使用。
+- 要复用原生表单，选 `theme-workspace`，读[功能区、命令与字段](references/theme-workspace.md)。可混合自绘与编辑器，切换时先处理草稿和释放旧句柄。
+- 壁纸与外观用 `theme`，局部页用 `theme-partial`，普通 HTML 工作台用 `theme-full`。
+启动动画使用 `node scripts/author.js init <新目录> theme-startup`，只面向 Windows 4.10 配套版。支持 GIF、静音 MP4、WebM 和真实加载阶段。读[启动动画和首屏交接](references/theme-startup.md#启动动画和首屏交接)，将启动页与主主题分别管理。不要加入固定播放时长或要求用户点击后才能进入。
+
+涉及内置主题时，先看[内置与下载主题的分工](references/theme-startup.md#内置主题与下载主题)。切换和恢复放在外观页，市场负责主题文件管理。
+
+界面切换用 `pages.prepare`、`render.createStage` 和 `theme.presented` 协调数据、布局与首屏。需要同步原生表单时，读[自定义动效与原生表单](references/theme-startup.md#自定义动效与原生表单)。性能采样可用 `performance.getMetrics`。避免每帧跨桥往返。按实际能力和减少动态效果偏好降级。
+
+随包开发工具可独立使用。运行 `node scripts/author.js init my-desk theme-selfdraw` 创建工程，`node scripts/author.js theme list 写日记时间` 查找字段，`node scripts/author.js theme inspect reminders.diary` 查看命令路径与权限，`node scripts/author.js theme serve my-desk 4173` 启动离线预览。交付前分别说明模拟验证和真实客户端验证范围。
+
+缺少通用业务接口时记录目标分区、输入输出和授权边界。用户已授权修改宿主时，在启动器补齐能力、权限、类型、模拟数据和回归，按固定提交同步开发工具。只制作主题时说明缺口，保留可用入口。禁止读取私有文件、抓取原生控件、模拟点击、绕过校验或把示例专用动效强加给其他主题。
 
 用户要分享图片、图意和向量，或投稿鲸鲸表情包时，直接读[表情资源包](references/sticker-packs.md)。用 `sticker-pack` 制作、`sticker-check` 校验。它是 `whale-sticker-pack/1` 纯数据 ZIP，不分级，不创建 `plugin.json`，不使用插件打包和投稿命令。默认本地处理，不上传原图。只在用户明确要求投稿时提交 `sticker-packs/<id>-<version>.zip`。
 
@@ -47,7 +60,7 @@ metadata:
 ## 插件和主题的制作步骤
 
 1. 定范围和等级，主题按[主题包指南](references/theme-packs.md)选择模板；插件选择 `assets/templates/1` 至 `4`。2 级只读 Agent 工具用 `agent-tool`；需要联网的 4 级 Agent 工具用 `agent-tool-node`；额外 Node 示例为 host-tool、scheduled-task，不能作为低等级需求的默认模板。
-2. 用 `scripts/author.js init <新目录> <theme|theme-partial|theme-full|theme-workspace|等级|agent-tool|agent-tool-node>` 初始化独立作者目录，修改清单、入口、设置和 README。功能插件按主要用途选择分类，用 `author.js categories` 查看取值，并用 `--category <id>` 写入 `market.json`。详见 [展示元数据](references/market.md#展示元数据)。
+2. 用 `scripts/author.js init <新目录> <theme|theme-partial|theme-full|theme-color|theme-selfdraw|theme-workspace|theme-startup|theme-whalehaus|等级|agent-tool|agent-tool-node>` 初始化独立作者目录，修改清单、入口、设置和 README。功能插件按主要用途选择分类，用 `author.js categories` 查看取值，并用 `--category <id>` 写入 `market.json`。详见 [展示元数据](references/market.md#展示元数据)。
 3. 用项目 build/test 验证真实行为，另跑 author 的 test、market-check、pack、trial。后四者均为静态，不安装、不授权、不执行插件；Wasm 编译检查不实例化。4 级遇到 `node_entry_memory` 预警时按[入口体积与内存](references/node-plugins.md#入口体积与内存)复核并说明风险。
 4. 插件 ZIP 只有清单和插件等级入口；主题 ZIP 含清单、`theme.json` 与其声明的 UI/壁纸资源；源码、测试、README、`market.json` 与展示图片留在作者项目。需要展示图片时把文件放进插件目录并列入 `market.json.images`，README 引用本地图片时也必须先列入；作者提供合法爱发电主页时才写 `donation.afdian`，只接受 `https://afdian.com/a/<名称>`，不要填占位链接。`plugin.json.description` 的市场卡片只展示前 30 个 Unicode 文本元素，超过时显示前 29 字加省略号，核心用途必须放在前 30 字。
 5. 需要聊天模型按需查插件自带数据时用 `agent-tool` / 2 级 `agent.tool@1`；需要联网查询时用 `agent-tool-node` / 4 级 `agent.tool@1`。不要把手动 `tool.run@1` 误当成 Agent 接口。

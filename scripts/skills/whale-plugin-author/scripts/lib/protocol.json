@@ -1,10 +1,10 @@
 {
   "_source": {
     "repo": "https://github.com/Banan1cee/whale_girl",
-    "commit": "e1a981d770d53be9e4f20b1b59d8a8098d161a9c",
+    "commit": "f3c8e8f31f41498cd92dcd17a2a66837810e90d3",
     "path": "src/services/pluginProtocolRegistry.json",
-    "sha256": "7ce62bc2792d185b2b19cb05ae0c1003c27f5d33f588718d2a4e109bec0a8e8c",
-    "copiedAt": "2026-12-30",
+    "sha256": "96773c3369c037537728902b33846a35cd3ca050e6af24835760b9ff2f7c5f59",
+    "copiedAt": "2026-12-31",
     "commitNote": "按固定宿主提交同步注册表、清单和接口校验以及受限 Wasm 实现。作者文档按当前市场规则维护。"
   },
   "registry": {
@@ -3707,12 +3707,12 @@
           "privateMaxChars": {
             "type": "integer",
             "minimum": 40,
-            "maximum": 800
+            "maximum": 4000
           },
           "groupMaxChars": {
             "type": "integer",
             "minimum": 20,
-            "maximum": 300
+            "maximum": 4000
           },
           "historyTurns": {
             "type": "integer",
@@ -6103,6 +6103,654 @@
           "partial",
           "full"
         ],
+        "dialogStyle": {
+          "minAppVersion": "4.10.0",
+          "routes": [
+            "confirm",
+            "danger",
+            "prompt",
+            "picker",
+            "close",
+            "contacts",
+            "owners",
+            "permissions",
+            "pluginDisclaimer",
+            "pluginChoice",
+            "update",
+            "announcement",
+            "announcementCenter",
+            "link",
+            "bridgeScope",
+            "bridgeContacts",
+            "diagnostics",
+            "moments",
+            "momentsContacts",
+            "delivery",
+            "recognition",
+            "stickerMeaning",
+            "stickerMatch",
+            "packExport",
+            "packPreview",
+            "menu",
+            "alert",
+            "editor",
+            "commands",
+            "choice"
+          ],
+          "style": {
+            "surface": "color",
+            "border": "color",
+            "borderWidth": [
+              0,
+              6
+            ],
+            "corner": [
+              0,
+              24
+            ],
+            "padding": [
+              0,
+              40
+            ],
+            "surfaceEnd": "color",
+            "angle": [
+              0,
+              360
+            ],
+            "opacity": [
+              0.72,
+              1
+            ],
+            "blur": [
+              0,
+              30
+            ],
+            "shadow": "color",
+            "elevation": [
+              0,
+              40
+            ],
+            "shadowOpacity": [
+              0,
+              0.85
+            ],
+            "barrier": "color",
+            "barrierOpacity": [
+              0,
+              0.95
+            ],
+            "width": [
+              240,
+              1680
+            ],
+            "inset": [
+              4,
+              72
+            ],
+            "gap": [
+              0,
+              36
+            ],
+            "divider": "color",
+            "dividerWidth": [
+              0,
+              6
+            ],
+            "accent": "color",
+            "muted": "color",
+            "dangerColor": "color",
+            "position": [
+              "center",
+              "left",
+              "right",
+              "top",
+              "bottom",
+              "topLeft",
+              "topRight",
+              "bottomLeft",
+              "bottomRight"
+            ],
+            "motion": [
+              "none",
+              "fade",
+              "scale",
+              "slideUp",
+              "slideDown",
+              "slideLeft",
+              "slideRight"
+            ],
+            "duration": [
+              0,
+              600
+            ],
+            "layout": [
+              "wrap",
+              "row",
+              "stack"
+            ],
+            "actionGap": [
+              0,
+              32
+            ],
+            "actionAlign": [
+              "start",
+              "center",
+              "end",
+              "spaceBetween",
+              "spaceAround"
+            ],
+            "reverse": "bool",
+            "title": "title",
+            "body": "body",
+            "caption": "font",
+            "input": "input",
+            "header": "box",
+            "footer": "box",
+            "button": "button",
+            "confirm": "button",
+            "cancel": "button",
+            "danger": "button",
+            "labels": "labels",
+            "menu": "menu",
+            "borderStyle": [
+              "solid",
+              "none",
+              "double",
+              "dashed",
+              "dotted"
+            ],
+            "titleGap": [
+              0,
+              40
+            ],
+            "anchor": [
+              "top",
+              "bottom",
+              "left",
+              "right"
+            ],
+            "stripe": "color",
+            "stripeWidth": [
+              0,
+              14
+            ],
+            "bodyPadding": [
+              0,
+              40
+            ],
+            "actions": "actions",
+            "controls": "controls"
+          },
+          "font": {
+            "color": "color",
+            "family": [
+              "Microsoft YaHei UI",
+              "Microsoft YaHei",
+              "Segoe UI",
+              "SimSun"
+            ],
+            "size": [
+              10,
+              32
+            ],
+            "weight": [
+              100,
+              200,
+              300,
+              400,
+              500,
+              600,
+              700,
+              800,
+              900
+            ],
+            "lineHeight": [
+              1,
+              2.2
+            ],
+            "letterSpacing": [
+              -1,
+              4
+            ],
+            "align": [
+              "start",
+              "center",
+              "end"
+            ],
+            "italic": "bool"
+          },
+          "box": {
+            "surface": "color",
+            "border": "color",
+            "borderWidth": [
+              0,
+              6
+            ],
+            "corner": [
+              0,
+              48
+            ],
+            "padding": [
+              0,
+              40
+            ]
+          },
+          "button": {
+            "color": "color",
+            "family": [
+              "Microsoft YaHei UI",
+              "Microsoft YaHei",
+              "Segoe UI",
+              "SimSun"
+            ],
+            "size": [
+              10,
+              32
+            ],
+            "weight": [
+              100,
+              200,
+              300,
+              400,
+              500,
+              600,
+              700,
+              800,
+              900
+            ],
+            "lineHeight": [
+              1,
+              2.2
+            ],
+            "letterSpacing": [
+              -1,
+              4
+            ],
+            "align": [
+              "start",
+              "center",
+              "end"
+            ],
+            "italic": "bool",
+            "surface": "color",
+            "border": "color",
+            "borderWidth": [
+              0,
+              6
+            ],
+            "corner": [
+              0,
+              48
+            ],
+            "padding": [
+              0,
+              40
+            ],
+            "height": [
+              24,
+              76
+            ],
+            "minWidth": [
+              0,
+              260
+            ],
+            "hover": "color",
+            "pressed": "color",
+            "focus": "color",
+            "disabled": "color",
+            "disabledColor": "color",
+            "icon": [
+              "none",
+              "check",
+              "close",
+              "back",
+              "next",
+              "save",
+              "edit",
+              "trash",
+              "info",
+              "warning",
+              "star",
+              "heart",
+              "add",
+              "refresh",
+              "bolt",
+              "download",
+              "settings",
+              "palette",
+              "search",
+              "lock",
+              "circle"
+            ],
+            "iconSize": [
+              10,
+              28
+            ],
+            "text": "label",
+            "iconColor": "color",
+            "iconPosition": [
+              "start",
+              "end"
+            ],
+            "borderStyle": [
+              "solid",
+              "none",
+              "double",
+              "dashed",
+              "dotted"
+            ]
+          },
+          "title": {
+            "color": "color",
+            "family": [
+              "Microsoft YaHei UI",
+              "Microsoft YaHei",
+              "Segoe UI",
+              "SimSun"
+            ],
+            "size": [
+              10,
+              32
+            ],
+            "weight": [
+              100,
+              200,
+              300,
+              400,
+              500,
+              600,
+              700,
+              800,
+              900
+            ],
+            "lineHeight": [
+              1,
+              2.2
+            ],
+            "letterSpacing": [
+              -1,
+              4
+            ],
+            "align": [
+              "start",
+              "center",
+              "end"
+            ],
+            "italic": "bool",
+            "text": "titleText",
+            "icon": [
+              "none",
+              "check",
+              "close",
+              "back",
+              "next",
+              "save",
+              "edit",
+              "trash",
+              "info",
+              "warning",
+              "star",
+              "heart",
+              "add",
+              "refresh",
+              "bolt",
+              "download",
+              "settings",
+              "palette",
+              "search",
+              "lock",
+              "circle"
+            ],
+            "iconSize": [
+              10,
+              44
+            ],
+            "iconColor": "color"
+          },
+          "body": {
+            "color": "color",
+            "family": [
+              "Microsoft YaHei UI",
+              "Microsoft YaHei",
+              "Segoe UI",
+              "SimSun"
+            ],
+            "size": [
+              10,
+              32
+            ],
+            "weight": [
+              100,
+              200,
+              300,
+              400,
+              500,
+              600,
+              700,
+              800,
+              900
+            ],
+            "lineHeight": [
+              1,
+              2.2
+            ],
+            "letterSpacing": [
+              -1,
+              4
+            ],
+            "align": [
+              "start",
+              "center",
+              "end"
+            ],
+            "italic": "bool",
+            "text": "bodyText"
+          },
+          "input": {
+            "color": "color",
+            "family": [
+              "Microsoft YaHei UI",
+              "Microsoft YaHei",
+              "Segoe UI",
+              "SimSun"
+            ],
+            "size": [
+              10,
+              32
+            ],
+            "weight": [
+              100,
+              200,
+              300,
+              400,
+              500,
+              600,
+              700,
+              800,
+              900
+            ],
+            "lineHeight": [
+              1,
+              2.2
+            ],
+            "letterSpacing": [
+              -1,
+              4
+            ],
+            "align": [
+              "start",
+              "center",
+              "end"
+            ],
+            "italic": "bool",
+            "surface": "color",
+            "border": "color",
+            "borderWidth": [
+              0,
+              6
+            ],
+            "corner": [
+              0,
+              48
+            ],
+            "padding": [
+              0,
+              40
+            ],
+            "height": [
+              32,
+              76
+            ],
+            "hint": "color",
+            "focus": "color",
+            "cursor": "color",
+            "label": "color"
+          },
+          "menu": {
+            "surface": "color",
+            "border": "color",
+            "borderWidth": [
+              0,
+              6
+            ],
+            "corner": [
+              0,
+              48
+            ],
+            "padding": [
+              0,
+              40
+            ],
+            "color": "color",
+            "family": [
+              "Microsoft YaHei UI",
+              "Microsoft YaHei",
+              "Segoe UI",
+              "SimSun"
+            ],
+            "size": [
+              10,
+              32
+            ],
+            "weight": [
+              100,
+              200,
+              300,
+              400,
+              500,
+              600,
+              700,
+              800,
+              900
+            ],
+            "lineHeight": [
+              1,
+              2.2
+            ],
+            "letterSpacing": [
+              -1,
+              4
+            ],
+            "align": [
+              "start",
+              "center",
+              "end"
+            ],
+            "italic": "bool",
+            "hover": "color",
+            "selected": "color",
+            "shadow": "color",
+            "elevation": [
+              0,
+              40
+            ]
+          },
+          "overrides": [
+            "variants",
+            "byTitle",
+            "dark"
+          ],
+          "controls": {
+            "checkbox": "checkbox",
+            "dropdown": "dropdown",
+            "slider": "slider",
+            "chip": "chip",
+            "switch": "switch",
+            "progress": "progress"
+          },
+          "checkbox": {
+            "size": [
+              12,
+              28
+            ],
+            "radius": [
+              0,
+              12
+            ],
+            "gap": [
+              2,
+              20
+            ],
+            "style": [
+              "box",
+              "switch"
+            ]
+          },
+          "dropdown": {
+            "height": [
+              28,
+              72
+            ],
+            "radius": [
+              0,
+              28
+            ],
+            "padding": [
+              4,
+              24
+            ]
+          },
+          "slider": {
+            "trackHeight": [
+              2,
+              12
+            ],
+            "thumbRadius": [
+              6,
+              18
+            ]
+          },
+          "chip": {
+            "height": [
+              24,
+              48
+            ],
+            "radius": [
+              0,
+              24
+            ]
+          },
+          "switch": {
+            "padding": [
+              0,
+              16
+            ],
+            "tapTarget": [
+              "shrink",
+              "padded"
+            ]
+          },
+          "progress": {
+            "thickness": [
+              1,
+              12
+            ],
+            "radius": [
+              0,
+              12
+            ]
+          }
+        },
         "platforms": [
           "windows",
           "linux",
@@ -6118,6 +6766,7 @@
           "reminders.read",
           "reminders.write",
           "stickers.read",
+          "stickers.preview",
           "stickers.write",
           "diagnostics.read",
           "plugins.read",
@@ -6167,6 +6816,32 @@
           "entryExtension": ".html",
           "scriptExtension": ".js",
           "maxAssets": 50
+        },
+        "webResources": {
+          "minAppVersion": "4.10.0",
+          "windowsEngine": "webview2",
+          "entryExtensions": [
+            ".html",
+            ".htm"
+          ],
+          "layouts": [
+            "full",
+            "partial",
+            "wallpaper"
+          ],
+          "additionalExtensions": [
+            ".mjs",
+            ".otf",
+            ".ico",
+            ".avif"
+          ],
+          "textExtensions": [
+            ".html",
+            ".htm",
+            ".json",
+            ".txt"
+          ],
+          "maxTextBytes": 262144
         }
       },
       "minAppVersion": "4.5.0",

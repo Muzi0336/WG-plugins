@@ -9,3 +9,21 @@
 
 # Skill 完整性校验绑定发布字节，所有平台固定 LF。
 /scripts/skills/** text eol=lf
+
+# 图片、启动媒体和字体中的 CRLF 也是二进制内容。检出和重新打包都须逐字节一致。
+/scripts/skills/whale-plugin-author/assets/**/*.png binary
+/scripts/skills/whale-plugin-author/assets/**/*.jpg binary
+/scripts/skills/whale-plugin-author/assets/**/*.jpeg binary
+/scripts/skills/whale-plugin-author/assets/**/*.gif binary
+/scripts/skills/whale-plugin-author/assets/**/*.webp binary
+/scripts/skills/whale-plugin-author/assets/**/*.avif binary
+/scripts/skills/whale-plugin-author/assets/**/*.ico binary
+/scripts/skills/whale-plugin-author/assets/**/*.mp4 binary
+/scripts/skills/whale-plugin-author/assets/**/*.webm binary
+/scripts/skills/whale-plugin-author/assets/**/*.ttf binary
+/scripts/skills/whale-plugin-author/assets/**/*.otf binary
+/scripts/skills/whale-plugin-author/assets/**/*.woff binary
+/scripts/skills/whale-plugin-author/assets/**/*.woff2 binary
+/scripts/skills/whale-plugin-author/assets/**/*.wasm binary
+# 与启动器的第三方样式原件一致，保留上游文件的末尾空行。
+/scripts/skills/whale-plugin-author/assets/theme-dev/templates/whalehaus/ui/liquid-glass.css -text whitespace=-blank-at-eof

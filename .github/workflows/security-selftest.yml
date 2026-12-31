@@ -72,6 +72,7 @@ jobs:
             /docs/主题功能区.md
             /launcher_flutter/examples/
             /launcher_flutter/lib/data/theme/theme_sdk.dart
+            /launcher_flutter/docs/theme-self-draw.md
             /launcher_flutter/docs/whale.d.ts
       - name: 市场契约与工具包一致性（非门禁）
         env:
