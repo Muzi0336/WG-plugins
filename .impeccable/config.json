@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "scripts/skills/whale-plugin-author/assets/templates/theme-partial/ui/status.html"
+        ],
+        "createdAt": "2026-12-29T19:24:21.690Z",
+        "reason": "Codex 审查：琥珀状态页是 sample-partial 的局部主题示例。浅琥珀底色与棕色正文和琥珀按钮构成示例配色，已对照模板说明和两种宽度的渲染。"
+      },
+      {
+        "rule": "radial-halo",
+        "value": "*",
+        "files": [
+          "scripts/skills/whale-plugin-author/assets/templates/theme-full/ui/index.html"
+        ],
+        "createdAt": "2026-12-29T19:24:21.757Z",
+        "reason": "Codex 审查：潮汐工作台是 sample-full 的完整主题示例。随包 style.css 在深海蓝底上用右上角的青蓝渐变呈现潮汐色调，已核对模板与实际渲染。"
+      }
+    ]
+  }
+}
