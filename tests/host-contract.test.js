@@ -7,6 +7,15 @@ const { test } = require('node:test');
 const { check, checkout, registryDiff } = require('../scripts/check-host-contract');
 
 const root = path.resolve(__dirname, '..');
+test('the host contract checkout includes the theme author guides and types', () => {
+  const workflow = fs.readFileSync(path.join(root, '.github/workflows/security-selftest.yml'), 'utf8');
+  const paths = workflow.split('path: host-contract')[1]?.split('sparse-checkout: |')[1]
+    ?.split(/\r?\n\s*- name:/)[0].split(/\r?\n/).map(line => line.trim());
+  for (const file of ['/docs/主题功能区.md', '/launcher_flutter/docs/theme-self-draw.md', '/launcher_flutter/docs/whale.d.ts']) {
+    assert.ok(paths?.includes(file), 'Missing from host-contract checkout: ' + file);
+  }
+});
+
 test('drift identifies added, removed and changed definitions without relying on counts', () => {
   const before = {calls: {a: {}, b: {}}, schemas: {query: {maxLength: 40}}, levels: {4: {calls: ['a', 'b']}}};
   const after = {schemas: {query: {maxLength: 41}}, calls: {b: {}, c: {}}, levels: {4: {calls: ['a', 'a']}}};
@@ -34,6 +43,7 @@ test('compare the same checkout after changing only version, schema, implementat
     registry.schemas[registry.calls['contacts.list@1'].inputSchema].properties.q.maxLength++;
   })), /schemas\.contacts\.list\.input@1/);
   assert.throws(() => replace('src/services/capabilitySchema.js', text => text + '\n// edit'), /capabilitySchema\.js/);
+  assert.throws(() => replace('launcher_flutter/docs/theme-self-draw.md', text => text + '\nedit'), /theme-self-draw\.md/);
   assert.throws(() => replace('launcher_flutter/examples/theme-dev/catalog.json', modify(sdk => {
     sdk.fields.pop();
   })), /catalog\.json/);
