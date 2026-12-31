@@ -2,7 +2,8 @@
   "themeDialogs410": {
     "date": "2026-12-31",
     "skillVersion": "1.11.0",
-    "hostTestCommit": "c2f0ea627fcbeda3b433d0e4d25d0d38b28e863b",
+    "hostTestCommit": "f3c8e8f31f41498cd92dcd17a2a66837810e90d3",
+    "windowsReleaseCommit": "c2f0ea627fcbeda3b433d0e4d25d0d38b28e863b",
     "hostVersion": "4.10.0",
     "themeSDK": "1.1.0",
     "checks": [
