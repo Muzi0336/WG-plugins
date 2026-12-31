@@ -15,9 +15,11 @@ const rootAsset = 'assets/theme-dev/';
 // 维护同步和只读比对共用相同的资源范围及提取规则。
 function themeSnapshot(read, list) {
   const catalog = read('launcher_flutter/examples/theme-dev/catalog.json');
-  const {sdk, permissions, features, fields} = JSON.parse(catalog);
+  const {sdk, permissions, features, fields, dialogStyle} = JSON.parse(catalog);
   const registry = JSON.parse(read('src/services/pluginProtocolRegistry.json'));
   assert.deepEqual([...permissions].sort(),[...registry.themes.packageSchema.permissions].sort());
+  assert.ok(dialogStyle?.style && dialogStyle?.button, 'Missing theme dialog metadata');
+  assert.deepEqual(dialogStyle,registry.themes.packageSchema.dialogStyle);
   const marker = read('launcher_flutter/lib/data/theme/theme_sdk.dart')
     .match(/\/\/ <feature-sdk>[\s\S]+?\/\/ <\/feature-sdk>/);
   if (!marker) throw new Error('Missing shared SDK in host');
@@ -31,7 +33,7 @@ function themeSnapshot(read, list) {
     [rootAsset + 'mock-sdk.js', read('launcher_flutter/examples/theme-dev/mock-sdk.js')],
     [rootAsset + 'whale.d.ts', read('launcher_flutter/docs/whale.d.ts')],
   ]);
-  for (const template of ['color-theme','html-full-theme','html-light-theme','html-minimal-theme',
+  for (const template of ['color-theme','dialog-theme','html-full-theme','html-light-theme','html-minimal-theme',
     'html-partial-theme','html-workspace-theme','html-selfdraw-theme','html-startup-theme','whalehaus']) {
     const dir = 'launcher_flutter/examples/' + template;
     const paths = list(dir);

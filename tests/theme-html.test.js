@@ -115,9 +115,13 @@ test('standalone skill and generated theme both work without a host checkout', a
   assert.ok(describe.actions.some(a=>a.method==='features.run'));
   assert.equal(catalog.fields.filter(f=>f.direct).length,32);
   assert.ok(catalog.fields.some(f=>f.direct && f.path==='deepseek.temperature'));
-  for (const name of ['color','minimal','light','full','partial','startup','workspace','selfdraw','whalehaus']) {
+  const dialogCatalog=JSON.parse(command(cli,'theme','dialogs'));
+  assert.deepEqual(dialogCatalog,catalog.dialogStyle);
+  assert.deepEqual(JSON.parse(command(cli,'theme','dialogs','button')),dialogCatalog.button);
+  assert.ok(JSON.parse(command(cli,'theme','dialogs','routes')).includes('pluginDisclaimer'));
+  for (const name of ['color','dialog','minimal','light','full','partial','startup','workspace','selfdraw','whalehaus']) {
     const sample = path.join(temp,'example-'+name);
-    if(['selfdraw','whalehaus','startup'].includes(name)) command(cli,'init',sample,'theme-'+name);
+    if(['selfdraw','whalehaus','startup','dialog'].includes(name)) command(cli,'init',sample,'theme-'+name);
     else command(dev,'init',sample,name);
     assert.ok(fs.existsSync(path.join(sample,'.whale-dev/theme-self-draw.md')));
     command(cli,'market-check',sample);

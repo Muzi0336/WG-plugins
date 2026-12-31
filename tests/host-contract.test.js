@@ -37,6 +37,7 @@ test('compare the same checkout after changing only version, schema, implementat
   assert.throws(() => replace('launcher_flutter/examples/theme-dev/catalog.json', modify(sdk => {
     sdk.fields.pop();
   })), /catalog\.json/);
+  assert.throws(() => replace('launcher_flutter/examples/dialog-theme/theme.json', text => text + ' '), /dialog-theme/);
   assert.throws(() => replace('launcher_flutter/examples/color-theme/theme.json', text => text + ' '), /color-theme/);
   assert.throws(() => replace('launcher_flutter/examples/whalehaus/ui/working.webp',
     bytes => Buffer.concat([bytes,Buffer.from([0,255])])), /working\.webp/);

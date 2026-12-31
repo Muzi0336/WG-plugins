@@ -1,4 +1,18 @@
 {
+  "themeDialogs410": {
+    "date": "2026-12-31",
+    "skillVersion": "1.11.0",
+    "hostTestCommit": "b8162edc7025bebb433443c7a385340270f99b1a",
+    "hostVersion": "4.10.0",
+    "themeSDK": "1.1.0",
+    "checks": [
+      "Compared the dialog catalog, SDK, protocol, author templates and validators against the pinned launcher source",
+      "Created independent dialog and full theme projects in an isolated Skill copy and checked package contents and market submission fixtures",
+      "Exercised five mock dialog types, light and dark preferences, placement, labels and action results in a headless browser",
+      "Ran the market Node and Python suites, Windows release build, Flutter widget tests and offline integration with 22 market packages"
+    ],
+    "scope": "Local Windows build and simulated data. No remote Skill installation, publication or live account test."
+  },
   "themeDevelopment410": {
     "date": "2026-12-30",
     "skillVersion": "1.10.0",

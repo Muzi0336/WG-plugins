@@ -6,6 +6,7 @@
 
 | 用户需求 | init 参数 | 模板行为 | 版本 |
 | --- | --- | --- | --- |
+| 只定制全局弹窗 | [`theme-dialog`](../assets/theme-dev/templates/dialog-theme/theme.json) | 夜航。保留内置页面，分别配置窗口、文字、输入框、菜单与按钮 | 4.10.0 配套版 |
 | 只修改配色 | [`theme-color`](../assets/theme-dev/templates/color-theme/theme.json) | 使用颜色令牌，无需背景文件、页面或脚本 | 4.5.0 |
 | 配色、字体、导航、控件、静态或动态壁纸 | [`theme`](../assets/templates/theme/theme.json) | 渐变壁纸搭配 `ui.chrome`，全部原生页面可用 | 市场下限 4.5.0 |
 | 只重做一个或几个页面 | [`theme-partial`](../assets/templates/theme-partial/theme.json) | 仅替换 `status`，显示实时状态并提供原生状态页入口 | 局部布局下限 4.5.0，示例使用 SDK，保守声明 4.9.0 |
@@ -16,6 +17,25 @@
 | 重排所有页面，在主题内编辑、管理插件和操作图库 | [`theme-workspace`](../assets/theme-dev/templates/html-workspace-theme/theme.json) | 自绘导航、功能区、操作菜单、字段搜索和系统工具栏 | Windows 4.10.0，SDK 1.1 |
 
 下限来自 [protocol.json](../protocol.json) 的 `registry.themes.minAppVersion` 和 `registry.themes.packageSchema.fullLayout.minAppVersion`。布局下限不能证明某个 SDK 方法已在该客户端发布。投稿前核对目标市场 **base** 的注册表和校验器。功能区权限使用与启动器同步的 [SDK 目录](../assets/theme-dev/catalog.json)，其固定源码提交见 `source.json` 的 `themeSdk`。旧市场可能只接收基本外观及局部页面字段，缺少 `packageSchema.fullLayout` 时不要投稿完整主题。若不支持 `type`、`permissions` 等新增元数据，保留受支持的轻量功能，明确缺少的能力，避免虚报版本或删权限强行通过。
+
+## 只定制弹窗
+
+从 Skill 根目录创建工程，选择确认、输入、提示、删除或多选项窗口预览。改 `theme.json` 后刷新。目录里的 `.whale-dev/` 可独立运行。
+
+```sh
+node scripts/author.js init my-dialog theme-dialog
+node scripts/author.js theme dialogs routes
+node scripts/author.js theme dialogs button
+node scripts/author.js theme serve my-dialog 4173
+```
+
+`theme-dialog` 只需要两个 JSON 文件。声明 `minAppVersion` 为 `4.10.0`，保留内置页面、背景与明暗开关。已有完整或局部主题可直接合并 `theme.json.dialog`。主题选择位一次只能启用一个完整、局部或配色主题，独立启动动画另选。交付时提供 `plugin.json` 和 `theme.json` 打成的 ZIP。本地也能导入独立样式的 `theme.json`。
+
+- 先设通用 `button`、`title`、`body`，再用 `confirm`、`cancel`、`danger` 区分动作。单个按钮按原始名称或选项 ID 写入 `actions`，可改文字、图标及位置、尺寸、边框、悬停、按下和禁用状态。业务回调按原始动作执行。
+- `dark` 覆盖暗色字段，`variants` 按窗口标识单独配置，`byTitle` 按窗口打开时的原标题细调。用 `node scripts/author.js theme dialogs` 查完整字段与范围，见[全局弹窗示例和优先级](theme-self-draw.md#全局弹窗)。
+- 交互页按 `capabilities.get()` 返回的 `dialogStyle` 和 `dialogs` 能力使用 `whale.dialogs.get/configure`、`alert/confirm/prompt/choice`。自绘 HTML 可调用 `decorate` 保留自己的事件与布局。系统文件选择器、托盘原生菜单等由操作系统负责。
+- 在 4.10 配套版中，用户启用主题后直接使用清单声明的能力。样式和页面操作无需额外主题授权。写入或执行命令时，从可见页面的点击或按键直接调用，每次输入对应一次请求。保留原版的风险提示、未保存内容处理、目标选择和取消路径。不要将 SDK 调用绑定到加载、轮询或定时器。
+- 交付前检查默认、覆盖和恢复三种状态，分别测试明暗、窄窗、长文、多按钮、键盘取消、返回值及禁用按钮。检查风险提示仍可阅读，主题切换后不残留上一个主题的样式。
 
 ## 制作能直接编辑的完整主题
 
@@ -28,13 +48,13 @@ node scripts/author.js theme inspect settings.api.chat
 node scripts/author.js theme serve ../my-desk 4173
 ```
 
-浏览器打开 http://127.0.0.1:4173 ，修改 `ui/` 后查看预览。离开 Skill 目录后，项目内可直接运行 `node .whale-dev/theme-dev.js serve . 4173` 或 `node .whale-dev/theme-dev.js list importLocal`。按 Ctrl+C 停止服务。再用 Skill 的 `test`、`market-check`、`pack` 和 `trial` 校验作品。预览使用模拟数据，客户端另测授权、状态、保存和恢复。
+浏览器打开 http://127.0.0.1:4173 ，修改 `ui/` 后查看预览。离开 Skill 目录后，项目内可直接运行 `node .whale-dev/theme-dev.js serve . 4173` 或 `node .whale-dev/theme-dev.js list importLocal`。按 Ctrl+C 停止服务。再用 Skill 的 `test`、`market-check`、`pack` 和 `trial` 校验作品。预览使用模拟数据，客户端另测交互、状态、保存和恢复。
 
 自绘页面先看[页面生命周期与命令](theme-self-draw.md)。用 `node scripts/author.js theme inspect <分区ID>` 核对权限、字段与操作。启动动画单独管理，读[启动页与媒体](theme-startup.md)。
 
-使用 `theme-workspace` 时先看[功能区制作指南](theme-workspace.md)和[模板入口](../assets/theme-dev/templates/html-workspace-theme/ui/app.js)。在绑定 `whale.features.bind(document)` 的页面上可添加 `<button data-whale-run="stickers.packs#importLocal">导入表情包</button>`，也能调用 `whale.features.run('plugins.plugins','settings')` 选择插件并打开设置。运行期间由用户在宿主确认操作，密钥和人员选择留在宿主。直接读取或更新布尔和数字字段时另查 `fields` 列表的 `direct` 与授权。
+使用 `theme-workspace` 时先看[功能区制作指南](theme-workspace.md)和[模板入口](../assets/theme-dev/templates/html-workspace-theme/ui/app.js)。在绑定 `whale.features.bind(document)` 的页面上可添加 `<button data-whale-run="stickers.packs#importLocal">导入表情包</button>`，也能调用 `whale.features.run('plugins.plugins','settings')` 选择插件并打开设置。运行期间由用户直接触发操作，密钥和人员选择留在宿主。直接读取或更新布尔和数字字段时另查 `fields` 列表的 `direct` 与授权。
 
-开发工具脚本 `scripts/theme-dev.js` 也可单独使用。运行 `node scripts/theme-dev.js init ../my-desk workspace` 可选 `selfdraw`、`whalehaus`、`startup`、`workspace`、`full`、`light`、`minimal`、`partial`、`color`。其中 `light` 是简洁的 HTML 工作台，`color` 才是纯配色。项目内含 `.whale-dev/whale.d.ts`、预览脚本和命令目录。不要把 `.whale-dev` 提交为投稿源码或打进主题 ZIP。
+开发工具脚本 `scripts/theme-dev.js` 也可单独使用。运行 `node scripts/theme-dev.js init ../my-desk workspace` 可选 `selfdraw`、`whalehaus`、`startup`、`dialog`、`workspace`、`full`、`light`、`minimal`、`partial`、`color`。其中 `light` 是简洁的 HTML 工作台，`color` 才是纯配色。项目内含 `.whale-dev/whale.d.ts`、预览脚本和命令目录。不要把 `.whale-dev` 提交为投稿源码或打进主题 ZIP。
 
 面向 4.10.0 配套启动器开发。SDK 1.1 的自绘能力需在激活后检查 `pageModels`。新模板不适配 4.9 系列，不降低版本声明以绕过市场检查。
 
@@ -99,17 +119,17 @@ HTML 按入口所在目录写 `href="style.css"`，清单按包根写 `ui/style.
 1. 使用宿主注入的 `window.whale`，等待 `await whale.ready()`。候选预加载只读初始化信息，如 `runtime.getStatus()`、`navigation.getCurrent()` 和 `capabilities.get()`。不要等待用户输入、业务查询或写操作。
 2. 渲染首屏，注册必要事件，再 `await whale.theme.ready()`。初始化失败时显示恢复提示，不上报成功。完整布局候选超时或加载失败应保留旧主题。不要把模拟 SDK 装进 ZIP。
 3. 激活后再查询所需能力并开放操作。`navigation.openNative('themes')` 打开原生主题页。`navigation.navigate(page)` 保持主题呈现，完整布局需订阅 `navigation.changed` 自行切换面板。组件重复装载时用 `events.on` 返回的函数取消前一次订阅。
-4. `theme.json.permissions` 只声明实际用到的权限，基本权限查 `registry.themes.packageSchema.permissions`，功能区和字段权限查 [SDK 目录](../assets/theme-dev/catalog.json) 的 `permissions`。示例只读运行状态并导航。业务写入由用户触发，等待原生确认和结果，拒绝、过期或失败时保留草稿。语音、人设、朋友圈、提醒和桥接等见[宿主能力](host-capabilities.md)。
+4. `theme.json.permissions` 只声明实际用到的权限，基本权限查 `registry.themes.packageSchema.permissions`，功能区和字段权限查 [SDK 目录](../assets/theme-dev/catalog.json) 的 `permissions`。示例只读运行状态并导航。业务写入由用户触发，等原版操作完成后再更新状态。取消、过期或失败时保留草稿。语音、人设、朋友圈、提醒和桥接等见[宿主能力](host-capabilities.md)。
 5. 可选 `theme.json.settings` 最多 50 项，`key` 唯一，匹配 `^[a-zA-Z][a-zA-Z0-9_]{0,47}$`，`label` 1–80 字符。`boolean` 只给布尔默认值，`number` 给有限的 `min ≤ default ≤ max`。例如 `{"key":"compact","type":"boolean","label":"紧凑视图","default":false}`。用 `storage` 权限和 `whale.storage.get/set` 读写主题偏好，首次读取提供默认值。`settings.read/write` 用于宿主外观设置。
 
 | 主题权限 | JavaScript 接口与范围 |
 | --- | --- |
 | `features.embed` | 读取自绘目录和分区，或在 Windows 完整 HTML 主题内挂载编辑区、系统工具栏和定位设置字段。 |
-| `features.invoke` | 请求可见功能区的操作，依赖 `features.embed` 和用户确认。 |
+| `features.invoke` | 请求可见功能区的操作，依赖 `features.embed` 和用户操作。 |
 | `settings.fields.read`、`settings.fields.write` | 读取和申请更新公开字段，业务分区需附加对应的读写权限。 |
 | `stickers.preview` | 配合 `stickers.read` 接收可见条目的小尺寸预览，每批至多 8 张。 |
 | `stickers.read` | `whale.stickers.getStatus()` 返回分类计数，`whale.stickers.list({limit, category})` 返回逻辑标识、分类与标签；列表最多 100 项，不提供图片正文或本地路径。 |
-| `stickers.write` | `whale.stickers.rescan()` 请求宿主确认后重新扫描图库；声明权限不代表可以静默执行。 |
+| `stickers.write` | `whale.stickers.rescan()` 从用户点击或按键直接触发重新扫描。后台调用会被拒绝。 |
 | `diagnostics.read` | `whale.diagnostics.summary()` 读取固定运行状态、桥接状态与脱敏计数，不读取日志正文、账号、凭据或本地路径。 |
 | `plugins.read` | `whale.plugins.list({limit})` 最多返回 100 项，仅含 `id/name/version/kind/enabled`；不返回完整清单、插件配置或安装路径。 |
 
@@ -178,5 +198,5 @@ node scripts/test.js
 ## 验收与投稿
 
 - 先读自己准备执行的项目测试。HTML 模板的 `node test.js` 用模拟 SDK 验证状态更新、就绪和跳转，改页面时一并更新测试。`author.js test/trial` 只做结构检查，不执行主题。`market-check` 另用 Python 校验清单、布局下限、资源和展示资料。单独 `pack` 成功不能代替它。
-- 经授权在客户端安装后，到「外观与主题」应用。检查窄窗口、滚动和键盘焦点、原生页退路、权限拒绝、重启重载、更新与恢复。壁纸不能遮挡交互，局部页逐一确认未覆盖页面仍能使用，完整页检查脚本失败能否恢复。仅有静态检查时写明未验证客户端渲染。
+- 经授权在客户端安装后，到「外观与主题」应用。检查窄窗口、滚动和键盘焦点、原生页退路、权限拒绝、重启重载、更新与恢复。壁纸不能遮挡交互。局部页逐一确认未覆盖页面仍能使用，完整页检查脚本失败能否恢复。仅有静态检查时写明未验证客户端渲染。
 - 交付源码、版本与最低客户端、声明权限及原因、固定版本 ZIP 和 `pack` 输出的 SHA-256。用户明确要求投稿时，按[投稿指南](submission.md)运行 `node scripts/submit.js plugins/<id>`。它会自行打包并校验真实 ZIP、源码字节一致性和禁用 API。此前独立制作的 ZIP 保留在市场 `packages/` 之外。

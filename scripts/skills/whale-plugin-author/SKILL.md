@@ -1,8 +1,8 @@
 ---
 name: whale-plugin-author
-description: 制作、测试、打包和投稿鲸鲸插件、主题包（配色、开屏 GIF 与视频、自绘分区、完整工作台和 SDK 1.1 业务编辑区）及表情资源包。支持从图片和逐图标注离线生成语义向量、校验 whale-sticker-pack/1 ZIP。功能插件优先选择最低充分等级。
+description: 制作、测试、打包和投稿鲸鲸插件、主题包（配色、全局弹窗、开屏 GIF 与视频、自绘分区、完整工作台和 SDK 1.1 业务编辑区）及表情资源包。支持从图片和逐图标注离线生成语义向量、校验 whale-sticker-pack/1 ZIP。功能插件优先选择最低充分等级。
 metadata:
-  version: 1.10.0
+  version: 1.11.0
 ---
 
 # 鲸鲸插件作者
@@ -15,6 +15,8 @@ metadata:
 
 制作鲸鲸主题、皮肤、壁纸、启动页或 HTML 工作台时，先读[主题包制作与验收](references/theme-packs.md)。主题使用 `kind: "theme"`，不分插件等级。明确目标客户端、要保留的业务功能、权限和验收范围。4.10 的主题按能力检测，避免从版本号推断可用接口。
 
+- 只改弹窗时，运行 `node scripts/author.js init my-dialog theme-dialog`，读[弹窗模板](references/theme-packs.md#只定制弹窗)和[全局弹窗接口](references/theme-self-draw.md#全局弹窗)。已有主题直接合并 `theme.json.dialog`。用 `node scripts/author.js theme dialogs button` 查按钮样式和文案，`dialogs routes` 查窗口标识。验证确认、取消、明暗模式和小窗口。
+- 4.10 配套版沿用原版操作。按需声明清单权限，启用后无需额外的主题授权。写入和命令从可见页面的用户操作直接发起。保留原有风险提示、校验和取消流程。
 - 要重做全部页面并保留业务能力，先读[自绘指南](references/theme-self-draw.md)，选 `theme-selfdraw`。自选页面结构、视觉、控件和动效库。用 `pages.describe` 读取当前分区，按 `editor` 选择普通命令或受保护的编辑步骤，写入由用户触发。完整参考工程可选 `theme-whalehaus`。其玻璃材质、人物和动效只在示例中使用。
 - 要复用原生表单，选 `theme-workspace`，读[功能区、命令与字段](references/theme-workspace.md)。可混合自绘与编辑器，切换时先处理草稿和释放旧句柄。
 - 壁纸与外观用 `theme`，局部页用 `theme-partial`，普通 HTML 工作台用 `theme-full`。

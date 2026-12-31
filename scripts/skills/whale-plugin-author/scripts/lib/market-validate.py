@@ -62,7 +62,7 @@ THEME_COLORS = ('accent', 'background', 'surface', 'text', 'muted', 'border', 'f
 THEME_FONTS = ('Microsoft YaHei UI', 'Microsoft YaHei', 'Segoe UI', 'SimSun')
 THEME_FONT_KEYS = {'family', 'scale'}
 THEME_METRIC_KEYS = {'corner', 'spacing'}
-THEME_DIALOG_KEYS = {'surface', 'border', 'corner'}
+LEGACY_DIALOG_KEYS = {'surface', 'border', 'corner'}
 THEME_LIMIT = 64 * 1024
 THEME_SCALE = (0.85, 1.15)
 THEME_CORNER = (0, 24)
@@ -955,6 +955,94 @@ def _contrast(first, second):
     return (light + 0.05) / (dark + 0.05)
 
 
+def _check_theme_dialog(value, where, contract):
+    """Use the launcher's shared ranges, groups and enums on every submission."""
+    limits = {'label': 40, 'titleText': 120, 'bodyText': 512}
+
+    def label(text, limit):
+        # Dart 和 JavaScript 按 UTF-16 码元计算长度。
+        return (isinstance(text, str) and text.strip()
+                and len(text.encode('utf-16-le', 'surrogatepass')) <= 2 * limit
+                and not re.search(r'[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]', text))
+
+    def fields(data, group, path, depth=2):
+        check(isinstance(data, dict), f'{path}: must be an object')
+        for key, entry in data.items():
+            rule = contract[group].get(key)
+            here = f'{path}.{key}'
+            if depth == 0 and key == 'dark':
+                fields(entry, 'style', here, 1)
+            elif (depth < 2 and key in ('variants', 'byTitle')) or rule == 'actions':
+                check(isinstance(entry, dict) and len(entry) <= 64, f'{here}: expected up to 64 entries')
+                for name, style in entry.items():
+                    valid = (re.fullmatch(r'[A-Za-z][A-Za-z0-9_.-]{0,63}', name)
+                             if key == 'variants' else label(name, 120))
+                    check(valid, f'{here}: invalid key')
+                    fields(style, 'button' if rule == 'actions' else 'style', f'{here}.{name}')
+            elif rule == 'labels':
+                check(isinstance(entry, dict) and len(entry) <= 96
+                      and all(label(k, 120) and label(v, 160) for k, v in entry.items()),
+                      f'{here}: invalid translation map')
+            elif isinstance(rule, str) and isinstance(contract.get(rule), dict):
+                fields(entry, rule, here)
+            elif rule == 'color':
+                check(isinstance(entry, str) and re.fullmatch(r'#?(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})',
+                                                             entry.strip()), f'{here}: invalid color')
+            elif rule == 'bool':
+                check(isinstance(entry, bool), f'{here}: expected boolean')
+            elif isinstance(rule, str) and rule in limits:
+                check(label(entry, limits[rule]), f'{here}: invalid text')
+            elif isinstance(rule, list):
+                if len(rule) == 2 and all(type(n) in (int, float) for n in rule):
+                    number = _theme_number(entry, here, *rule)
+                    if key in ('corner', 'duration'):
+                        check(number.is_integer(), f'{here}: expected integer')
+                else:
+                    check(type(entry) is not bool and entry in rule, f'{here}: unsupported value')
+            else:
+                raise ValueError(f'{here}: unsupported dialog field')
+
+    def merge(*layers):
+        result = {}
+        for layer in layers:
+            for key, item in layer.items():
+                if isinstance(item, dict) and isinstance(result.get(key), dict):
+                    item = merge(result[key], item)
+                result[key] = item
+        return result
+
+    def contrast(text, surface, path):
+        if text and surface:
+            check(_contrast('#' + text.strip()[-6:], '#' + surface.strip()[-6:]) >= 4.5,
+                  f'{path}: text contrast is below 4.5')
+
+    def check_skin(skin, path):
+        surface = skin.get('surface')
+        body = skin.get('body', {}).get('color')
+        contrast(body, surface, f'{path}.body')
+        contrast(body, skin.get('surfaceEnd'), f'{path}.body')
+        contrast(skin.get('title', {}).get('color'), skin.get('header', {}).get('surface', surface),
+                 f'{path}.title')
+        for key in ('button', 'confirm', 'cancel', 'danger', 'input', 'menu'):
+            group = skin.get(key, {})
+            if key in ('confirm', 'cancel', 'danger'):
+                group = merge(skin.get('button', {}), group)
+            contrast(group.get('color'), group.get('surface'), f'{path}.{key}')
+        for name, button in skin.get('actions', {}).items():
+            contrast(button.get('color'), button.get('surface'), f'{path}.actions.{name}')
+
+    fields(value, 'style', where, 0)
+    for night in (False, True):
+        path = f'{where}.dark' if night else where
+        skin = merge(value, value.get('dark', {})) if night else dict(value)
+        overrides = [(name, skin.pop(name, {})) for name in ('variants', 'byTitle')]
+        skin.pop('dark', None)
+        check_skin(skin, path)
+        for name, entries in overrides:
+            for key, patch in entries.items():
+                check_skin(merge(skin, patch), f'{path}.{name}.{key}')
+
+
 def _check_theme_metadata(theme, where, registry):
     if 'type' in theme:
         check(theme['type'] in ('light', 'partial', 'full'), f'{where}.type: invalid type')
@@ -1057,16 +1145,15 @@ def check_theme(raw, manifest_id, where, *, manifest=None, registry=None):
             metrics['corner'] = _corner(theme['metrics']['corner'], f'{where}.metrics.corner')
         if 'spacing' in theme['metrics']:
             metrics['spacing'] = _scale(theme['metrics']['spacing'], f'{where}.metrics.spacing')
-    dialog = {}
+    dialog = theme.get('dialog', {})
     if 'dialog' in theme:
-        check(isinstance(theme['dialog'], dict) and set(theme['dialog']) <= THEME_DIALOG_KEYS,
-              f'{where}.dialog: invalid fields')
-        for key in ('surface', 'border'):
-            if key in theme['dialog']:
-                _hex_color(theme['dialog'][key], f'{where}.dialog.{key}')
-                dialog[key] = theme['dialog'][key]
-        if 'corner' in theme['dialog']:
-            dialog['corner'] = _corner(theme['dialog']['corner'], f'{where}.dialog.corner')
+        contract = registry['themes']['packageSchema']['dialogStyle']
+        _check_theme_dialog(dialog, f'{where}.dialog', contract)
+        if manifest is not None and set(dialog) - LEGACY_DIALOG_KEYS:
+            minimum = contract['minAppVersion']
+            check(_version_tuple(manifest['minAppVersion'], f'{where}.minAppVersion') >=
+                  _version_tuple(minimum, f'{where}.dialog.minAppVersion'),
+                  f'{where}: custom dialogs require minAppVersion >= {minimum}')
 
     assets = set()
     def add_asset(value, label):
@@ -1180,10 +1267,10 @@ def check_theme(raw, manifest_id, where, *, manifest=None, registry=None):
         preview = theme['preview']
         check(isinstance(preview, str) and preview in assets and Path(preview).suffix.lower() in {'.png', '.jpg', '.jpeg', '.webp', '.gif'}, f'{where}.preview: must reference a declared package image')
     # 纯配色模板直接使用宿主令牌，无运行页面，不能借此省略可执行主题的资源。
-    palette = (bool(colors) and theme.get('type', 'light') == 'light'
+    palette = (bool(colors or dialog) and theme.get('type', 'light') == 'light'
                and not {'ui', 'background', 'settings'}.intersection(theme)
                and not theme.get('permissions'))
-    check(assets or palette, f'{where}: theme requires a color palette or a declared background or page resource')
+    check(assets or palette, f'{where}: theme requires a color palette, dialog style, background or page resource')
     if len(colors.get('text', '')) == 7 and len(colors.get('background', '')) == 7:
         check(_contrast(colors['text'], colors['background']) >= 4.5,
               f'{where}: text/background contrast is below 4.5')
