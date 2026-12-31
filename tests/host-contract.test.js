@@ -7,10 +7,42 @@ const { test } = require('node:test');
 const { check, checkout, registryDiff } = require('../scripts/check-host-contract');
 
 const root = path.resolve(__dirname, '..');
+test('a paired development SDK validates both full snapshots and only allows authoring changes', t => {
+  const {checkPair} = require('../scripts/check-theme-pair');
+  const main = process.env.WHALE_MAIN_HOST;
+  const base = process.env.WHALE_MARKET_BASE;
+  if (!base || !main) return t.skip('Paired PR needs the market base and deployed host checkout');
+  const current = checkout(main);
+  const paired = checkout(process.env.WHALE_CONTRACT_HOST);
+  const corrupt = (snapshot, file) => ({
+    list: snapshot.list,
+    read: name => name === file ? snapshot.read(name)+'\n// changed' : snapshot.read(name),
+  });
+  const compare = (a,b) => checkPair(root,base,a,b);
+  compare(current, paired);
+  compare(paired, paired);
+  for (const file of ['scripts/theme-dev.js','src/services/capabilitySchema.js',
+    'launcher_flutter/examples/whalehaus/ui/app.js']) {
+    assert.throws(() => compare(corrupt(current,file),paired), /contract drift/);
+    assert.throws(() => compare(current,corrupt(paired,file)), /contract drift/);
+  }
+  assert.throws(() => compare(current, corrupt(paired,
+    'launcher_flutter/examples/whalehaus/ui/pages/diagnostics.js')), /diagnostics\.js/);
+  if (current.read('scripts/theme-dev.js') !== paired.read('scripts/theme-dev.js')) {
+    assert.throws(() => compare(current,current), /contract drift/);
+    const mixed = {list: current.list, read: name =>
+      name === 'scripts/theme-dev.js' ? paired.read(name) : current.read(name)};
+    assert.throws(() => compare(mixed,paired), /contract drift/);
+  }
+});
+
 test('the host contract checkout includes the theme author guides and types', () => {
   const workflow = fs.readFileSync(path.join(root, '.github/workflows/security-selftest.yml'), 'utf8');
-  const paths = workflow.split('path: host-contract')[1]?.split('sparse-checkout: |')[1]
-    ?.split(/\r?\n\s*- name:/)[0].split(/\r?\n/).map(line => line.trim());
+  const pathsFor = dir => workflow.split('path: ' + dir)[1]?.split('sparse-checkout: |')[1]
+    ?.split(/\r?\n\s*- name:/)[0].split(/\r?\n/).map(line => line.trim())
+    .filter(line => line && !line.startsWith('#'));
+  const paths = pathsFor('host-contract');
+  assert.deepEqual(pathsFor('host-preview'), paths);
   for (const file of ['/docs/主题功能区.md', '/launcher_flutter/docs/theme-self-draw.md', '/launcher_flutter/docs/whale.d.ts']) {
     assert.ok(paths?.includes(file), 'Missing from host-contract checkout: ' + file);
   }
@@ -49,6 +81,14 @@ test('compare the same checkout after changing only version, schema, implementat
   })), /catalog\.json/);
   assert.throws(() => replace('launcher_flutter/examples/dialog-theme/theme.json', text => text + ' '), /dialog-theme/);
   assert.throws(() => replace('launcher_flutter/examples/color-theme/theme.json', text => text + ' '), /color-theme/);
+  const pages = 'launcher_flutter/examples/whalehaus/ui/pages/';
+  assert.throws(() => replace(pages+'diagnostics.js', text => text+' '), /diagnostics\.js/);
+  for (const file of ['unknown.js','diagnostics.css','diagnostics/extra.js']) {
+    assert.throws(() => check(root, {
+      read: original.read,
+      list: dir => dir.endsWith('/whalehaus') ? [...original.list(dir), pages+file] : original.list(dir),
+    }), /Review new template file/);
+  }
   assert.throws(() => replace('launcher_flutter/examples/whalehaus/ui/working.webp',
     bytes => Buffer.concat([bytes,Buffer.from([0,255])])), /working\.webp/);
   assert.throws(() => replace('launcher_flutter/examples/html-startup-theme/ui/orbit.mp4',

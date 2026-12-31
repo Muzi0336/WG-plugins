@@ -9,7 +9,7 @@ const ui = theme.ui;
 const read = file => fs.readFileSync(path.join(__dirname, file), 'utf8');
 
 // 只在本地测试自己检查过的脚本。模拟对象不进入安装包。
-test('首屏就绪后可打开各原生页面，订阅内核状态变化', async () => {
+test('首屏就绪时序和内核状态订阅，不验证页面点击', async () => {
   assert.equal(theme.id, require('./plugin.json').id);
   const state = {}, notice = {};
   const nodes = { '#state': state, '#notice': notice, '#version': {} };
@@ -30,18 +30,13 @@ test('首屏就绪后可打开各原生页面，订阅内核状态变化', async
       assert.equal(state.textContent, '内核已停止');
       calls.push('theme.ready');
     } },
-    navigation: { openNative: async page => { calls.push(page); } },
   };
   const document = { querySelector: key => nodes[key], querySelectorAll: () => buttons };
   await vm.runInNewContext(read(ui.script), {window: {whale}, document});
   assert.ok(buttons.every(button => !button.disabled));
   update({running: true, ready: true});
   assert.equal(state.textContent, '内核已就绪');
-  for (const button of buttons) await button.onclick();
-  assert.deepEqual(calls, ['ready', 'theme.ready', ...pages]);
-  whale.navigation.openNative = async () => { throw new Error('THEME_INACTIVE'); };
-  await buttons[0].onclick();
-  assert.ok(notice.textContent);
+  assert.deepEqual(calls, ['ready', 'theme.ready']);
 });
 
 test('首屏读取失败时不确认激活', async () => {

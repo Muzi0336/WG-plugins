@@ -51,4 +51,8 @@ node scripts/skills/whale-plugin-author/scripts/verify-sources.js .
 
 需要更新快照时，先审核宿主差异。用 `node scripts/sync-plugin-protocol.js <宿主目录> <固定提交>` 同步协议和市场校验器，用 `node scripts/sync-theme-sdk.js <宿主目录> <固定提交>` 同步主题工具及示例。复核 Skill 说明、来源摘要和目标版本后，重新执行以上检查与 `node scripts/test.js`。
 
+两个仓库同时评审模板改动时，给 `sync-theme-sdk.js` 的固定提交追加 `--preview`。只读 PR 回归会核对两套完整文件，分别是市场基线与鲸鲸 main、当前 Skill 与指定的鲸鲸提交。宿主已合入时，当前 Skill 直接与主线核对。注册表、执行代码、功能目录、命令标签、运行时 SDK 和权限必须相同。模板、开发工具、模拟数据、说明和类型可随配套提交变化。可信投稿检查不执行这些脚本。
+
+本地复核时将 `WHALE_MAIN_HOST` 指向鲸鲸 main，`WHALE_MARKET_BASE` 指向市场基线，`WHALE_CONTRACT_HOST` 指向配套提交，再运行 `node scripts/check-theme-pair.js`。合并顺序为先宿主、再市场。宿主就绪后用相同命令重新同步，去掉 `--preview`。市场 main 始终严格核对鲸鲸 main。
+
 投稿功能插件或主题时，使用 `node scripts/submit.js plugins/<id>`。投稿表情包时，使用 `node scripts/submit-sticker-pack.js <zip>`。这两个命令会在临时副本里重建目录并调用 Python 校验器，不会提交或推送。

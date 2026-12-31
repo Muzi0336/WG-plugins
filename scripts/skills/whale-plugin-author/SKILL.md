@@ -2,7 +2,7 @@
 name: whale-plugin-author
 description: 制作、测试、打包和投稿鲸鲸插件、主题包（配色、全局弹窗、开屏 GIF 与视频、自绘分区、完整工作台和 SDK 1.1 业务编辑区）及表情资源包。支持从图片和逐图标注离线生成语义向量、校验 whale-sticker-pack/1 ZIP。功能插件优先选择最低充分等级。
 metadata:
-  version: 1.11.0
+  version: 1.12.0
 ---
 
 # 鲸鲸插件作者
@@ -24,9 +24,22 @@ metadata:
 
 涉及内置主题时，先看[内置与下载主题的分工](references/theme-startup.md#内置主题与下载主题)。切换和恢复放在外观页，市场负责主题文件管理。
 
+验收交互时，在目标客户端从可见入口单击，核对画面、操作结果及重启后的选择。按[窗口点击验收](references/theme-packs.md#窗口点击验收)记录实测路径。直接调用回调、桥接方法、脚本点击或原生恢复菜单，都不能证明主题里的按钮能用。
+
 界面切换用 `pages.prepare`、`render.createStage` 和 `theme.presented` 协调数据、布局与首屏。需要同步原生表单时，读[自定义动效与原生表单](references/theme-startup.md#自定义动效与原生表单)。性能采样可用 `performance.getMetrics`。避免每帧跨桥往返。按实际能力和减少动态效果偏好降级。
 
-随包开发工具可独立使用。运行 `node scripts/author.js init my-desk theme-selfdraw` 创建工程，`node scripts/author.js theme list 写日记时间` 查找字段，`node scripts/author.js theme inspect reminders.diary` 查看命令路径与权限，`node scripts/author.js theme serve my-desk 4173` 启动离线预览。交付前分别说明模拟验证和真实客户端验证范围。
+第一次改主题时，从一个具体页面开始。下面的命令在 Skill 根目录运行。
+
+```sh
+node scripts/author.js init my-desk theme-selfdraw
+node scripts/author.js theme list 自检
+node scripts/author.js theme locate my-desk diagnostics.checks
+node scripts/author.js theme serve my-desk 4173
+```
+
+打开 `locate` 返回的 `edit` 文件。精简模板只需从 `ui/app.js` 的 `render` 和 `status` 开始，握手和切页已在 `ui/host.js` 处理。要参考内置主题，可用 `theme-whalehaus` 新建另一份工程。它按页面分文件，运行诊断在 `ui/pages/diagnostics.js`。共用文件看 `shared`，命令、权限和字段随结果一同列出。作者可以更换目录和渲染框架。
+
+每项操作给一个清楚的入口，不要自动为每页添加重复菜单。区分尚未检测、正在处理、已连接和启动受阻。按[启动反馈示例](references/theme-self-draw.md#展示启动进度)处理可选字段，展示下一步能做什么。交付时分别说明哪些是浏览器预览、哪些已在真实客户端用鼠标操作。
 
 缺少通用业务接口时记录目标分区、输入输出和授权边界。用户已授权修改宿主时，在启动器补齐能力、权限、类型、模拟数据和回归，按固定提交同步开发工具。只制作主题时说明缺口，保留可用入口。禁止读取私有文件、抓取原生控件、模拟点击、绕过校验或把示例专用动效强加给其他主题。
 

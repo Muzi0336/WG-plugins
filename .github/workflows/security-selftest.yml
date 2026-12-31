@@ -24,6 +24,7 @@ jobs:
           GIT_DEFAULT_HASH: sha256
         with:
           ref: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref_name }}
+          fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -74,10 +75,61 @@ jobs:
             /launcher_flutter/lib/data/theme/theme_sdk.dart
             /launcher_flutter/docs/theme-self-draw.md
             /launcher_flutter/docs/whale.d.ts
+      # 配套 PR 单独检出两份固定来源。主线推送仍然只认当前宿主 main。
+      - name: 解析主题预览来源
+        id: preview
+        if: github.event_name == 'pull_request'
+        run: |
+          node -e "
+            const sdk = require('./scripts/skills/whale-plugin-author/source.json').themeSdk;
+            if (sdk.preview === true) {
+              if (!/^[0-9a-f]{40}$/.test(sdk.commit)) throw Error('Expected a full host commit');
+              console.log('commit=' + sdk.commit);
+            }
+          " >> "$GITHUB_OUTPUT"
+      - name: 读取市场主线对应的作者工具
+        if: steps.preview.outputs.commit != ''
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          # 合并引用的第一父提交就是基线。直接读 Git 对象，避免把 64 位对象名当分支查找。
+          test "$(git rev-parse HEAD^1)" = "$BASE_SHA"
+          mkdir market-base
+          git archive "$BASE_SHA" protocol.json scripts/skills/whale-plugin-author | tar -x -C market-base
+      - name: 读取配套启动器提交
+        if: steps.preview.outputs.commit != ''
+        uses: actions/checkout@v4
+        with:
+          repository: Banan1cee/whale_girl
+          ref: ${{ steps.preview.outputs.commit }}
+          path: host-preview
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /package.json
+            /src/services/pluginProtocolRegistry.json
+            /src/services/pluginProtocol.js
+            /src/services/capabilitySchema.js
+            /src/services/unifiedWasm.js
+            /scripts/theme-dev.js
+            /docs/主题功能区.md
+            /launcher_flutter/examples/
+            /launcher_flutter/lib/data/theme/theme_sdk.dart
+            /launcher_flutter/docs/theme-self-draw.md
+            /launcher_flutter/docs/whale.d.ts
       - name: 市场契约与工具包一致性（非门禁）
         env:
           WHALE_CONTRACT_HOST: ${{ github.workspace }}/host-contract
+          PREVIEW_COMMIT: ${{ steps.preview.outputs.commit }}
         run: |
+          if [[ -n "$PREVIEW_COMMIT" ]]; then
+            test "$(git -C host-preview rev-parse HEAD)" = "$PREVIEW_COMMIT"
+            export WHALE_MAIN_HOST="$WHALE_CONTRACT_HOST"
+            export WHALE_CONTRACT_HOST="$PWD/host-preview"
+            export WHALE_MARKET_BASE="$PWD/market-base"
+            node scripts/check-theme-pair.js
+          fi
           node scripts/skills/whale-plugin-author/scripts/verify-sources.js .
           node scripts/check-host-contract.js
           node --test tests/host-contract.test.js tests/author-interfaces.test.js

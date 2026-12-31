@@ -9,7 +9,7 @@ const ui = theme.ui.surfaces[0];
 const read = file => fs.readFileSync(path.join(__dirname, file), 'utf8');
 
 // 只在本地测试自己检查过的脚本。模拟对象不进入安装包。
-test('首屏就绪后可打开原生状态页，订阅内核状态变化', async () => {
+test('局部页就绪时序和内核状态订阅，不验证页面点击', async () => {
   assert.equal(theme.id, require('./plugin.json').id);
   const state = {}, notice = {}, native = { disabled: true };
   const nodes = { '#state': state, '#notice': notice, '#native': native };
@@ -26,16 +26,11 @@ test('首屏就绪后可打开原生状态页，订阅内核状态变化', async
       assert.equal(state.textContent, '内核已停止');
       calls.push('theme.ready');
     } },
-    navigation: { openNative: async page => { calls.push(page); } },
   };
   const document = { querySelector: key => nodes[key] };
   await vm.runInNewContext(read(ui.script), {window: {whale}, document});
   assert.equal(native.disabled, false);
   update({running: true, ready: true});
   assert.equal(state.textContent, '内核运行中');
-  await native.onclick();
-  assert.deepEqual(calls, ['ready', 'theme.ready', 'status']);
-  whale.navigation.openNative = async () => { throw new Error('THEME_INACTIVE'); };
-  await native.onclick();
-  assert.ok(notice.textContent);
+  assert.deepEqual(calls, ['ready', 'theme.ready']);
 });

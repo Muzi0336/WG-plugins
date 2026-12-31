@@ -54,7 +54,7 @@ function inspectTheme(directory) {
 
 function main([cmd,target,...args]) {
  check(Number(process.versions.node.split('.')[0])>=18,'Node >=18 required');
- if(['--help','-h'].includes(cmd))return {commands:['doctor','api [name]','check-io <name> <input.json> [output.json]','theme list [keyword]','theme dialogs [group]','theme inspect <feature-id>','theme serve <dir> [port]','sticker-pack <project.json>','sticker-check <id>-<version>.zip','select <requirements.json>',initUsage,'categories','validate/test/trial <dir-or-zip>','pack <dir> --out <new.zip>','market-check <dir>']};
+ if(['--help','-h'].includes(cmd))return {commands:['doctor','api [name]','check-io <name> <input.json> [output.json]','theme list [keyword]','theme dialogs [group]','theme inspect <feature-id>','theme locate <dir> <feature-id>','theme serve <dir> [port]','sticker-pack <project.json>','sticker-check <id>-<version>.zip','select <requirements.json>',initUsage,'categories','validate/test/trial <dir-or-zip>','pack <dir> --out <new.zip>','market-check <dir>']};
  if(cmd==='api') {
   check(!args.length,'api [name]');
   return require('./lib/interfaces').describe(target);
@@ -64,8 +64,9 @@ function main([cmd,target,...args]) {
   return require('./lib/interfaces').checkIO(target,...args);
  }
  if(cmd==='theme') {
-  check((['list','dialogs'].includes(target) && args.length<=1) || (target==='inspect' && args.length===1) || (target==='serve' && args.length>=1 && args.length<=2),
-   'theme list [keyword] | theme dialogs [group] | theme inspect <feature-id> | theme serve <dir> [port]');
+  check((['list','dialogs'].includes(target) && args.length<=1) || (target==='inspect' && args.length===1) ||
+   (target==='locate' && args.length===2) || (target==='serve' && args.length>=1 && args.length<=2),
+   'theme list [keyword] | theme dialogs [group] | theme inspect <feature-id> | theme locate <dir> <feature-id> | theme serve <dir> [port]');
   // 复用启动器作者工具的参数解析、输出和预览生命周期。
   return require('./theme-dev').run([target,...args]);
  }
@@ -99,6 +100,8 @@ function main([cmd,target,...args]) {
    fs.mkdirSync(path.dirname(dest), {recursive:true});
    dev.initialize(dest,sdkTemplates[args[0]]);
    return {ok:true,directory:dest,kind:'theme',sdk:dev.developerCatalog().sdk,
+    ...(['theme-selfdraw','theme-whalehaus'].includes(args[0])?{guide:'README.md',
+     edit:args[0]==='theme-whalehaus'?'ui/pages/':'ui/app.js'}:{}),
     next:args[0]==='theme-color'?'theme.json colors':'node .whale-dev/theme-dev.js serve . 4173'};
   }
   const template=isTheme?args[0]:agentTool?'agent-tool':agentToolNode?'agent-tool-node':String(level);

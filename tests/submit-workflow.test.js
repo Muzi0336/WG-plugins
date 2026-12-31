@@ -71,7 +71,8 @@ const themeFiles = {
   'theme-workspace': ['ui/index.html', 'ui/app.js', 'ui/style.css'],
   'theme-color': [],
   'theme-dialog': [],
-  'theme-selfdraw': ['ui/index.html', 'ui/app.js', 'ui/style.css'],
+  'theme-selfdraw': ['ui/index.html', 'ui/app.js', 'ui/host.js', 'ui/style.css'],
+  'theme-whalehaus': [],
   'theme-startup': ['ui/index.html', 'ui/orbit.gif', 'ui/orbit.mp4'],
 };
 for (const kind of ['1', '2', '3', '4', ...Object.keys(themeFiles)]) {
@@ -112,8 +113,8 @@ for (const kind of ['1', '2', '3', '4', ...Object.keys(themeFiles)]) {
         assert.equal(theme.ui.layout, 'full');
         assert.equal(theme.ui.fallback, 'native');
       }
-      if (['theme-workspace','theme-selfdraw','theme-startup','theme-color','theme-dialog'].includes(kind)) {
-        if (kind === 'theme-workspace' || kind === 'theme-selfdraw') assert.ok(theme.permissions.includes('features.embed'));
+      if (['theme-workspace','theme-selfdraw','theme-whalehaus','theme-startup','theme-color','theme-dialog'].includes(kind)) {
+        if (['theme-workspace','theme-selfdraw','theme-whalehaus'].includes(kind)) assert.ok(theme.permissions.includes('features.embed'));
         run(temp, [cli, 'test', project]);
       } else {
         run(source, ['test.js']);
@@ -147,7 +148,15 @@ for (const kind of ['1', '2', '3', '4', ...Object.keys(themeFiles)]) {
     const entries = readZip(fs.readFileSync(zip));
     assert.deepEqual(entries, readZip(fs.readFileSync(path.join(temp, 'local.zip'))));
     const files = ['plugin.json', manifest.entry];
-    if (themeFiles[kind]) files.push(...themeFiles[kind]);
+    if (kind === 'theme-whalehaus') {
+      // 从独立参考模板列举文件，防止两种打包方式同时漏掉某个页面。
+      const template = path.join(root,skill,'assets/theme-dev/templates/whalehaus');
+      const resources = fs.readdirSync(path.join(template,'ui'),{recursive:true})
+        .filter(file => fs.statSync(path.join(template,'ui',file)).isFile())
+        .map(file => 'ui/' + file.split(path.sep).join('/'));
+      assert.ok(resources.includes('ui/pages/diagnostics.js'));
+      files.push(...resources);
+    } else if (themeFiles[kind]) files.push(...themeFiles[kind]);
     assert.deepEqual(Object.keys(entries).sort(), files.sort());
     for (const file of files) assert.deepEqual(entries[file], fs.readFileSync(path.join(source, file)));
     assert.deepEqual(fs.readFileSync(manifestFile), before);
