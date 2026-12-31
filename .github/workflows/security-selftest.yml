@@ -132,7 +132,7 @@ jobs:
           fi
           node scripts/skills/whale-plugin-author/scripts/verify-sources.js .
           node scripts/check-host-contract.js
-          node --test tests/host-contract.test.js tests/author-interfaces.test.js
+          node --test tests/host-contract.test.js tests/author-interfaces.test.js tests/author-project.test.js
           node --test tests/market-repository.test.js tests/sync-plugin-protocol.test.js tests/audit-worktrees.test.js
           node --test tests/theme-html.test.js
           python -m unittest discover -s tests -p 'test_theme_html.py'

@@ -28,7 +28,7 @@ node <skill>/scripts/author.js trial <ZIP>
 
 1–3 级模板默认用 Node 的 build.js + wasm-builder.js 从可编辑指令源码生成标准 Wasm，不需要下载编译器，没有复制预编译入口。分别实现 UTF-8 字节数、原字节回显、最小 pass gate。它们是起点，不是通用业务实现或完整 JSON 解析器。
 
-复杂文本/信封处理可使用随附 plugin.c 和 build-c.js：需要支持 wasm32 的 clang、wasm-ld，CLANG 可指定 clang 完整路径。安装环境缺失就报告，不升级 4 级。C 路线必须重新构建并做行为测试；不能假设本机 clang 自动支持 Wasm。当前版本验证情况见 verification.json。
+数字模板 1 至 3 默认只生成 JS 构建链。编辑 build.js 后运行 node build.js。要用 C，在创建时执行 `node <skill>/scripts/author.js init <新目录/my-plugin> 2 --source c`，按所需等级替换 2。编辑 plugin.c 后运行 node build-c.js。需要支持 wasm32 的 clang 和 wasm-ld，CLANG 可指定完整路径。缺失时报告环境问题，保持原等级。两种路线都要运行 node test.js 和最终入口的行为测试。旧项目若有两份源码，先确认采用哪一份，两个命令写入同名 plugin.wasm，不能交替覆盖。当前验证情况见 verification.json。
 
 新增 JSON 处理必须正确处理转义、Unicode、字段缺失及长度边界，不用脆弱的字符串替换伪装完整解析器。3 级输入是 capability/input/settings/state 信封，输出字段查询对应 schema；gate 使用 action 而不是 decision。扩展 builder 时修改源码并补行为测试，不手改二进制。
 
