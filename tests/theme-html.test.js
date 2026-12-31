@@ -117,6 +117,11 @@ test('standalone skill and generated theme both work without a host checkout', a
   assert.ok(catalog.fields.some(f=>f.direct && f.path==='deepseek.temperature'));
   const dialogCatalog=JSON.parse(command(cli,'theme','dialogs'));
   assert.deepEqual(dialogCatalog,catalog.dialogStyle);
+  const types=fs.readFileSync(path.join(project,'.whale-dev/whale.d.ts'),'utf8');
+  assert.match(types,/catalog\(\): Promise<WhaleDialogCatalog>/);
+  assert.match(types,/resolve\(options: WhaleDialogPreferences/);
+  const mock=fs.readFileSync(path.join(project,'.whale-dev/mock-sdk.js'),'utf8');
+  assert.ok(mock.includes("method==='dialogs.catalog'"));
   assert.deepEqual(JSON.parse(command(cli,'theme','dialogs','button')),dialogCatalog.button);
   assert.ok(JSON.parse(command(cli,'theme','dialogs','routes')).includes('pluginDisclaimer'));
   for (const name of ['color','dialog','minimal','light','full','partial','startup','workspace','selfdraw','whalehaus']) {

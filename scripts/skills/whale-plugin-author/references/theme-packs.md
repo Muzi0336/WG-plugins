@@ -33,6 +33,7 @@ node scripts/author.js theme serve my-dialog 4173
 
 - 先设通用 `button`、`title`、`body`，再用 `confirm`、`cancel`、`danger` 区分动作。单个按钮按原始名称或选项 ID 写入 `actions`，可改文字、图标及位置、尺寸、边框、悬停、按下和禁用状态。业务回调按原始动作执行。
 - `dark` 覆盖暗色字段，`variants` 按窗口标识单独配置，`byTitle` 按窗口打开时的原标题细调。用 `node scripts/author.js theme dialogs` 查完整字段与范围，见[全局弹窗示例和优先级](theme-self-draw.md#全局弹窗)。
+- 编辑器在激活后按需读取 `await whale.dialogs.catalog()`，利用字段表生成控件。拖动滑杆时用 `whale.dialogs.resolve({dark, style}, variant, title)` 在本地合成草稿，保存时再调 `configure`。请先检测方法是否存在。随包的[编辑器实例](../assets/theme-dev/templates/whalehaus/ui/dialog-studio.js)演示了二十组控件、按原标题和原按钮名局部修改、还原单个字段与整个窗口。
 - 交互页按 `capabilities.get()` 返回的 `dialogStyle` 和 `dialogs` 能力使用 `whale.dialogs.get/configure`、`alert/confirm/prompt/choice`。自绘 HTML 可调用 `decorate` 保留自己的事件与布局。系统文件选择器、托盘原生菜单等由操作系统负责。
 - 在 4.10 配套版中，用户启用主题后直接使用清单声明的能力。样式和页面操作无需额外主题授权。写入或执行命令时，从可见页面的点击或按键直接调用，每次输入对应一次请求。保留原版的风险提示、未保存内容处理、目标选择和取消路径。不要将 SDK 调用绑定到加载、轮询或定时器。
 - 交付前检查默认、覆盖和恢复三种状态，分别测试明暗、窄窗、长文、多按钮、键盘取消、返回值及禁用按钮。检查风险提示仍可阅读，主题切换后不残留上一个主题的样式。

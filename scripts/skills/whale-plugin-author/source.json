@@ -11,13 +11,13 @@
   },
   "host": {
     "repo": "https://github.com/Banan1cee/whale_girl",
-    "commit": "b8162edc7025bebb433443c7a385340270f99b1a",
+    "commit": "c2f0ea627fcbeda3b433d0e4d25d0d38b28e863b",
     "path": "src/services/pluginProtocolRegistry.json",
     "sha256": "96773c3369c037537728902b33846a35cd3ca050e6af24835760b9ff2f7c5f59",
     "copiedAt": "2026-12-31",
     "commitNote": "按固定宿主提交同步注册表、清单和接口校验以及受限 Wasm 实现。作者文档按当前市场规则维护。"
   },
-  "marketCommit": "49ce324b10ad40de304df56844f478a1fa5e54adaa4184747a2c4d3d0d74308c",
+  "marketCommit": "5bea84a4c11660846df5e4db0aacdc0801ac94ebe99783255a81d039cb8df546",
   "upstream": [
     {
       "source": "scripts/plugin-cli.js",
@@ -29,19 +29,19 @@
       "source": "src/services/pluginProtocol.js",
       "file": "scripts/lib/pluginProtocol.js",
       "sha256": "6e570ff9480749b606a2b973a337688726c7f55ea2e8183f19350da9ae4c7188",
-      "commit": "b8162edc7025bebb433443c7a385340270f99b1a"
+      "commit": "c2f0ea627fcbeda3b433d0e4d25d0d38b28e863b"
     },
     {
       "source": "src/services/unifiedWasm.js",
       "file": "scripts/lib/unifiedWasm.js",
       "sha256": "310efc7c79f9a477835494126dde17ac29e61c44b9ab950c9b484fd53a4a4a4c",
-      "commit": "b8162edc7025bebb433443c7a385340270f99b1a"
+      "commit": "c2f0ea627fcbeda3b433d0e4d25d0d38b28e863b"
     },
     {
       "source": "src/services/pluginProtocolRegistry.json",
       "file": "scripts/lib/pluginProtocolRegistry.json",
       "sha256": "96773c3369c037537728902b33846a35cd3ca050e6af24835760b9ff2f7c5f59",
-      "commit": "b8162edc7025bebb433443c7a385340270f99b1a"
+      "commit": "c2f0ea627fcbeda3b433d0e4d25d0d38b28e863b"
     },
     {
       "source": "docs/插件协议.md",
@@ -53,7 +53,7 @@
       "file": "scripts/lib/capabilitySchema.js",
       "source": "src/services/capabilitySchema.js",
       "sha256": "75003ab4a5db6537750af4c70586e686cbb045181111450cbf535856b14321ae",
-      "commit": "b8162edc7025bebb433443c7a385340270f99b1a"
+      "commit": "c2f0ea627fcbeda3b433d0e4d25d0d38b28e863b"
     }
   ],
   "adaptations": [
@@ -80,7 +80,7 @@
     },
     {
       "file": "protocol.json",
-      "sha256": "6f46aa4b6a84b04ed81dc5e31284a28f876fa7056f5bc2198d568961dec9c68e"
+      "sha256": "16ae0c47ddc14df96d32a2eaf98f1c2df0797d9df4eda1eee4c77f1ff0369ac7"
     },
     {
       "file": "docs/submission.md",
@@ -175,8 +175,8 @@
     "assets/templates/theme/theme.json": "3358c4d57f574b293d005c2b1b232738930b3ee4754cd5676abda3075a35ea53",
     "assets/theme-dev/action-labels.json": "ef4c3fc557f14df03221f6dabe11a5796ca91c730472a15112b7e82b358968bc",
     "assets/theme-dev/catalog.json": "df4e0fd0802657d1105160c46cab66efe9c657a677d61e329492fce775532624",
-    "assets/theme-dev/feature-sdk.txt": "a02af310a3412e3cadf3fd373e48b0c23f669257685292de1b476c7a76acdb49",
-    "assets/theme-dev/mock-sdk.js": "cc8b3dcf7d8c020350368aa19aefd305a9088c62e115b4f8e496f1ff50a97e69",
+    "assets/theme-dev/feature-sdk.txt": "e99a5d11a5dfcd9a47d770e122764b2e89dd292572c0ca87814dff8d20aa3b6d",
+    "assets/theme-dev/mock-sdk.js": "d040fbdbd082ccd0f45aacfb61ef40ae81888ad1b7a4c584595171a5be82916e",
     "assets/theme-dev/templates/color-theme/plugin.json": "e55b38bac513a472f008451a69dd779896b115ba2c58027f2f20714bfa6b64da",
     "assets/theme-dev/templates/color-theme/theme.json": "268adc52ef682c0dc204b4c60da85bc649e814f17ec53275109de78b830bd3fb",
     "assets/theme-dev/templates/dialog-theme/plugin.json": "ced5143c088da44863953995c1978989678d746d436a65f8ea280bb5e2a3d3b4",
@@ -215,12 +215,12 @@
     "assets/theme-dev/templates/html-workspace-theme/ui/app.js": "a00efedc6d94c82325150fee6c015e083906e26a8ace36b80e28077d152262bc",
     "assets/theme-dev/templates/html-workspace-theme/ui/index.html": "35e637fee85a66088e5422102e8796eb7c78206a87888ac1761151da9fbf8389",
     "assets/theme-dev/templates/html-workspace-theme/ui/style.css": "bda0b4302f71eb427ad8b2203da784ea848aec571df8e46ce8bb2d8a2fce88fa",
-    "assets/theme-dev/templates/whalehaus/plugin.json": "240a1d41d9980cd1e11f50626b33ef4b9da63579fab7f046b27ebbbc01d0cd46",
+    "assets/theme-dev/templates/whalehaus/plugin.json": "f75f4ff1b2c921b3028faf5c7fa3ab672563f9c8c80bad053939d58f801c0af6",
     "assets/theme-dev/templates/whalehaus/theme.json": "ae393baff26274f71f7f28b688f6f92f9cb68ef2c8a208a86b8f1f32ce7341a5",
-    "assets/theme-dev/templates/whalehaus/ui/app.js": "13fa005ef27101372927087f46f1511fa39a513748b522a9d6099567a8669fbf",
+    "assets/theme-dev/templates/whalehaus/ui/app.js": "f8b1ced37240437203b21d2e0e0521809e1f5f839a10b957834ab3350cf9fa3a",
     "assets/theme-dev/templates/whalehaus/ui/controls.js": "10cf5ae83c4a8d5f0f9ebc52ee6c455012149acef48cd8840605d6212008859b",
-    "assets/theme-dev/templates/whalehaus/ui/dialog-studio.css": "65f39ed53f28244ddbd836df24c5d893507016e2fc0e7c1664fe1218522ea962",
-    "assets/theme-dev/templates/whalehaus/ui/dialog-studio.js": "dea1da4595ca33ca6b85751614233404ec1083d75839c535c7157df8f6cd1b41",
+    "assets/theme-dev/templates/whalehaus/ui/dialog-studio.css": "774527b234b1c7111cf6ef0a57b72b5dc7a33ff550df52624f3f351f4ef655e4",
+    "assets/theme-dev/templates/whalehaus/ui/dialog-studio.js": "bbe62546e92f8ba96631e6f25fdd22b4ad484a0d98b6bc6c3888f1abe7071457",
     "assets/theme-dev/templates/whalehaus/ui/index.html": "f166b8dca54d89f34e1fc50a6028da2a02a3c3c8c5969ecca0eb0090131613c4",
     "assets/theme-dev/templates/whalehaus/ui/liquid-glass.css": "23739c286f71853e32e18112032125c68c0b4d2cbb9fa2e2897f913bdbf46e98",
     "assets/theme-dev/templates/whalehaus/ui/liquid-glass.js": "c1b0e6fd0055bd317d810c9dddd3950fe99b3131e227f1ff32a3d7df4c37edd3",
@@ -228,8 +228,8 @@
     "assets/theme-dev/templates/whalehaus/ui/workbench.css": "9ebd223795e9e8839b763c19df0ffa8058bce8beaa30c678fe485f2459897797",
     "assets/theme-dev/templates/whalehaus/ui/workbench.js": "a7858db391382f2e617f94a8f692ed0598ccc0f58cc684d9760db3199b3c7ddc",
     "assets/theme-dev/templates/whalehaus/ui/workspace.css": "eb453cece10bca8a669fe84f603f317e2dfffaf1f6f23059c9e7d0de0a439134",
-    "assets/theme-dev/whale.d.ts": "113e29d332071f39d5c6580a3aba9e49ad4cd90eb4a545435eb4dcec98ea713f",
-    "protocol.json": "6f46aa4b6a84b04ed81dc5e31284a28f876fa7056f5bc2198d568961dec9c68e",
+    "assets/theme-dev/whale.d.ts": "f424d91aa7ac05e1e6b5c497c78e4bdd545cdb271f0fedebf26a5832b628ebba",
+    "protocol.json": "16ae0c47ddc14df96d32a2eaf98f1c2df0797d9df4eda1eee4c77f1ff0369ac7",
     "references/adaptation.md": "e5febaecea8231ac743f05825fb6335cb534fb1ab8c594e0ae4c3a64f1a920de",
     "references/agent-tools.md": "aa8eadb6124352e506b6afc3edb7ce69e8d89d15c253538fda593680bb28447d",
     "references/authoring.md": "6eaa23b737a9a9457b0d338e6b62e36bfa4bd90f215119691f8a351b6c396581",
@@ -240,8 +240,8 @@
     "references/protocol.md": "25ce5d97a992a16b6778599441ea71bb0b53cb6a37630fa9d2e6572eaeb9abc5",
     "references/sticker-packs.md": "a51571b3cc647746be6079ab7ab9871fcdb6110e51ce95eb6a3f28688e8203ee",
     "references/submission.md": "c52ef274ccfa081a794e666b80f120e54939ac1b862c07e98dcaec82d71965c6",
-    "references/theme-packs.md": "d31bf830442df23c08625d451c6c0bb97ec063db8fedf9420046bd50f2ea7943",
-    "references/theme-self-draw.md": "76a49adf99f74dcc971c86b98a854c47aea7c9c82f0488986232098c5c911422",
+    "references/theme-packs.md": "07599a2ac734981c9a5243a7cff13592b90119448989767c0c0a9a3d282fa9a1",
+    "references/theme-self-draw.md": "13972125ba297bf9ad9c84e1926c90a4c53297408d1651dc3edf8418250eb7fb",
     "references/theme-startup.md": "0868c54f6c6ae81c55ac4ba5a48e58bfecc017a202810597e7f6787895b9df73",
     "references/theme-workspace.md": "1248d1b81969b4d6453cf04d8d7e37bd9c82d5bf3a6609d0250376491c522ec0",
     "references/workflow.md": "4e74fee08f01a1cdffc1a8914dcc5d39c8880782fe4a593057c41f545ced1f51",
@@ -257,19 +257,19 @@
     "scripts/lib/node-entry-warning.js": "ec3b77a8348069539b7ff3497de83a19ffb8d649860d45e07105105b5405a04d",
     "scripts/lib/pluginProtocol.js": "2fe870531b0ec38f9eb4275552ea37fb1f501322d440f0e640e106e6d3b99a9a",
     "scripts/lib/pluginProtocolRegistry.json": "96773c3369c037537728902b33846a35cd3ca050e6af24835760b9ff2f7c5f59",
-    "scripts/lib/protocol.json": "6f46aa4b6a84b04ed81dc5e31284a28f876fa7056f5bc2198d568961dec9c68e",
+    "scripts/lib/protocol.json": "16ae0c47ddc14df96d32a2eaf98f1c2df0797d9df4eda1eee4c77f1ff0369ac7",
     "scripts/lib/unifiedWasm.js": "310efc7c79f9a477835494126dde17ac29e61c44b9ab950c9b484fd53a4a4a4c",
     "scripts/market-check.py": "0bef55e190ab7927bb03d60edc8bb6fd20585d0ac213a7b1d8127e731bde82dc",
     "scripts/select-level.js": "06b35331b99c60e5ad597a09f290c109eaed925feabb8c4d9e8041c96a7a9fa1",
     "scripts/stickers.js": "2bdec0812d6aa85ede72d30f302c47524bc508b5cc4dc62759011e4fffd221b1",
     "scripts/theme-dev.js": "f3febcb7b388efbe8c4d2d874d13586920c8edd1caf6b03b2b43c85dbff3e6cf",
     "scripts/verify-sources.js": "2842a04a7734e922b8aceea95daee3bfe290a8e990c47fc584f1b83d95d0b695",
-    "verification.json": "d15140f5432679d1a61865ab43c2e7af1dad6c231b1cc8fd2b078c1eca5f5815"
+    "verification.json": "55ceaabd6a0f39a306176e239c4d74bdd15dd21ca74f39929422d17896698040"
   },
   "maintenancePathReason": "Trusted gate allows scripts/ maintenance paths, not a new top-level skills/ directory; no gate changes.",
   "themeSdk": {
     "repo": "https://github.com/Banan1cee/whale_girl",
-    "commit": "b8162edc7025bebb433443c7a385340270f99b1a",
+    "commit": "c2f0ea627fcbeda3b433d0e4d25d0d38b28e863b",
     "hostVersion": "4.10.0",
     "sdk": "1.1.0",
     "catalogSha256": "df4e0fd0802657d1105160c46cab66efe9c657a677d61e329492fce775532624"
