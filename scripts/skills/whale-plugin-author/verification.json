@@ -1,4 +1,14 @@
 {
+  "pluginMedia410": {
+    "date": "2027-01-01",
+    "skillVersion": "1.14.0",
+    "hostTestCommit": "adac8f7a545cc7134106a57563ec76edaf5f289a",
+    "checks": [
+      "Checked the independent image, cover and WAV calls and the retired message.submit@1 replacement in the author CLI.",
+      "Verified the host registry, bundled validator and permission metadata. The theme preview still comes from the separately pinned themeSdk commit."
+    ],
+    "scope": "Offline protocol and fixture tests. No live WeChat messages, installation or release."
+  },
   "authorProjects410": {
     "date": "2027-01-01",
     "skillVersion": "1.13.0",

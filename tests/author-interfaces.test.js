@@ -38,6 +38,25 @@ test('the author CLI describes every public provider and enabled call, with leve
   }
 });
 
+test('independent media calls are opt-in, and the retired submit call points to its replacement', t => {
+  const independent = Object.entries(registry.calls)
+    .filter(([, spec]) => spec.independentApproval).map(([name]) => name).sort();
+  assert.deepEqual(independent, ['message.sendAudio@1', 'message.sendCover@1', 'message.sendImage@1']);
+  for (const name of independent) assert.deepEqual(main(['api', name]).levels, [4]);
+  const api = main(['api']);
+  assert.ok(!Object.hasOwn(api.calls, 'message.submit@1'));
+  assert.throws(() => main(['api', 'message.submit@1']), /deprecated.*message\.send@1/);
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'whale-wave-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const file = path.join(root, 'input.json');
+  for (const source of [{ file: 'media/voice.wav' }, { url: 'https://example.invalid/voice.wav' }]) {
+    fs.writeFileSync(file, JSON.stringify({ chatId: 'demo', ...source }));
+    assert.equal(main(['check-io', 'message.sendAudio@1', file]).ok, true);
+  }
+  fs.writeFileSync(file, JSON.stringify({ chatId: 'demo', coverId: 'order' }));
+  assert.throws(() => main(['check-io', 'message.sendAudio@1', file]), /invalid_input/);
+});
+
 test('offline samples use the host input, output and strict pass contracts without loading a plugin', t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'whale-io-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
