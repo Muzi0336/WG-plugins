@@ -32,6 +32,30 @@ function market(t) {
   return temp;
 }
 
+for (const purpose of ['reply-gate', 'agent-tool-node']) {
+  test('独立作者验收的 '+purpose+' 经投稿重打包后仍能按原用例运行', t => {
+    const temp = market(t);
+    const dir = 'plugins/'+purpose;
+    run(temp,[cli,'create',dir,purpose]);
+    const manifest = JSON.parse(fs.readFileSync(path.join(temp,dir,'plugin.json')));
+    const out = 'checked.zip';
+    const verify = JSON.parse(run(temp,[cli,'verify',dir,...(manifest.level===4 ? ['--trusted'] : []),'--out',out]).stdout);
+    const git = args => execFileSync('git',args,{cwd:temp,stdio:'pipe'});
+    git(['init','--quiet']);
+    git(['add',dir]);
+    git(['-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit','--quiet','-m','fixture']);
+    const submitted = run(temp,['scripts/submit.js',dir]);
+    assert.match(submitted.stdout,/Validated 1 market entries/);
+    const zip = 'packages/'+purpose+'-'+manifest.version+'.zip';
+    const entries = readZip(fs.readFileSync(path.join(temp,zip)));
+    assert.deepEqual(Object.keys(entries).sort(), ['plugin.json',manifest.entry].sort());
+    assert.deepEqual(entries,readZip(fs.readFileSync(path.join(temp,out))));
+    const replay = JSON.parse(run(temp,[cli,'simulate',zip,'--trusted','--cases',dir+'/tests/cases.json']).stdout);
+    assert.equal(replay.entrySha256,verify.entrySha256);
+    assert.deepEqual(replay.cases,verify.cases);
+  });
+}
+
 test('缺少 Python 时投稿失败，不生成 ZIP，也不输出自检通过', t => {
   const temp = market(t);
   const project = 'plugins/missing-python';
@@ -71,7 +95,8 @@ const themeFiles = {
   'theme-workspace': ['ui/index.html', 'ui/app.js', 'ui/style.css'],
   'theme-color': [],
   'theme-dialog': [],
-  'theme-selfdraw': ['ui/index.html', 'ui/app.js', 'ui/style.css'],
+  'theme-selfdraw': ['ui/index.html', 'ui/app.js', 'ui/host.js', 'ui/style.css'],
+  'theme-whalehaus': [],
   'theme-startup': ['ui/index.html', 'ui/orbit.gif', 'ui/orbit.mp4'],
 };
 for (const kind of ['1', '2', '3', '4', ...Object.keys(themeFiles)]) {
@@ -112,8 +137,8 @@ for (const kind of ['1', '2', '3', '4', ...Object.keys(themeFiles)]) {
         assert.equal(theme.ui.layout, 'full');
         assert.equal(theme.ui.fallback, 'native');
       }
-      if (['theme-workspace','theme-selfdraw','theme-startup','theme-color','theme-dialog'].includes(kind)) {
-        if (kind === 'theme-workspace' || kind === 'theme-selfdraw') assert.ok(theme.permissions.includes('features.embed'));
+      if (['theme-workspace','theme-selfdraw','theme-whalehaus','theme-startup','theme-color','theme-dialog'].includes(kind)) {
+        if (['theme-workspace','theme-selfdraw','theme-whalehaus'].includes(kind)) assert.ok(theme.permissions.includes('features.embed'));
         run(temp, [cli, 'test', project]);
       } else {
         run(source, ['test.js']);
@@ -147,7 +172,15 @@ for (const kind of ['1', '2', '3', '4', ...Object.keys(themeFiles)]) {
     const entries = readZip(fs.readFileSync(zip));
     assert.deepEqual(entries, readZip(fs.readFileSync(path.join(temp, 'local.zip'))));
     const files = ['plugin.json', manifest.entry];
-    if (themeFiles[kind]) files.push(...themeFiles[kind]);
+    if (kind === 'theme-whalehaus') {
+      // 从独立参考模板列举文件，防止两种打包方式同时漏掉某个页面。
+      const template = path.join(root,skill,'assets/theme-dev/templates/whalehaus');
+      const resources = fs.readdirSync(path.join(template,'ui'),{recursive:true})
+        .filter(file => fs.statSync(path.join(template,'ui',file)).isFile())
+        .map(file => 'ui/' + file.split(path.sep).join('/'));
+      assert.ok(resources.includes('ui/pages/diagnostics.js'));
+      files.push(...resources);
+    } else if (themeFiles[kind]) files.push(...themeFiles[kind]);
     assert.deepEqual(Object.keys(entries).sort(), files.sort());
     for (const file of files) assert.deepEqual(entries[file], fs.readFileSync(path.join(source, file)));
     assert.deepEqual(fs.readFileSync(manifestFile), before);

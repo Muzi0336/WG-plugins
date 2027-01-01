@@ -4,6 +4,8 @@
 
 ## 选择模板
 
+查看 `source.json` 的 `themeSdk.commit` 确认配套源码。`themeSdk.preview` 为 true 时使用的是分支上的作者工具。相同的客户端版本号可能对应不同提交。请在目标启动器实测，尤其注意可选启动状态和点击反馈。已有主题可以保留原目录结构。
+
 | 用户需求 | init 参数 | 模板行为 | 版本 |
 | --- | --- | --- | --- |
 | 只定制全局弹窗 | [`theme-dialog`](../assets/theme-dev/templates/dialog-theme/theme.json) | 夜航。保留内置页面，分别配置窗口、文字、输入框、菜单与按钮 | 4.10.0 配套版 |
@@ -17,6 +19,20 @@
 | 重排所有页面，在主题内编辑、管理插件和操作图库 | [`theme-workspace`](../assets/theme-dev/templates/html-workspace-theme/theme.json) | 自绘导航、功能区、操作菜单、字段搜索和系统工具栏 | Windows 4.10.0，SDK 1.1 |
 
 下限来自 [protocol.json](../protocol.json) 的 `registry.themes.minAppVersion` 和 `registry.themes.packageSchema.fullLayout.minAppVersion`。布局下限不能证明某个 SDK 方法已在该客户端发布。投稿前核对目标市场 **base** 的注册表和校验器。功能区权限使用与启动器同步的 [SDK 目录](../assets/theme-dev/catalog.json)，其固定源码提交见 `source.json` 的 `themeSdk`。旧市场可能只接收基本外观及局部页面字段，缺少 `packageSchema.fullLayout` 时不要投稿完整主题。若不支持 `type`、`permissions` 等新增元数据，保留受支持的轻量功能，明确缺少的能力，避免虚报版本或删权限强行通过。
+
+## 先定位一个页面
+
+要做独立布局，从 `theme-selfdraw` 开始。要改内置主题的一个分区，可以在独立目录运行以下命令。
+
+```sh
+node scripts/author.js init my-glass theme-whalehaus
+node scripts/author.js theme list 自检
+node scripts/author.js theme locate my-glass diagnostics.checks
+```
+
+在新工程的 `README.md` 中查看常用命令。`edit` 指向 `ui/pages/diagnostics.js`，`shared` 指向状态展示和样式。切换主题只需要查 `themes.installed`，管理市场主题文件查 `plugins.themes`。没有工程时，用 `node scripts/author.js theme inspect diagnostics.checks` 直接查询 SDK。离开 Skill 后，在工程目录中仍可运行 `node .whale-dev/theme-dev.js locate . diagnostics.checks`。
+
+精简模板中，改内容看 `ui/app.js`，改样式看 `ui/style.css`。完整示例里，每个页面按需声明 `sections`、`load` 和 `render`。仅需改一个页面时，先检查该文件和共用组件，不必复制导航、草稿或请求取消逻辑。参见[制作和预览启动反馈](theme-self-draw.md#展示启动进度)。
 
 ## 只定制弹窗
 
@@ -196,8 +212,19 @@ node scripts/test.js
 
 `contentHashes` 以 LF 换行核对文本，`binaryHashes` 逐字节核对图片、字体和视频。新增接口时核对目录、权限、模拟 SDK、类型声明、示例和测试。保留每个主题独立选择布局及动效的能力。普通作者可直接使用独立的 Skill。
 
+## 窗口点击验收
+
+在隔离配置中打开要交付的客户端和主题，记下版本、平台、窗口大小、缩放比例和初始页面。逐项记录点了什么、期望看到什么、实际看到什么。只把真实窗口中完成的路径写为已验收。
+
+1. 先从原生「外观与主题」单击主题卡。等首屏可操作后，把鼠标从窗口外移到侧栏并立即单击「设置」。核对页面标题、选中项和设置字段。第一下无效、必须悬停或再次点击才生效都算失败。
+2. 分别在展开、收起和窄窗口布局中切换分区。确认按钮可见、可用，没有被透明层、装饰、上一个页面或启动画面挡住。快速换页后，选中项应与最终页面一致。
+3. 用可撤销的设置做一次保存和读回。打开主题弹窗，分开检查取消、确认和关闭后的第一次点击。检查一次单击只执行一次，操作被拒绝时保留输入并显示原因。
+4. 从主题自己的外观入口恢复原生。以「玻璃构成」为例，依次单击「外观与主题 → 切换主题 → 恢复原生外观」。检查原生卡显示「正在使用」，重开仍是原生，再切回主题。另测原生恢复菜单，单独记录应急路径的结果。
+
+自动化回归要定位当前可见控件，检查窗口和网页两层命中，再通过窗口的鼠标按下与松开触发。禁止强制点击、调用 `onclick()`、`element.click()`、`dispatchEvent()` 或直接调用 SDK 来代替这一步。不要自动重试点击来掩盖第一下丢失。无法启动目标客户端时，列出未验收的路径。
+
 ## 验收与投稿
 
-- 先读自己准备执行的项目测试。HTML 模板的 `node test.js` 用模拟 SDK 验证状态更新、就绪和跳转，改页面时一并更新测试。`author.js test/trial` 只做结构检查，不执行主题。`market-check` 另用 Python 校验清单、布局下限、资源和展示资料。单独 `pack` 成功不能代替它。
+- 先读自己准备执行的项目测试。HTML 模板的 `node test.js` 只检查初始化、状态订阅和就绪时序。`author.js test/trial` 只做结构检查，不执行主题。`market-check` 另用 Python 校验清单、布局下限、资源和展示资料。单独 `pack` 成功不能代替它。
 - 经授权在客户端安装后，到「外观与主题」应用。检查窄窗口、滚动和键盘焦点、原生页退路、权限拒绝、重启重载、更新与恢复。壁纸不能遮挡交互。局部页逐一确认未覆盖页面仍能使用，完整页检查脚本失败能否恢复。仅有静态检查时写明未验证客户端渲染。
 - 交付源码、版本与最低客户端、声明权限及原因、固定版本 ZIP 和 `pack` 输出的 SHA-256。用户明确要求投稿时，按[投稿指南](submission.md)运行 `node scripts/submit.js plugins/<id>`。它会自行打包并校验真实 ZIP、源码字节一致性和禁用 API。此前独立制作的 ZIP 保留在市场 `packages/` 之外。

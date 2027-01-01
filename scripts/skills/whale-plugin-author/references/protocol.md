@@ -26,7 +26,7 @@
 
 **4 级 Node 的完整系统权限与宿主 RPC 授权分开。** 4 级插件始终以当前 Windows 用户权限运行，`fs`、`fetch`、`child_process` 等 Node 系统能力本来就不受 `approvedProviders` / `approvedCalls` / `approvedDataAccess` 约束；部分授权只限制宿主数据投影和 `host.call` 能到达的能力，不把 Node 插件变成沙箱。1–3 级没有这层 Node 系统能力，但它们同样不是额外“等级权限”的叠加，只是受限 Wasm 运行时。
 
-4 级可提供 `agent.tool@1` 做联网查询，可按声明和逐项授权使用 `calls`，也可组合聊天 provider 并申请 `dataAccess`；不得声明 `compat`，须在 `settingsSchema` 声明布尔 `allowAgentQueries`，默认关闭。Agent 调用只接收校验后的工具参数与自己的设置，不注入聊天上下文，`dataAccess` 只作用于同包聊天 provider。2 级 Agent 的 `calls` 必须为空且不能申请 `dataAccess`。详见 [Agent 查询工具](agent-tools.md)。
+4 级可提供 `agent.tool@1` 做联网查询，可按声明和逐项授权使用 `calls`，也可组合聊天 provider 并申请 `dataAccess`；不得声明 `compat`，在 `settingsSchema` 保留布尔兼容字段 `allowAgentQueries`。配套宿主在获批的 Agent 调用中固定开启，无单独开关。Agent 调用只接收校验后的工具参数与自己的设置，不注入聊天上下文，`dataAccess` 只作用于同包聊天 provider。2 级 Agent 的 `calls` 必须为空且不能申请 `dataAccess`。详见 [Agent 查询工具](agent-tools.md)。
 
 ### Wasm 入口
 
@@ -524,11 +524,12 @@ exports.providers = {
 | 只读状态 | `status.read@1`、`settings.read@1`、`features.read@1`、`persona.read@1`、`plugins.status@1`、`wechat.status@1`、`bridge.status@1`、`care.decide@1`、`digest.status@1`、`diary.status@1`、`reminders.list@1`、`reminders.rules@1`、`stickers.status@1`、`moments.latest@1`、`moments.snapshot@1`、`moments.settings@1` |
 | 读隐私数据（需授权） | `memory.recent@1`、`memory.recall@1`、`diary.read@1`、`contacts.search@1`、`contacts.list@1`、`contacts.get@1`、`moments.request@1`、`moments.action@1`、`moments.result@1` |
 | 写 / 外部动作（需授权） | `reminders.create@1`、`reminders.cancel@1`、`memory.write@1`、`persona.write@1`、`settings.write@1`、`stickers.enqueue@1`、`message.send@1`、`moments.publish@1` |
+| 独立授权发送（默认不勾选） | `message.sendImage@1`、`message.sendCover@1`、`message.sendAudio@1` |
 | 运行时开关（需授权） | `features.control@1` |
 | 计费模型调用（需授权） | `diary.generate@1`、`digest.generate@1`、`search.query@1`、`model.complete@1` |
 
-- `message.submit@1` 是保留能力，`enabled: false`：可以写进清单方便将来升级，但运行时不会执行，
-  UI 会标成「宿主未开放」。发送请用 `message.send@1`（排队到宿主发送通道，语音用 `delivery:'voice'`）。
+- `message.submit@1` 已弃用。旧清单可读取，启用时不会授权该项，调用返回 `host_capability_disabled`。
+  从清单和代码中移除旧接口，改用 `message.send@1` 并重新授权。合成语音可加 `delivery:'voice'`。
   `queued` / `submitted` / `confirmed:false` 都不等于微信已送达。
 - `pat.ack@1` 是桥接拍一拍回执的宿主内部能力，登记为 `local-write`，但不在 4 级 `calls` 白名单里。作者 CLI、
   启动器清单校验和运行时都拒绝插件声明或调用；HTTP 入口继续要求本机回环 + 桥接 token。
@@ -692,7 +693,7 @@ node -e "const r=require('./protocol.json').registry; console.log(JSON.stringify
 - 主题通过启动器主题管理器启用/停用，不进入数字插件授权/Worker；其 HTML/JS 资源仍是可执行内容，按隔离 WebView 运行。
 - 3 级启用时，只要用户选中的 provider 里包含 `chat.reply@1`、`chat.pre_reply@1`、`chat.prompt@1`、`chat.before_send@1`、`chat.received@1` 任一聊天内容类能力，就要确认聊天访问（读取当前消息/系统提示词/历史与发送前改写范围）；4 级启用时须确认完整系统权限。授权记录绑定等级、插件 ID、安装包摘要、入口摘要、授权代次、
   批准的 provider 列表、call 列表、dataAccess 列表与设置快照。
-- 启用时默认勾选声明的扩展点、普通宿主调用与额外聊天数据。`message.sendImage@1` 和 `message.sendCover@1` 必须手动勾选。`message.submit@1` 已停用，不能写入授权。勾选后仍需按等级确认并保存。
+- 启用时默认勾选声明的扩展点、普通宿主调用与额外聊天数据。`message.sendImage@1`、`message.sendCover@1` 和 `message.sendAudio@1` 均标注 `independentApproval: true`，需要分别手动勾选。`message.submit@1` 已弃用，不能写入授权。勾选后仍需按等级确认并保存。
 - 批准列表必须是清单和注册表允许的无重复子集，可以为空。3 级只选手动工具或取消全部扩展点时，无需聊天确认，启动器写入 `chatConfirmed: false` 和空的额外数据列表。重新选中聊天扩展点时须再次确认。内核拒绝的旧授权应重新选择并保存，不能自动扩权。
 - 4 级声明 `dataAccess` 时，启用确认框也会展示具体数据范围（当前为 `chat.history` / `model.prompt`）。
 - 修改设置只更新授权记录里的设置快照，保留原批准集合、授权代次和包/清单/入口摘要；不会因保存设置扩权或轮换 epoch。授权字节摘要变化仍会让本次运行中的旧快照失效。

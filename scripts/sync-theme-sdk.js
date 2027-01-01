@@ -40,10 +40,13 @@ function themeSnapshot(read, list) {
     if (!paths.includes(dir + '/plugin.json') || !paths.includes(dir + '/theme.json')) {
       throw new Error('Incomplete theme example: ' + dir);
     }
+    // 仅接收目录中已有主页面的独立脚本，继续拒绝未知路径和非脚本文件。
+    const pages = new Set(template === 'whalehaus'
+      ? features.filter(f => /^[a-z]+$/.test(f.page)).map(f => 'ui/pages/' + f.page + '.js') : []);
     for (const full of paths) {
       const leaf = full.slice(dir.length+1);
       if (leaf === 'README.md') continue;
-      if (!full.startsWith(dir + '/') || !/^(?:(?:theme|plugin)\.json|ui\/[a-z0-9_-]+\.(?:js|html|css|svg|gif|mp4|png|webp))$/.test(leaf)) {
+      if (!full.startsWith(dir + '/') || (!pages.has(leaf) && !/^(?:(?:theme|plugin)\.json|ui\/[a-z0-9_-]+\.(?:js|html|css|svg|gif|mp4|png|webp))$/.test(leaf))) {
         throw new Error('Review new template file: ' + full);
       }
       files.set(rootAsset + 'templates/' + template + '/' + leaf, read(full));
@@ -52,7 +55,7 @@ function themeSnapshot(read, list) {
   return {files, sdk, catalog, features, fields};
 }
 
-function syncThemeSdk(root, hostRoot, ref = 'HEAD') {
+function syncThemeSdk(root, hostRoot, ref = 'HEAD', preview = false) {
   const gitBytes = (...args) => execFileSync('git', ['-C', hostRoot, ...args], {
     maxBuffer: 8 * 1024 * 1024, windowsHide: true
   });
@@ -67,7 +70,7 @@ function syncThemeSdk(root, hostRoot, ref = 'HEAD') {
   const validator = normalize(fs.readFileSync(path.join(root,'validate.py'),'utf8'));
   files.set('scripts/lib/market-validate.py',validator);
   manifest.marketUpstream.find(e => e.file === 'validate.py').sha256 = sha(validator);
-  manifest.themeSdk = {repo: 'https://github.com/Banan1cee/whale_girl', commit,
+  manifest.themeSdk = {repo: 'https://github.com/Banan1cee/whale_girl', commit, ...(preview ? {preview:true} : {}),
     hostVersion: JSON.parse(read('package.json')).version, sdk, catalogSha256:sha(catalog)};
   // 先检查增删和目录结构，避免发现过时模板时留下半更新的作者工具。
   for (const name of inventory(skill)) {
@@ -84,9 +87,10 @@ function syncThemeSdk(root, hostRoot, ref = 'HEAD') {
 }
 
 if (require.main === module) {
-  const [host, ref] = process.argv.slice(2);
-  if (!host || process.argv.length > 4) throw new Error('node scripts/sync-theme-sdk.js <host-root> [host-ref]');
-  console.log(syncThemeSdk(path.resolve(__dirname,'..'),path.resolve(host),ref));
+  const [host, ref, flag] = process.argv.slice(2);
+  if (!host || process.argv.length > 5 || (flag && flag !== '--preview'))
+    throw new Error('node scripts/sync-theme-sdk.js <host-root> [host-ref] [--preview]');
+  console.log(syncThemeSdk(path.resolve(__dirname,'..'),path.resolve(host),ref,flag === '--preview'));
 }
 
 module.exports = {syncThemeSdk, themeSnapshot};

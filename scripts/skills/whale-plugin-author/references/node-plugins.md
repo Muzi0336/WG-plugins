@@ -28,13 +28,14 @@ exports.providers = {
 
 ## Agent 查询工具
 
-需要让聊天模型按需调用联网查询时，使用 4 级 `agent.tool@1`，不要把 `tool.run@1` 当成 Agent 接口。4 级 Node 可以按需声明 `calls` 和 `dataAccess`，但必须提供布尔字段 `allowAgentQueries`，不得声明 `compat`；每次宿主调用仍须逐项授权并在调用时复核。Agent provider 本身只收到模型填写并校验后的参数和自己的设置，`dataAccess` 只影响同一插件的聊天 provider。2 级 Wasm Agent 工具仍必须 `calls: []` 且不得声明 `dataAccess`。
+需要让聊天模型按需调用联网查询时，使用 4 级 `agent.tool@1`，不要把 `tool.run@1` 当成 Agent 接口。4 级 Node 可以按需声明 `calls` 和 `dataAccess`，保留兼容字段 `allowAgentQueries`，不要实现额外自动查询开关，不得声明 `compat`；每次宿主调用仍须逐项授权并在调用时复核。Agent provider 本身只收到模型填写并校验后的参数和自己的设置，`dataAccess` 只影响同一插件的聊天 provider。2 级 Wasm Agent 工具仍必须 `calls: []` 且不得声明 `dataAccess`。
 
 - 模型：`model.complete@1`；提示词与聊天历史仍需各自的数据授权。
 - 搜索：`search.query@1`；结果展示按当前 schema，不承诺额外渠道元数据。
 - 发送：`message.send@1`；`queued` / `confirmed: false` 表示进入队列，不能写成已送达。
 - 翻唱原音频：`message.sendCover@1` 传不透明 `coverId`，信任根由宿主显式配置；不能传任意本机路径替代。
-- `message.submit@1` 虽在注册表中列出，但不可作为可用发送通道。
+- 通用原音频使用 `message.sendAudio@1`，Windows 4.10.0 开发版要求单独勾选。传 `{chatId, file}` 或 `{chatId, url}`，支持的 WAV 规格见[当前宿主能力](host-capabilities.md)。
+- `message.submit@1` 已弃用，迁移到 `message.send@1` 后重新授权。
 - 定时：声明 `task.tick@1`、`mode: "schedule"`、`scope: "all"` 和 1–86400 的 `intervalSeconds`；处理器应消费注册表规定的输入。
 
 ## 系统访问和授权

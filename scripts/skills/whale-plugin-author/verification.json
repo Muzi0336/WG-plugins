@@ -1,4 +1,38 @@
 {
+  "pluginMedia410": {
+    "date": "2027-01-01",
+    "skillVersion": "1.14.0",
+    "hostTestCommit": "6b8a14c3d4456ae59d13757549efcbfa7deb820f",
+    "checks": [
+      "Checked the independent image, cover and WAV calls and the retired message.submit@1 replacement in the author CLI.",
+      "Checked the plugin protocol and theme preview against the same host commit using the workflow file list. Mixed snapshots and a changed WAV grant requirement failed validation.",
+      "Installed an isolated local ZIP with six media permission selections in Flutter tests and checked each saved selection through the Node runtime."
+    ],
+    "scope": "Local test directories and synthetic data. No live WeChat messages, production installation or release."
+  },
+  "authorProjects410": {
+    "date": "2027-01-01",
+    "skillVersion": "1.13.0",
+    "hostTestCommit": "a346028dafe211250efd802a2f719df3f33368d9",
+    "checks": [
+      "Created 11 plugin projects and verified the bytes in their ZIPs with synthetic inputs. Ran the resulting entries in the paired host workers.",
+      "An independent keyword gate passed 15 runtime decisions and rejected 3 invalid settings. Changed rules, stale entries, extra requests and wrong expected values have negative tests.",
+      "Checked two pinned legacy Agent packages with automatic queries enabled after approval. The local argument and sticker-permission checks stopped both before networking.",
+      "Checked 54 theme sections, including separate paths for the home power button, status overview and diagnostics. Checked the sticker and theme packaging commands."
+    ],
+    "scope": "Windows x64 offline development and host tests. HTTP responses were fixtures. No live messages, external queries, production installation, C toolchain build or new manual window run."
+  },
+  "themeProjectFiles410": {
+    "date": "2026-12-31",
+    "skillVersion": "1.12.0",
+    "hostTestCommit": "00ad1c4cc633d3546bd50206be5e1254199c5dd0",
+    "checks": [
+      "Generated independent selfdraw and whalehaus projects. Both copies locate diagnostics.checks with their own tools.",
+      "Checked all 54 sections against declared files and ZIP contents. The page modules cover 11 pages.",
+      "Compared the paired SDK and the main SDK with their respective market snapshots. A mixed template failed validation."
+    ],
+    "scope": "Offline scaffolding, protocol and package checks. These do not prove Windows UI interaction."
+  },
   "themeDialogs410": {
     "date": "2026-12-31",
     "skillVersion": "1.11.0",

@@ -22,7 +22,11 @@ function describe(name) {
   const api = catalog();
   if (name === undefined) return api;
   const kind = ['providers', 'calls'].find(key => Object.hasOwn(api[key], name));
-  if (!kind) throw new Error('interface_unavailable: ' + name);
+  if (!kind) {
+    const retired = Object.hasOwn(registry.calls, name) && registry.calls[name];
+    const hint = retired?.deprecated && retired.replacement ? ' (deprecated, use ' + retired.replacement + ')' : '';
+    throw new Error('interface_unavailable: ' + name + hint);
+  }
   const spec = registry[kind][name];
   // Keep named references intact and include their transitive definitions.
   const schemas = {};

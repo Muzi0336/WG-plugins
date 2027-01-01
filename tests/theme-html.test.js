@@ -54,7 +54,43 @@ for (const source of sources) {
   assert.throws(() => main(['test', project]), /declared theme resources/);
 }
 // Exercise the files an author actually receives, away from either checkout.
-const {test} = require('node:test');
+const {test, after} = require('node:test');
+after(() => fs.rmSync(temp,{recursive:true,force:true}));
+
+test('the project an author receives contains the advertised editing paths and portable locator', () => {
+  const installed = path.join(temp,'独立工具');
+  fs.cpSync(path.resolve(__dirname,'../scripts/skills/whale-plugin-author'),installed,{recursive:true});
+  const cli = path.join(installed,'scripts/author.js');
+  function run(cwd, file, ...args) {
+    const task = spawnSync(process.execPath,[file,...args],{cwd, encoding:'utf8', timeout:20000});
+    assert.equal(task.status,0,task.stderr);
+    return JSON.parse(task.stdout);
+  }
+  for (const variant of ['whalehaus','selfdraw']) {
+    const id = 'new-'+variant;
+    const created = run(temp, cli, 'init',id,'theme-'+variant);
+    const project = path.join(temp,id);
+    assert.equal(created.guide,'README.md');
+    assert.ok(fs.statSync(path.join(project,created.guide)).isFile());
+    assert.ok(fs.existsSync(path.join(project,created.edit)));
+    const portable = path.join(project,'.whale-dev/theme-dev.js');
+    const info = run(temp,cli,'theme','locate',id,'diagnostics.checks');
+    assert.deepEqual(run(project,portable,'locate','.','diagnostics.checks'),info);
+    assert.equal(info.edit,variant==='whalehaus'?'ui/pages/diagnostics.js':'ui/app.js');
+    assert.deepEqual(info.shared,variant==='whalehaus'?['ui/runtime.js','ui/runtime.css']:['ui/host.js']);
+    assert.equal(info.actions.find(a=>a.action==='uia').method,'features.run');
+    const {developerCatalog, locateFeature} = require(portable);
+    const {features} = developerCatalog();
+    const files = new Set();
+    for (const {id, page} of features) {
+      const {edit, shared} = locateFeature(project,id);
+      assert.equal(edit,variant==='whalehaus'?'ui/pages/'+page+'.js':'ui/app.js',id);
+      for (const name of [edit,...shared]) assert.ok(fs.statSync(path.join(project,name)).isFile());
+      files.add(edit);
+    }
+    assert.equal(files.size,variant==='whalehaus'?new Set(features.map(f=>f.page)).size:1);
+  }
+});
 test('author refuses malformed and incompatible theme manifests before packing', () => {
   for (const [change, reason] of [
     [{ maxAppVersion: '4.9.0' }, /app_version_incompatible/],
@@ -134,6 +170,15 @@ test('standalone skill and generated theme both work without a host checkout', a
     command(cli,'pack',sample,'--out',output);
     command(cli,'validate',output);
     const pack=readZip(fs.readFileSync(output));
+    if (name==='selfdraw' || name==='whalehaus') {
+      const portable = require(path.join(sample,'.whale-dev/theme-dev.js'));
+      for (const {id} of catalog.features) {
+        const {edit,shared} = portable.locateFeature(sample,id);
+        for (const relative of [edit,...shared]) assert.ok(pack[relative],relative);
+      }
+      assert.ok(!pack['README.md']);
+      assert.ok(fs.existsSync(path.join(sample,'README.md')));
+    }
     assert.ok(!Object.keys(pack).some(f=>f.startsWith('.whale-dev')));
     assert.deepEqual(Object.keys(pack).sort(),
       ['plugin.json','theme.json',...themeAssets(JSON.parse(pack['theme.json'].toString()))].sort());

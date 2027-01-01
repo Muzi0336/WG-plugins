@@ -1,10 +1,10 @@
 {
   "_source": {
     "repo": "https://github.com/Banan1cee/whale_girl",
-    "commit": "f3c8e8f31f41498cd92dcd17a2a66837810e90d3",
+    "commit": "8e977ce3a56e4a658d26a1a2c4940c0f140d6ec4",
     "path": "src/services/pluginProtocolRegistry.json",
-    "sha256": "96773c3369c037537728902b33846a35cd3ca050e6af24835760b9ff2f7c5f59",
-    "copiedAt": "2026-12-31",
+    "sha256": "ab18ea56c6bcb696dbfbec79133f816e9b3fdbe6ccad4fa2f9a4b5b4b04c380a",
+    "copiedAt": "2027-01-01",
     "commitNote": "按固定宿主提交同步注册表、清单和接口校验以及受限 Wasm 实现。作者文档按当前市场规则维护。"
   },
   "registry": {
@@ -88,6 +88,7 @@
           "message.send@1",
           "message.sendCover@1",
           "message.sendImage@1",
+          "message.sendAudio@1",
           "settings.read@1",
           "features.read@1",
           "features.control@1",
@@ -478,7 +479,9 @@
         "outputSchema": "message.submit.output@1",
         "sideEffect": "external-message",
         "requiresConsent": true,
-        "enabled": false
+        "enabled": false,
+        "deprecated": true,
+        "replacement": "message.send@1"
       },
       "pat.ack@1": {
         "inputSchema": "pat.ack.input@1",
@@ -825,6 +828,7 @@
       },
       "message.sendCover@1": {
         "inputSchema": "message.sendCover.input@1",
+        "independentApproval": true,
         "outputSchema": "message.submit.output@1",
         "sideEffect": "external-message",
         "requiresConsent": true,
@@ -832,6 +836,15 @@
       },
       "message.sendImage@1": {
         "inputSchema": "message.sendImage.input@1",
+        "independentApproval": true,
+        "outputSchema": "message.submit.output@1",
+        "sideEffect": "external-message",
+        "requiresConsent": true,
+        "enabled": true
+      },
+      "message.sendAudio@1": {
+        "inputSchema": "message.sendAudio.input@1",
+        "independentApproval": true,
         "outputSchema": "message.submit.output@1",
         "sideEffect": "external-message",
         "requiresConsent": true,
@@ -2079,6 +2092,41 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 400
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "chatType": {
+            "type": "string",
+            "enum": [
+              "private",
+              "group"
+            ]
+          }
+        },
+        "required": [
+          "chatId"
+        ],
+        "additionalProperties": false
+      },
+      "message.sendAudio.input@1": {
+        "type": "object",
+        "properties": {
+          "chatId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "url": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "file": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
           },
           "name": {
             "type": "string",
