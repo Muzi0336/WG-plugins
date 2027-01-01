@@ -1,4 +1,15 @@
 {
+  "pluginMedia410": {
+    "date": "2027-01-01",
+    "skillVersion": "1.14.0",
+    "hostTestCommit": "6b8a14c3d4456ae59d13757549efcbfa7deb820f",
+    "checks": [
+      "Checked the independent image, cover and WAV calls and the retired message.submit@1 replacement in the author CLI.",
+      "Checked the plugin protocol and theme preview against the same host commit using the workflow file list. Mixed snapshots and a changed WAV grant requirement failed validation.",
+      "Installed an isolated local ZIP with six media permission selections in Flutter tests and checked each saved selection through the Node runtime."
+    ],
+    "scope": "Local test directories and synthetic data. No live WeChat messages, production installation or release."
+  },
   "authorProjects410": {
     "date": "2027-01-01",
     "skillVersion": "1.13.0",

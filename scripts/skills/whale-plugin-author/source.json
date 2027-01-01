@@ -1,5 +1,5 @@
 {
-  "version": "1.13.0",
+  "version": "1.14.0",
   "stickerHost": {
     "commit": "fd9c723a0601e4061a39b5e1a10f1380130c5074",
     "repo": "https://github.com/Banan1cee/whale_girl",
@@ -11,13 +11,13 @@
   },
   "host": {
     "repo": "https://github.com/Banan1cee/whale_girl",
-    "commit": "f3c8e8f31f41498cd92dcd17a2a66837810e90d3",
+    "commit": "6b8a14c3d4456ae59d13757549efcbfa7deb820f",
     "path": "src/services/pluginProtocolRegistry.json",
-    "sha256": "96773c3369c037537728902b33846a35cd3ca050e6af24835760b9ff2f7c5f59",
-    "copiedAt": "2026-12-31",
+    "sha256": "ab18ea56c6bcb696dbfbec79133f816e9b3fdbe6ccad4fa2f9a4b5b4b04c380a",
+    "copiedAt": "2027-01-01",
     "commitNote": "按固定宿主提交同步注册表、清单和接口校验以及受限 Wasm 实现。作者文档按当前市场规则维护。"
   },
-  "marketCommit": "8100811d1f721af1f7cfd48c2aa2506b0a123445f3b1d2e0390ff62406a704c0",
+  "marketCommit": "be52ea941971c9197bb4d2cfd14ddc5bd3c4f49a6ecf42dbc63f54ca27546bfb",
   "upstream": [
     {
       "source": "scripts/plugin-cli.js",
@@ -29,19 +29,19 @@
       "source": "src/services/pluginProtocol.js",
       "file": "scripts/lib/pluginProtocol.js",
       "sha256": "6e570ff9480749b606a2b973a337688726c7f55ea2e8183f19350da9ae4c7188",
-      "commit": "f3c8e8f31f41498cd92dcd17a2a66837810e90d3"
+      "commit": "6b8a14c3d4456ae59d13757549efcbfa7deb820f"
     },
     {
       "source": "src/services/unifiedWasm.js",
       "file": "scripts/lib/unifiedWasm.js",
       "sha256": "310efc7c79f9a477835494126dde17ac29e61c44b9ab950c9b484fd53a4a4a4c",
-      "commit": "f3c8e8f31f41498cd92dcd17a2a66837810e90d3"
+      "commit": "6b8a14c3d4456ae59d13757549efcbfa7deb820f"
     },
     {
       "source": "src/services/pluginProtocolRegistry.json",
       "file": "scripts/lib/pluginProtocolRegistry.json",
-      "sha256": "96773c3369c037537728902b33846a35cd3ca050e6af24835760b9ff2f7c5f59",
-      "commit": "f3c8e8f31f41498cd92dcd17a2a66837810e90d3"
+      "sha256": "ab18ea56c6bcb696dbfbec79133f816e9b3fdbe6ccad4fa2f9a4b5b4b04c380a",
+      "commit": "6b8a14c3d4456ae59d13757549efcbfa7deb820f"
     },
     {
       "source": "docs/插件协议.md",
@@ -53,7 +53,7 @@
       "file": "scripts/lib/capabilitySchema.js",
       "source": "src/services/capabilitySchema.js",
       "sha256": "75003ab4a5db6537750af4c70586e686cbb045181111450cbf535856b14321ae",
-      "commit": "f3c8e8f31f41498cd92dcd17a2a66837810e90d3"
+      "commit": "6b8a14c3d4456ae59d13757549efcbfa7deb820f"
     }
   ],
   "adaptations": [
@@ -80,7 +80,7 @@
     },
     {
       "file": "protocol.json",
-      "sha256": "46677ef0a7120e8ce2597d55f9ab8a7c28cdb10ec67ab105fa5eb02957f3a83c"
+      "sha256": "3d8e54ada927d097a15022aaa726666d84697b4f31403d667be3bb326fc1e5e7"
     },
     {
       "file": "docs/submission.md",
@@ -105,7 +105,7 @@
   ],
   "contentHashes": {
     "LICENSE": "7859fd3e0031dae28e146820427050c1976843048b4f43c7cb6ee0b241c8791c",
-    "SKILL.md": "7d5bf37c50cc421f6e3abc98b62169c14455995b77e05b2c064aea9f44ff6699",
+    "SKILL.md": "87578db334b057ea79b9a5c2ff4d06f86a365217e652acf080d12a2706bad0e5",
     "agents/openai.yaml": "c2b207f2ce5f47a00bcb5f965a1ed18948e88453e97142948fce22bcdc6d7453",
     "assets/templates/1/README.md": "00451dc54de6f51e9ed46a91809d5b2772cda3966143bb450c408bcd304194b4",
     "assets/templates/1/build-c.js": "41baeef07bb0f52dca1c8dba44dc4f5e5dc10598285de12fca9aff507c9e4b96",
@@ -245,16 +245,16 @@
     "assets/theme-dev/templates/whalehaus/ui/workbench.js": "4b7f2b1ed07a05d7d29d4c2c8cb6c650b6e5c5f182e3ea4587cd9af130518514",
     "assets/theme-dev/templates/whalehaus/ui/workspace.css": "7791a9fc1f0e79d7adce54022613805e07d12c88159b1d436a6d5d3c1d05fefd",
     "assets/theme-dev/whale.d.ts": "c1f487fee80145e0fdb557e962a933d5ac6cd27ce5ca8aa8df4878a695262c05",
-    "protocol.json": "46677ef0a7120e8ce2597d55f9ab8a7c28cdb10ec67ab105fa5eb02957f3a83c",
+    "protocol.json": "3d8e54ada927d097a15022aaa726666d84697b4f31403d667be3bb326fc1e5e7",
     "references/adaptation.md": "e5febaecea8231ac743f05825fb6335cb534fb1ab8c594e0ae4c3a64f1a920de",
     "references/agent-tools.md": "63af3652c5fb6275824d6af354608435bdcf151666bde7ea8a6aec7829b6ff23",
     "references/authoring.md": "380228bcb4a2eb2b46726105007c4493d53c07df5b20f09c8a022f735ce485e1",
-    "references/host-capabilities.md": "c9d68ff1589abdf0df48dc6a4a1e75b2fa8cb77c042f263642fa3fd79605a615",
+    "references/host-capabilities.md": "2d231957e4d6147e007834fa3d8f860ef70af12d501fcb5d2fb109e42b87502a",
     "references/market.md": "ad298547b5f047288a480d263e32af98a0b18aae03f6a45d7465851999829c4e",
-    "references/node-plugins.md": "635e7d4570352f96afc1146f33e197353b27b62e4e7d4120d9a1ee7fbefa9a48",
+    "references/node-plugins.md": "a00f383c5d17002c1cc151ec3d3f018d35940c9d862a4f8282669c5d66359eca",
     "references/plugin-parity.md": "edd69fba1147d145bd3097ea16406a947fc2b1b758f384f4490c0aa1046d6f19",
     "references/project-guide.md": "38b5ce3065dda257c60a678f2e4659b8e65b990c0b326db65fbd1a666e5e45ca",
-    "references/protocol.md": "28e9cc92876df3d8947399b597f9762e8232343026649c8386991daf0da666ba",
+    "references/protocol.md": "c9e12e3b4db84fa40a43271604969c5c481042fb076461b4629e567d3e2e6919",
     "references/sticker-packs.md": "a51571b3cc647746be6079ab7ab9871fcdb6110e51ce95eb6a3f28688e8203ee",
     "references/submission.md": "c52ef274ccfa081a794e666b80f120e54939ac1b862c07e98dcaec82d71965c6",
     "references/theme-packs.md": "29119caca98d08c2fd2190ec13b8e6eac21b8127006b986fe09d3becebd43b85",
@@ -269,19 +269,19 @@
     "scripts/lib/capabilitySchema.js": "75003ab4a5db6537750af4c70586e686cbb045181111450cbf535856b14321ae",
     "scripts/lib/core/stickerVectors.js": "6344cd52e6656c5ee781c9eceb9da944ff38702285300751ff1b48ad9638a8fc",
     "scripts/lib/host-cli.js": "13b0e4559719f0f8c444c73350551248fd3c0e135d0daf19141432a9f6ca02bc",
-    "scripts/lib/interfaces.js": "5f7c54ab749d69324e00f36225d739c7c42df5bd90f551bb7fbdbc9f2eb40db2",
+    "scripts/lib/interfaces.js": "6dc9fe5d38d6f75e8d6037ce110f9368c5169eec15e930c88d773fa29ea29214",
     "scripts/lib/legacy-build.js": "9a32a899dcd9bc68d3bcf62cf66f3c849cbd4c808b5d8d8008086c94f045e4ff",
     "scripts/lib/market-categories.json": "d63a3c7dcb919830583dd4a8424aea98d3f11e893ba16f903bef4ad8a53ca43f",
     "scripts/lib/market-validate.py": "d98617e7dc91b887dca86d327a249056f184009d3562c49aafba4885a292a079",
     "scripts/lib/node-entry-warning.js": "ec3b77a8348069539b7ff3497de83a19ffb8d649860d45e07105105b5405a04d",
     "scripts/lib/pluginProtocol.js": "2fe870531b0ec38f9eb4275552ea37fb1f501322d440f0e640e106e6d3b99a9a",
-    "scripts/lib/pluginProtocolRegistry.json": "96773c3369c037537728902b33846a35cd3ca050e6af24835760b9ff2f7c5f59",
+    "scripts/lib/pluginProtocolRegistry.json": "ab18ea56c6bcb696dbfbec79133f816e9b3fdbe6ccad4fa2f9a4b5b4b04c380a",
     "scripts/lib/project-commands.js": "fda582f30e48db0056606670b713791f2a1afc0a55f1b662d42f35dffae76dfb",
     "scripts/lib/project-examples.js": "4f3ea4925e350283840bd6e979d0f635e7d757314b12e4e047eae8cc313328d7",
     "scripts/lib/project-locate.js": "6080385f1e52872deca4e02dc414bf97383393beb424d4ce5a93db18ff5a6e53",
     "scripts/lib/project-simulation.js": "4c48b3c37f358727e022b904ff60f707251764606ce218694370ba0d4022ad45",
     "scripts/lib/project-templates.js": "1f1571191c68d6b7d8d5c14d1a3ffdc93cb34aa1df25f0254f3425d4ff988220",
-    "scripts/lib/protocol.json": "46677ef0a7120e8ce2597d55f9ab8a7c28cdb10ec67ab105fa5eb02957f3a83c",
+    "scripts/lib/protocol.json": "3d8e54ada927d097a15022aaa726666d84697b4f31403d667be3bb326fc1e5e7",
     "scripts/lib/rule-wasm.js": "64d403df4241509972e652162bccdf6fd03abd34a6f1173e83b03f2415928eaa",
     "scripts/lib/unifiedWasm.js": "310efc7c79f9a477835494126dde17ac29e61c44b9ab950c9b484fd53a4a4a4c",
     "scripts/market-check.py": "0bef55e190ab7927bb03d60edc8bb6fd20585d0ac213a7b1d8127e731bde82dc",
@@ -289,12 +289,12 @@
     "scripts/stickers.js": "43fbdd7fca88195b5e77bc63a4eca7685f007a5bcfa27184be9bda7751421c68",
     "scripts/theme-dev.js": "af6866dc81aa125bb922c018868ba6fba2a53034315d705ec5a6199c3ca1c4d4",
     "scripts/verify-sources.js": "2842a04a7734e922b8aceea95daee3bfe290a8e990c47fc584f1b83d95d0b695",
-    "verification.json": "28b97b2176d46dba437ccb0964909ed02a7b241ca34b4a80793c1a7b429db7ae"
+    "verification.json": "31f39db76b7d21ae903267b20b19e08e2bb70abc42adcf34dbc8f2b764cea1b3"
   },
   "maintenancePathReason": "Trusted gate allows scripts/ maintenance paths, not a new top-level skills/ directory; no gate changes.",
   "themeSdk": {
     "repo": "https://github.com/Banan1cee/whale_girl",
-    "commit": "a346028dafe211250efd802a2f719df3f33368d9",
+    "commit": "6b8a14c3d4456ae59d13757549efcbfa7deb820f",
     "preview": true,
     "hostVersion": "4.10.0",
     "sdk": "1.1.0",

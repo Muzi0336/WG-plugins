@@ -34,7 +34,8 @@ exports.providers = {
 - 搜索：`search.query@1`；结果展示按当前 schema，不承诺额外渠道元数据。
 - 发送：`message.send@1`；`queued` / `confirmed: false` 表示进入队列，不能写成已送达。
 - 翻唱原音频：`message.sendCover@1` 传不透明 `coverId`，信任根由宿主显式配置；不能传任意本机路径替代。
-- `message.submit@1` 虽在注册表中列出，但不可作为可用发送通道。
+- 通用原音频使用 `message.sendAudio@1`，Windows 4.10.0 开发版要求单独勾选。传 `{chatId, file}` 或 `{chatId, url}`，支持的 WAV 规格见[当前宿主能力](host-capabilities.md)。
+- `message.submit@1` 已弃用，迁移到 `message.send@1` 后重新授权。
 - 定时：声明 `task.tick@1`、`mode: "schedule"`、`scope: "all"` 和 1–86400 的 `intervalSeconds`；处理器应消费注册表规定的输入。
 
 ## 系统访问和授权

@@ -51,7 +51,7 @@ node scripts/skills/whale-plugin-author/scripts/verify-sources.js .
 
 需要更新快照时，先审核宿主差异。用 `node scripts/sync-plugin-protocol.js <宿主目录> <固定提交>` 同步协议和市场校验器，用 `node scripts/sync-theme-sdk.js <宿主目录> <固定提交>` 同步主题工具及示例。复核 Skill 说明、来源摘要和目标版本后，重新执行以上检查与 `node scripts/test.js`。
 
-两个仓库同时评审时，给 `sync-theme-sdk.js` 的固定提交追加 `--preview`。先把当前 Skill 与配套宿主逐文件核对，再对照鲸鲸主线。鲸鲸 #354 已合入，市场旧版缺少分页面文件。此轮仅允许启动按钮定位脚本、自绘说明和一处 Agent 设置提示不同。`scripts/check-theme-pair.js` 固定这三份主线文件的摘要，并核查其余 SDK 文件、权限、注册表和协议校验器。任何额外差异或部分替换都会失败。
+两个仓库同时评审时，用同一个宿主提交同步协议和主题工具，给 `sync-theme-sdk.js` 追加 `--preview`。先把当前 Skill 与配套宿主逐文件核对，再对照鲸鲸主线。本轮主题差异限于启动按钮定位脚本、自绘说明和一处 Agent 设置提示。插件协议同步了图片、翻唱、WAV 的独立授权和已弃用的发送接口。`scripts/check-theme-pair.js` 固定三份主线主题文件和两端完整注册表的摘要。其余 SDK 文件与协议校验器仍须一致，混用两版文件会导致检查失败。
 
 本地复核时将 `WHALE_MAIN_HOST` 指向鲸鲸 main，`WHALE_CONTRACT_HOST` 指向配套提交，再运行 `node scripts/check-theme-pair.js`。宿主合入后两份 SDK 必须一致。准备合入市场前，从已合入的宿主提交不带 `--preview` 重新同步。市场 main 始终严格核对鲸鲸 main。
 

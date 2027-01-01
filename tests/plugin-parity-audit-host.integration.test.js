@@ -1,6 +1,6 @@
 'use strict';
 
-// 前五项是恢复行为验收；最后一项仍记录尚待修复的后台任务生命周期差异。
+// 同时检查直接派生的进程随 worker 清理，以及宿主受管任务独立完成。
 // WHALE_HOST_ROOT=<宿主源码目录> node tests/plugin-parity-audit-host.integration.test.js
 const assert = require('node:assert/strict');
 const test = require('node:test');
@@ -169,9 +169,15 @@ diagnostic('恢复：受管后台任务在真实 worker 返回后完成，重复
   for(const [name,handler] of Object.entries(create({plugins:runtime}))) cap.defineHost(name,handler);
   runtime.hostCall=(name,input,plugin,options)=>cap.invokeHost(name,input,{plugin,...options});
   const task=await runtime.invoke(flow,'tool.run@1',{},{});
-  await delay(800);
+  // 子进程写文件和宿主收到 close 是两件事，按原任务时限等待终态。
+  const deadline = performance.now() + 5000;
+  let state = runtime.processes.status(task,flow);
+  while (['starting', 'running'].includes(state.status) && performance.now() < deadline) {
+    await delay(30);
+    state = runtime.processes.status(task,flow);
+  }
+  assert.equal(state.status,'completed');
   assert.equal(fs.readFileSync(path.join(dataDir,'plugins/audit-managed/data/completed'),'utf8'),'yes');
-  assert.equal(runtime.processes.status(task,flow).status,'completed');
   const replay=await runtime.invoke(flow,'tool.run@1',{},{});
   assert.equal(replay.taskId,task.taskId);
 });

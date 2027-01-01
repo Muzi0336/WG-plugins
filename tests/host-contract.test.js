@@ -21,7 +21,7 @@ test('only the Agent ID list hint may differ between the two reviewed catalogs',
   assert.throws(() => checkCatalogHints(original, JSON.stringify(data)), /contract drift/);
 });
 
-test('a paired development SDK validates both full snapshots and only allows authoring changes', t => {
+test('a paired preview accepts only the complete reviewed SDK and plugin protocol snapshots', t => {
   const {checkPair} = require('../scripts/check-theme-pair');
   const main = process.env.WHALE_MAIN_HOST;
   if (!main) return t.skip('Paired PR needs both host checkouts');
@@ -34,6 +34,24 @@ test('a paired development SDK validates both full snapshots and only allows aut
   const compare = (a,b) => checkPair(root,a,b);
   compare(current, paired);
   compare(paired, paired);
+  const registry = 'src/services/pluginProtocolRegistry.json';
+  const withRegistry = (snapshot, content) => ({
+    list: snapshot.list,
+    read: name => name === registry ? content : snapshot.read(name),
+  });
+  const previous = current.read(registry);
+  const next = paired.read(registry);
+  if (previous !== next) {
+    // 两个文件各自受过核对，互换后仍须拒绝以免拿旧主题配新权限。
+    assert.throws(() => compare(withRegistry(current, next), paired), /contract drift/);
+    assert.throws(() => compare(current, withRegistry(paired, previous)), /contract drift/);
+    const unreviewed = JSON.parse(previous);
+    unreviewed.calls['message.submit@1'].enabled = true;
+    assert.throws(() => compare(withRegistry(current, JSON.stringify(unreviewed)), paired), /contract drift/);
+  }
+  const changed = JSON.parse(next);
+  changed.calls['message.sendAudio@1'].independentApproval = false;
+  assert.throws(() => compare(current, withRegistry(paired, JSON.stringify(changed))), /contract drift/);
   const versionDrift = {...current,read:name => name === 'package.json'
     ? JSON.stringify({...JSON.parse(current.read(name)),version:'999.0.0'}) : current.read(name)};
   assert.throws(() => compare(versionDrift,paired), /contract drift/);
@@ -52,14 +70,15 @@ test('a paired development SDK validates both full snapshots and only allows aut
   }
 });
 
-test('the host contract checkout includes the theme author guides and types', () => {
+test('both host checkouts include the theme guides, types and plugin process dependencies', () => {
   const workflow = fs.readFileSync(path.join(root, '.github/workflows/security-selftest.yml'), 'utf8');
   const pathsFor = dir => workflow.split('path: ' + dir)[1]?.split('sparse-checkout: |')[1]
     ?.split(/\r?\n\s*- name:/)[0].split(/\r?\n/).map(line => line.trim())
     .filter(line => line && !line.startsWith('#'));
   const paths = pathsFor('host-contract');
   assert.deepEqual(pathsFor('host-preview'), paths);
-  for (const file of ['/docs/主题功能区.md', '/launcher_flutter/docs/theme-self-draw.md', '/launcher_flutter/docs/whale.d.ts']) {
+  for (const file of ['/docs/主题功能区.md', '/launcher_flutter/docs/theme-self-draw.md', '/launcher_flutter/docs/whale.d.ts',
+    '/src/services/pluginProcessManager.js', '/src/services/pluginDataPath.js']) {
     assert.ok(paths?.includes(file), 'Missing from host-contract checkout: ' + file);
   }
 });

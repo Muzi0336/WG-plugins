@@ -73,6 +73,7 @@ jobs:
             /src/services/unifiedPluginRuntime.js
             /src/services/unifiedPluginWorker.js
             /src/services/pluginProcessManager.js
+            /src/services/pluginDataPath.js
             /src/services/pluginTaskAuthorization.js
             /src/services/agentPluginTools.js
             /scripts/theme-dev.js
@@ -112,6 +113,7 @@ jobs:
             /src/services/unifiedPluginRuntime.js
             /src/services/unifiedPluginWorker.js
             /src/services/pluginProcessManager.js
+            /src/services/pluginDataPath.js
             /src/services/pluginTaskAuthorization.js
             /src/services/agentPluginTools.js
             /scripts/theme-dev.js

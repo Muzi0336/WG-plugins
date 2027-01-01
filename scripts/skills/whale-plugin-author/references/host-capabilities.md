@@ -13,7 +13,7 @@ node scripts/author.js api contacts.list@1
 node scripts/author.js check-io contacts.list@1 input.json output.json
 ```
 
-单项结果的 `spec` 包含模式、范围或副作用等声明，`schemas` 包含输入、输出、可选的 `passSchema` 和引用的定义。核对 `required`、`additionalProperties`、长度、数值范围和枚举。清单字段由 `registry.manifest.allowed` 限定。接口清单只列出等级允许且已开放的能力。宿主内部的 `stickers.retry@1` 不能声明，保留的 `message.submit@1` 可以声明，无法授权或执行。
+单项结果的 `spec` 包含模式、范围或副作用等声明，`schemas` 包含输入、输出、可选的 `passSchema` 和引用的定义。核对 `required`、`additionalProperties`、长度、数值范围和枚举。清单字段由 `registry.manifest.allowed` 限定。接口清单只列出等级允许且已开放的能力。宿主内部的 `stickers.retry@1` 不能声明，`message.submit@1` 已弃用。旧清单仍可读取，请改用 `message.send@1` 并重新获得授权。
 
 用本地 UTF-8 JSON 文件提供合成样例。省略输出文件时只检查输入。比如 `contacts.list@1` 的输入可用 `{"q":"示例","limit":10}`，输出可用 `{"ok":true,"account":"","updatedAt":0,"total":0,"items":[]}`。`q` 最多 40 个 Unicode 码点。精确会话 ID 应按实际接口的 ID 字段处理，不要截断后模糊匹配。工具按主线校验器检查结构和严格的 `pass` 返回值，不运行插件或宿主处理器。真实调用还需要权限、正确的状态和业务条件。
 
@@ -29,7 +29,10 @@ node scripts/author.js check-io contacts.list@1 input.json output.json
 ## 图片、语音与发送回执
 
 - message.send@1 提交文本或文本合成语音；message.sendCover@1 使用宿主信任根下的不透明 coverId，不接受任意本机音频路径。
-- message.sendImage@1 可用 `{chatId, file, name?}` 发送已存在的本机图片，或 `{chatId, url, name?}` 使用宿主允许的受控远端图片 URL。二者应选一个；不要因 schema 仅 required chatId 就传空图片请求。远端通道不是任意 URL 下载器。本机文件走宿主扩展名、大小与摘要缓存检查，不把聊天文件或宿主私有数据当素材。
+- `message.sendImage@1` 支持本机图片文件或公网 HTTPS 直链。远程图片限 PNG、JPEG、GIF、WebP，最多 1 MiB，宽高各不超过 500 像素。
+- `message.sendAudio@1` 对应 Windows 4.10.0 开发版的原音频投递。要求语音发送已开启，录音设备可用，且符合会话策略、提醒开关和额度。WAV 限 16 位 PCM、单声道或双声道、8–48 kHz、1–55 秒、最大 12 MiB。Linux 桥接不投递此类任务。
+- 发图、翻唱、通用原音频分别申请，默认不授予。发图与通用音频从 `{chatId, file, name?}`、`{chatId, url, name?}` 选一种。开发版允许绝对路径或插件数据目录内的相对路径。公网 HTTPS 仅接受标准端口，允许签名查询参数，不跟随重定向。不要将私有文件或本机接口用作素材，不记录签名链接。
+- `message.status@1` 仅返回本插件同一授权代次的任务。过期未发返回 `canceled`，`unconfirmed` 时避免自动重发。遇到 `host_capability_not_declared` 时同时核对清单声明与实际授权。`stickers_disabled` 表示表情包开关未开启，`image_file_unavailable` 表示本机文件不可读，`image_cache_invalid` 表示受管副本不可用。
 - 上述能力独立声明、逐项授权。queued / submitted / confirmed:false 是排队或提交，不等于微信送达。需要查询时再声明 message.status@1；区分 done、failed、canceled、unconfirmed、unknown，不盲目重发。
 - 3 级可在 chat.before_send@1 的合法输出的 voice 对象中选择本轮 delivery:text/voice（例如 `{text:"你好",voice:{delivery:"voice"}}`）；不能读取全局语音 Key 或上传自己的录音。4 级读取可公开语音设置用 voice.settings@1。
 - chat.dispatched@1 的 sent 仅表示宿主提交结果，不是微信已读或送达回执。
@@ -44,6 +47,8 @@ node scripts/author.js check-io contacts.list@1 input.json output.json
 ## 受管进程与转发
 
 process.start@1 / process.status@1 / process.cancel@1 管理宿主登记的任务；relay.start@1 / relay.status@1 / relay.stop@1 管理受控转发服务。声明并获得逐项授权，处理幂等键、超时、取消与撤权；不要借 Node 的文件/网络/进程权限绕过宿主私有接口或直接绑定宿主端口。
+
+开发版的 `process.start@1` 接受绝对路径，或以插件数据目录为基准的 `./bin/tool` 等路径。`cwd` 的相对路径也从该目录解析。`logFile` 只写到此目录下，可自动创建日志子目录。不要依赖 shell 或搜索 PATH。中继可连接本机 IPv4 和 IPv6 回环地址的宿主 API。
 
 外部 CLI/服务需说明依赖和失败处理。受管接口不是“任意命令或任意上游都会被接受”的承诺；执行条件、路径、目标和结果范围以实际客户端校验为准。未知任务/不确认结果不自动重试。
 
