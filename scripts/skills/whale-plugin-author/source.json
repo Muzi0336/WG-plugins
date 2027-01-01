@@ -11,13 +11,13 @@
   },
   "host": {
     "repo": "https://github.com/Banan1cee/whale_girl",
-    "commit": "6b8a14c3d4456ae59d13757549efcbfa7deb820f",
+    "commit": "8e977ce3a56e4a658d26a1a2c4940c0f140d6ec4",
     "path": "src/services/pluginProtocolRegistry.json",
     "sha256": "ab18ea56c6bcb696dbfbec79133f816e9b3fdbe6ccad4fa2f9a4b5b4b04c380a",
     "copiedAt": "2027-01-01",
     "commitNote": "按固定宿主提交同步注册表、清单和接口校验以及受限 Wasm 实现。作者文档按当前市场规则维护。"
   },
-  "marketCommit": "be52ea941971c9197bb4d2cfd14ddc5bd3c4f49a6ecf42dbc63f54ca27546bfb",
+  "marketCommit": "f4537a97b5c034fe8e82d6c64fa22eb0d761796b3ca7bc5c4b355f6041c638f8",
   "upstream": [
     {
       "source": "scripts/plugin-cli.js",
@@ -29,19 +29,19 @@
       "source": "src/services/pluginProtocol.js",
       "file": "scripts/lib/pluginProtocol.js",
       "sha256": "6e570ff9480749b606a2b973a337688726c7f55ea2e8183f19350da9ae4c7188",
-      "commit": "6b8a14c3d4456ae59d13757549efcbfa7deb820f"
+      "commit": "8e977ce3a56e4a658d26a1a2c4940c0f140d6ec4"
     },
     {
       "source": "src/services/unifiedWasm.js",
       "file": "scripts/lib/unifiedWasm.js",
       "sha256": "310efc7c79f9a477835494126dde17ac29e61c44b9ab950c9b484fd53a4a4a4c",
-      "commit": "6b8a14c3d4456ae59d13757549efcbfa7deb820f"
+      "commit": "8e977ce3a56e4a658d26a1a2c4940c0f140d6ec4"
     },
     {
       "source": "src/services/pluginProtocolRegistry.json",
       "file": "scripts/lib/pluginProtocolRegistry.json",
       "sha256": "ab18ea56c6bcb696dbfbec79133f816e9b3fdbe6ccad4fa2f9a4b5b4b04c380a",
-      "commit": "6b8a14c3d4456ae59d13757549efcbfa7deb820f"
+      "commit": "8e977ce3a56e4a658d26a1a2c4940c0f140d6ec4"
     },
     {
       "source": "docs/插件协议.md",
@@ -53,7 +53,7 @@
       "file": "scripts/lib/capabilitySchema.js",
       "source": "src/services/capabilitySchema.js",
       "sha256": "75003ab4a5db6537750af4c70586e686cbb045181111450cbf535856b14321ae",
-      "commit": "6b8a14c3d4456ae59d13757549efcbfa7deb820f"
+      "commit": "8e977ce3a56e4a658d26a1a2c4940c0f140d6ec4"
     }
   ],
   "adaptations": [
@@ -80,7 +80,7 @@
     },
     {
       "file": "protocol.json",
-      "sha256": "3d8e54ada927d097a15022aaa726666d84697b4f31403d667be3bb326fc1e5e7"
+      "sha256": "d2fde79cac20a3cdf1242038c773d28d93137a87bb7d515fbf72a3e65a0f0780"
     },
     {
       "file": "docs/submission.md",
@@ -245,7 +245,7 @@
     "assets/theme-dev/templates/whalehaus/ui/workbench.js": "4b7f2b1ed07a05d7d29d4c2c8cb6c650b6e5c5f182e3ea4587cd9af130518514",
     "assets/theme-dev/templates/whalehaus/ui/workspace.css": "7791a9fc1f0e79d7adce54022613805e07d12c88159b1d436a6d5d3c1d05fefd",
     "assets/theme-dev/whale.d.ts": "c1f487fee80145e0fdb557e962a933d5ac6cd27ce5ca8aa8df4878a695262c05",
-    "protocol.json": "3d8e54ada927d097a15022aaa726666d84697b4f31403d667be3bb326fc1e5e7",
+    "protocol.json": "d2fde79cac20a3cdf1242038c773d28d93137a87bb7d515fbf72a3e65a0f0780",
     "references/adaptation.md": "e5febaecea8231ac743f05825fb6335cb534fb1ab8c594e0ae4c3a64f1a920de",
     "references/agent-tools.md": "63af3652c5fb6275824d6af354608435bdcf151666bde7ea8a6aec7829b6ff23",
     "references/authoring.md": "380228bcb4a2eb2b46726105007c4493d53c07df5b20f09c8a022f735ce485e1",
@@ -281,7 +281,7 @@
     "scripts/lib/project-locate.js": "6080385f1e52872deca4e02dc414bf97383393beb424d4ce5a93db18ff5a6e53",
     "scripts/lib/project-simulation.js": "4c48b3c37f358727e022b904ff60f707251764606ce218694370ba0d4022ad45",
     "scripts/lib/project-templates.js": "1f1571191c68d6b7d8d5c14d1a3ffdc93cb34aa1df25f0254f3425d4ff988220",
-    "scripts/lib/protocol.json": "3d8e54ada927d097a15022aaa726666d84697b4f31403d667be3bb326fc1e5e7",
+    "scripts/lib/protocol.json": "d2fde79cac20a3cdf1242038c773d28d93137a87bb7d515fbf72a3e65a0f0780",
     "scripts/lib/rule-wasm.js": "64d403df4241509972e652162bccdf6fd03abd34a6f1173e83b03f2415928eaa",
     "scripts/lib/unifiedWasm.js": "310efc7c79f9a477835494126dde17ac29e61c44b9ab950c9b484fd53a4a4a4c",
     "scripts/market-check.py": "0bef55e190ab7927bb03d60edc8bb6fd20585d0ac213a7b1d8127e731bde82dc",
@@ -294,8 +294,7 @@
   "maintenancePathReason": "Trusted gate allows scripts/ maintenance paths, not a new top-level skills/ directory; no gate changes.",
   "themeSdk": {
     "repo": "https://github.com/Banan1cee/whale_girl",
-    "commit": "6b8a14c3d4456ae59d13757549efcbfa7deb820f",
-    "preview": true,
+    "commit": "8e977ce3a56e4a658d26a1a2c4940c0f140d6ec4",
     "hostVersion": "4.10.0",
     "sdk": "1.1.0",
     "catalogSha256": "af087b66aff1d11a6d3aa3aecc3cd55085e5e7848aa96869c4e00baff09aa969"
