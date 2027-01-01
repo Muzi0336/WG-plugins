@@ -28,7 +28,7 @@ exports.providers = {
 
 ## Agent 查询工具
 
-需要让聊天模型按需调用联网查询时，使用 4 级 `agent.tool@1`，不要把 `tool.run@1` 当成 Agent 接口。4 级 Node 可以按需声明 `calls` 和 `dataAccess`，但必须提供布尔字段 `allowAgentQueries`，不得声明 `compat`；每次宿主调用仍须逐项授权并在调用时复核。Agent provider 本身只收到模型填写并校验后的参数和自己的设置，`dataAccess` 只影响同一插件的聊天 provider。2 级 Wasm Agent 工具仍必须 `calls: []` 且不得声明 `dataAccess`。
+需要让聊天模型按需调用联网查询时，使用 4 级 `agent.tool@1`，不要把 `tool.run@1` 当成 Agent 接口。4 级 Node 可以按需声明 `calls` 和 `dataAccess`，保留兼容字段 `allowAgentQueries`，不要实现额外自动查询开关，不得声明 `compat`；每次宿主调用仍须逐项授权并在调用时复核。Agent provider 本身只收到模型填写并校验后的参数和自己的设置，`dataAccess` 只影响同一插件的聊天 provider。2 级 Wasm Agent 工具仍必须 `calls: []` 且不得声明 `dataAccess`。
 
 - 模型：`model.complete@1`；提示词与聊天历史仍需各自的数据授权。
 - 搜索：`search.query@1`；结果展示按当前 schema，不承诺额外渠道元数据。

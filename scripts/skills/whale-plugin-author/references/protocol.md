@@ -26,7 +26,7 @@
 
 **4 级 Node 的完整系统权限与宿主 RPC 授权分开。** 4 级插件始终以当前 Windows 用户权限运行，`fs`、`fetch`、`child_process` 等 Node 系统能力本来就不受 `approvedProviders` / `approvedCalls` / `approvedDataAccess` 约束；部分授权只限制宿主数据投影和 `host.call` 能到达的能力，不把 Node 插件变成沙箱。1–3 级没有这层 Node 系统能力，但它们同样不是额外“等级权限”的叠加，只是受限 Wasm 运行时。
 
-4 级可提供 `agent.tool@1` 做联网查询，可按声明和逐项授权使用 `calls`，也可组合聊天 provider 并申请 `dataAccess`；不得声明 `compat`，须在 `settingsSchema` 声明布尔 `allowAgentQueries`，默认关闭。Agent 调用只接收校验后的工具参数与自己的设置，不注入聊天上下文，`dataAccess` 只作用于同包聊天 provider。2 级 Agent 的 `calls` 必须为空且不能申请 `dataAccess`。详见 [Agent 查询工具](agent-tools.md)。
+4 级可提供 `agent.tool@1` 做联网查询，可按声明和逐项授权使用 `calls`，也可组合聊天 provider 并申请 `dataAccess`；不得声明 `compat`，在 `settingsSchema` 保留布尔兼容字段 `allowAgentQueries`。配套宿主在获批的 Agent 调用中固定开启，无单独开关。Agent 调用只接收校验后的工具参数与自己的设置，不注入聊天上下文，`dataAccess` 只作用于同包聊天 provider。2 级 Agent 的 `calls` 必须为空且不能申请 `dataAccess`。详见 [Agent 查询工具](agent-tools.md)。
 
 ### Wasm 入口
 

@@ -1,4 +1,4 @@
 interface:
   display_name: "鲸鲸插件、主题与表情包作者"
-  short_description: "制作和校验鲸鲸插件、主题和表情包，支持 4.10 自绘分区、独立启动动画和离线预览"
-  default_prompt: "使用 $whale-plugin-author 判断需求属于表情资源包、主题还是功能插件，再制作并在本地校验。"
+  short_description: "按用途制作鲸鲸插件、主题和表情包，定位编辑文件并验证最终交付包"
+  default_prompt: "使用 $whale-plugin-author 选择合适的模板和权限，完成修改并用本地样例验收交付包。"

@@ -1,5 +1,7 @@
 # 独立制作与验证
 
+新建常见插件优先使用[作者工程指南](project-guide.md)的 `create` 和 `verify`。下文保留自定义工程、低层模板和分步静态检查。
+
 表情包只需[离线制包和预检](sticker-packs.md)，跳过下列插件初始化、编译、试跑流程。
 
 以下 `<skill>` 为安装后的 skill 绝对目录；命令可在任意工作目录执行。Node ≥18，零 npm 运行时依赖。market-check 额外需要 Python ≥3.10（仅标准库；PYTHON 可指定解释器）。

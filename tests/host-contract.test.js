@@ -7,20 +7,36 @@ const { test } = require('node:test');
 const { check, checkout, registryDiff } = require('../scripts/check-host-contract');
 
 const root = path.resolve(__dirname, '..');
+test('only the Agent ID list hint may differ between the two reviewed catalogs', () => {
+  const {checkCatalogHints} = require('../scripts/check-theme-pair');
+  const original = fs.readFileSync(path.join(root,'scripts/skills/whale-plugin-author/assets/theme-dev/catalog.json'),'utf8');
+  const data = JSON.parse(original);
+  const field = data.fields.find(f => f.path === 'agentTools.plugins');
+  field.hint = '更新提示';
+  checkCatalogHints(original, JSON.stringify(data));
+  field.direct = !field.direct;
+  assert.throws(() => checkCatalogHints(original, JSON.stringify(data)), /contract drift/);
+  field.direct = !field.direct;
+  data.fields.find(f => f !== field).hint = '其他字段';
+  assert.throws(() => checkCatalogHints(original, JSON.stringify(data)), /contract drift/);
+});
+
 test('a paired development SDK validates both full snapshots and only allows authoring changes', t => {
   const {checkPair} = require('../scripts/check-theme-pair');
   const main = process.env.WHALE_MAIN_HOST;
-  const base = process.env.WHALE_MARKET_BASE;
-  if (!base || !main) return t.skip('Paired PR needs the market base and deployed host checkout');
+  if (!main) return t.skip('Paired PR needs both host checkouts');
   const current = checkout(main);
   const paired = checkout(process.env.WHALE_CONTRACT_HOST);
   const corrupt = (snapshot, file) => ({
     list: snapshot.list,
     read: name => name === file ? snapshot.read(name)+'\n// changed' : snapshot.read(name),
   });
-  const compare = (a,b) => checkPair(root,base,a,b);
+  const compare = (a,b) => checkPair(root,a,b);
   compare(current, paired);
   compare(paired, paired);
+  const versionDrift = {...current,read:name => name === 'package.json'
+    ? JSON.stringify({...JSON.parse(current.read(name)),version:'999.0.0'}) : current.read(name)};
+  assert.throws(() => compare(versionDrift,paired), /contract drift/);
   for (const file of ['scripts/theme-dev.js','src/services/capabilitySchema.js',
     'launcher_flutter/examples/whalehaus/ui/app.js']) {
     assert.throws(() => compare(corrupt(current,file),paired), /contract drift/);

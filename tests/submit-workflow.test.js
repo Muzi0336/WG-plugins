@@ -32,6 +32,30 @@ function market(t) {
   return temp;
 }
 
+for (const purpose of ['reply-gate', 'agent-tool-node']) {
+  test('独立作者验收的 '+purpose+' 经投稿重打包后仍能按原用例运行', t => {
+    const temp = market(t);
+    const dir = 'plugins/'+purpose;
+    run(temp,[cli,'create',dir,purpose]);
+    const manifest = JSON.parse(fs.readFileSync(path.join(temp,dir,'plugin.json')));
+    const out = 'checked.zip';
+    const verify = JSON.parse(run(temp,[cli,'verify',dir,...(manifest.level===4 ? ['--trusted'] : []),'--out',out]).stdout);
+    const git = args => execFileSync('git',args,{cwd:temp,stdio:'pipe'});
+    git(['init','--quiet']);
+    git(['add',dir]);
+    git(['-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit','--quiet','-m','fixture']);
+    const submitted = run(temp,['scripts/submit.js',dir]);
+    assert.match(submitted.stdout,/Validated 1 market entries/);
+    const zip = 'packages/'+purpose+'-'+manifest.version+'.zip';
+    const entries = readZip(fs.readFileSync(path.join(temp,zip)));
+    assert.deepEqual(Object.keys(entries).sort(), ['plugin.json',manifest.entry].sort());
+    assert.deepEqual(entries,readZip(fs.readFileSync(path.join(temp,out))));
+    const replay = JSON.parse(run(temp,[cli,'simulate',zip,'--trusted','--cases',dir+'/tests/cases.json']).stdout);
+    assert.equal(replay.entrySha256,verify.entrySha256);
+    assert.deepEqual(replay.cases,verify.cases);
+  });
+}
+
 test('缺少 Python 时投稿失败，不生成 ZIP，也不输出自检通过', t => {
   const temp = market(t);
   const project = 'plugins/missing-python';

@@ -1,15 +1,37 @@
 ---
 name: whale-plugin-author
-description: 制作、测试、打包和投稿鲸鲸插件、主题包（配色、全局弹窗、开屏 GIF 与视频、自绘分区、完整工作台和 SDK 1.1 业务编辑区）及表情资源包。支持从图片和逐图标注离线生成语义向量、校验 whale-sticker-pack/1 ZIP。功能插件优先选择最低充分等级。
+description: 用于制作、修改、排错、验收、打包和投稿鲸鲸插件、主题或表情资源包。按用途选择最低充分等级，定位需修改的文件并用合成样例验证 ZIP。支持聊天拦截、提示词和回复处理、Agent 查询、定时任务、主题配色、全局弹窗、开屏动画、自绘页面、完整工作台和表情语义向量。
 metadata:
-  version: 1.12.0
+  version: 1.13.0
 ---
 
 # 鲸鲸插件作者
 
 插件、主题和表情资源包的制作说明、模板和工具统一由本 Skill 提供。默认在独立项目中制作，不需要市场或宿主仓库。只有用户明确要求投稿时才进入市场投稿流程。先分析必要/可选功能、触发、输入输出、数据、外部服务和设置，不先选语言。
 
-## 先区分主题、表情资源和功能插件
+## 先找到要改的文件
+
+从本 Skill 目录调用 `node scripts/author.js`，或使用该脚本的绝对路径。把作者项目放在独立目录，最后一层用小写英文插件 ID。确认调用的是这份 Skill，旧副本可能没有下列命令。
+
+| 需求 | 第一步 | 下一步 |
+| --- | --- | --- |
+| 新建功能插件 | `node scripts/author.js templates` 选用途 | 按[作者工程指南](references/project-guide.md)使用 `create`，修改业务和样例，通过 `verify` 交付 |
+| 修改已有插件 | `node scripts/author.js inspect <项目>` | 用 `locate <项目> settings`、`locate <项目> 接口名` 或 `locate <项目> main` 定位，不覆盖原工程 |
+| 改一页主题 | `node scripts/author.js theme list 中文关键词` | 用 `locate <主题目录> diagnostics.checks` 等真实编号查页面、命令和字段 |
+| 改工作台的启动按钮 | `node scripts/author.js theme list 启动鲸鲸` | 用 `locate <主题目录> status.overview`。首页按钮看 `homeButton`，运行概览看 `edit` 和 `shared`，调用与权限看 `start` |
+| 制作表情资源包 | `node scripts/author.js create <项目> sticker-pack` | 补齐已授权原图与 `project.json`，运行 `verify` |
+| 排查报错或收到陌生 ZIP | `node scripts/author.js diagnose <目录或ZIP>` | 按返回的文件和建议修正，保持静态检查，不运行陌生项目的脚本 |
+
+例如要让包含“免回复”的消息跳过回复，可以先在作者自己的工作区创建 3 级受限插件。
+
+```sh
+node scripts/author.js create my-gate reply-gate
+node scripts/author.js locate my-gate settings.keywords
+```
+
+编辑 `my-gate/src/main.json` 和 `my-gate/tests/cases.json`，补充清单、说明和市场资料。进入该项目，执行 `node dev.js verify --out my-gate-1.0.0.zip`。验证会重新生成 Wasm 并执行 ZIP 中的入口。4 级项目执行前审查代码和权限，受信任时才加 `--trusted`。浏览或排错陌生工程请从本 Skill 运行静态命令，不能直接运行对方的 `dev.js`。
+
+## 主题、表情资源和功能插件
 
 只改配色时选 `theme-color`。安装包只需要 `plugin.json` 和 `theme.json`，无需创建占位图片或 HTML。
 
@@ -53,7 +75,7 @@ node scripts/author.js theme serve my-desk 4173
 
 检查 **独立主题 → 1–3 → 4 → 源码调查**。选最低充分等级，不牺牲必要功能；Node 好写、缺编译器、模板方便或未来可能联网都不是升级理由。可选功能单独导致升级时说明取舍。
 
-制作前输出简短约定：目标；建议等级及理由；必要能力；为什么更低等级不够；完整系统权限/源码调查是否需要；触发与输入输出；设置；宿主调用与数据申请；依赖；交付内容；不包含；验证方式。
+制作前简述触发条件、结果、最低充分等级、必要权限和验收办法。若需要联网、完整系统权限或宿主改动，先说明具体原因和数据去向。
 
 - 1 级适合手动整数工具，2 级适合手动 UTF-8 文本工具或只读 Agent 工具。
 - 3：协议允许的聊天观察、gate、提示词/草稿/发送前增强，或文本工具。无网络、文件、进程或 host.call。
@@ -72,11 +94,11 @@ node scripts/author.js theme serve my-desk 4173
 
 ## 插件和主题的制作步骤
 
-1. 定范围和等级，主题按[主题包指南](references/theme-packs.md)选择模板；插件选择 `assets/templates/1` 至 `4`。2 级只读 Agent 工具用 `agent-tool`；需要联网的 4 级 Agent 工具用 `agent-tool-node`；额外 Node 示例为 host-tool、scheduled-task，不能作为低等级需求的默认模板。
-2. 用 `scripts/author.js init <新目录> <theme|theme-partial|theme-full|theme-color|theme-selfdraw|theme-workspace|theme-startup|theme-whalehaus|等级|agent-tool|agent-tool-node>` 初始化独立作者目录，修改清单、入口、设置和 README。功能插件按主要用途选择分类，用 `author.js categories` 查看取值，并用 `--category <id>` 写入 `market.json`。详见 [展示元数据](references/market.md#展示元数据)。
-3. 用项目 build/test 验证真实行为，另跑 author 的 test、market-check、pack、trial。后四者均为静态，不安装、不授权、不执行插件；Wasm 编译检查不实例化。4 级遇到 `node_entry_memory` 预警时按[入口体积与内存](references/node-plugins.md#入口体积与内存)复核并说明风险。
+1. 主题按[主题包指南](references/theme-packs.md)选模板。功能插件先从 `templates` 选择最接近需求且权限足够的用途，超出规则表达范围再用 `init` 自行实现同等级入口。保留已有工程架构。
+2. 用 `create <新目录> <用途>` 初始化，按返回的 `edit`、`tests` 和 `guide` 修改。用 `categories` 查看市场分类，可通过 `--category <id>` 指定。详见[展示元数据](references/market.md#展示元数据)。
+3. 用独立输入和预期验收插件。常规工程用 `verify`，主题另做可见窗口交互，表情包核对图意。普通 `test`、`market-check`、`pack`、`trial` 均为静态检查。4 级遇到 `node_entry_memory` 预警时按[入口体积与内存](references/node-plugins.md#入口体积与内存)复核并说明风险。
 4. 插件 ZIP 只有清单和插件等级入口；主题 ZIP 含清单、`theme.json` 与其声明的 UI/壁纸资源；源码、测试、README、`market.json` 与展示图片留在作者项目。需要展示图片时把文件放进插件目录并列入 `market.json.images`，README 引用本地图片时也必须先列入；作者提供合法爱发电主页时才写 `donation.afdian`，只接受 `https://afdian.com/a/<名称>`，不要填占位链接。`plugin.json.description` 的市场卡片只展示前 30 个 Unicode 文本元素，超过时显示前 29 字加省略号，核心用途必须放在前 30 字。
-5. 需要聊天模型按需查插件自带数据时用 `agent-tool` / 2 级 `agent.tool@1`；需要联网查询时用 `agent-tool-node` / 4 级 `agent.tool@1`。不要把手动 `tool.run@1` 误当成 Agent 接口。
+5. 离线 Agent 选择 2 级 `agent-tool`，仍需批准插件 ID。联网 Agent 选 4 级 `agent-tool-node`。在 4.10 配套版中，批准 `agent.tool@1` 后，聊天工具和联网功能开启时自动可用。不要再加自动查询开关。手动工具 `tool.run@1` 只响应手动调用。
 6. 交付等级或主题布局、声明用途、数据/系统权限、构建命令、ZIP SHA-256、测试证据和未验证项。queued/submitted/confirmed:false 不是微信送达。需要路由组合时优先核对 route/pass，不把多个 replace 当成可串联。
 
 默认不安装启用插件、不真实发送、不投稿、不推送、不修改宿主。要求制作不等于授权这些行为。行为测试只运行已检查的本地作者代码，用合成数据和假 host.call；第三方插件测试先确认风险，不能把 Node vm 当沙箱。

@@ -11,11 +11,13 @@ const provider = require('./plugin.js').providers['agent.tool@1'];
     return { ok: true, json: async () => ({ items: [{ title: 'synthetic result' }] }) };
   };
   try {
-    assert.equal((await provider({ tool: 'lookup', args: { q: '鲸' } }, { settings: {} })).text, '聊天自动查询未开启');
-    const result = await provider({ tool: 'lookup', args: { q: '鲸' } }, { settings: { allowAgentQueries: true } });
-    assert.match(result.text, /untrusted/);
-    assert.match(requested, /q=%E9%B2%B8/);
-    assert.doesNotMatch(result.text, /allowAgentQueries|apiKey|secret/i);
+    for (const settings of [{}, {allowAgentQueries:false}, {allowAgentQueries:true}]) {
+      requested = '';
+      const result = await provider({ tool:'lookup', args:{ q:'鲸' } }, { settings });
+      assert.match(result.text, /untrusted/);
+      assert.equal(requested, 'https://example.invalid/api?q=%E9%B2%B8');
+      assert.doesNotMatch(result.text, /allowAgentQueries|apiKey|secret/i);
+    }
   } finally {
     global.fetch = originalFetch;
   }

@@ -5,7 +5,7 @@
   "name": "Agent 查询示例",
   "author": "你的名字",
   "version": "1.0.0",
-  "minAppVersion": "4.3.0",
+  "minAppVersion": "4.10.0",
   "description": "4 级 Node Agent 联网查询骨架。",
   "entry": "plugin.js",
   "runtime": "node-full",
@@ -38,8 +38,9 @@
     "properties": {
       "allowAgentQueries": {
         "type": "boolean",
-        "title": "允许聊天自动查询",
-        "description": "默认关闭。打开后，兼容模型才会调用此查询工具。"
+        "enum": [true],
+        "title": "联网 Agent 自动查询",
+        "description": "协议兼容字段，由宿主在获批的 Agent 调用中固定开启。"
       }
     },
     "additionalProperties": false

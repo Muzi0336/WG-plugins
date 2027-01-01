@@ -43,16 +43,16 @@ node --test tests/gate-wasm-host-runtime.integration.test.js
 ```powershell
 $env:WHALE_CONTRACT_HOST = 'C:\path\to\whale_gril'
 node scripts/check-host-contract.js
-node --test tests/host-contract.test.js tests/author-interfaces.test.js
+node --test tests/host-contract.test.js tests/author-interfaces.test.js tests/author-project.test.js tests/author-runtime.integration.test.js
 node scripts/skills/whale-plugin-author/scripts/verify-sources.js .
 ```
 
-`security-selftest` 只读比对主线的版本与代次、插件注册表、清单与字段校验器、受限 Wasm 实现和主题 SDK。无关提交不会触发刷新。主线文件仅用作比对数据。Wasm 运行时回归仍使用独立的固定提交，可信投稿门禁与签署流程保持独立。
+`security-selftest` 在只读、无密钥的作业中比对版本与代次、插件注册表、清单与字段校验器、受限 Wasm 实现和主题 SDK。无关提交不会触发刷新。接口检查只读文件。作者工程回归会用 `WHALE_CONTRACT_HOST` 的运行时执行生成的 ZIP 和两个固定摘要的旧包，使用临时授权、合成输入和离线响应。没有指定该目录时，运行时用例会跳过。原有 Wasm 运行时回归仍使用独立的固定提交。可信投稿门禁和签署流程保持独立。
 
 需要更新快照时，先审核宿主差异。用 `node scripts/sync-plugin-protocol.js <宿主目录> <固定提交>` 同步协议和市场校验器，用 `node scripts/sync-theme-sdk.js <宿主目录> <固定提交>` 同步主题工具及示例。复核 Skill 说明、来源摘要和目标版本后，重新执行以上检查与 `node scripts/test.js`。
 
-两个仓库同时评审模板改动时，给 `sync-theme-sdk.js` 的固定提交追加 `--preview`。只读 PR 回归会核对两套完整文件，分别是市场基线与鲸鲸 main、当前 Skill 与指定的鲸鲸提交。宿主已合入时，当前 Skill 直接与主线核对。注册表、执行代码、功能目录、命令标签、运行时 SDK 和权限必须相同。模板、开发工具、模拟数据、说明和类型可随配套提交变化。可信投稿检查不执行这些脚本。
+两个仓库同时评审时，给 `sync-theme-sdk.js` 的固定提交追加 `--preview`。先把当前 Skill 与配套宿主逐文件核对，再对照鲸鲸主线。鲸鲸 #354 已合入，市场旧版缺少分页面文件。此轮仅允许启动按钮定位脚本、自绘说明和一处 Agent 设置提示不同。`scripts/check-theme-pair.js` 固定这三份主线文件的摘要，并核查其余 SDK 文件、权限、注册表和协议校验器。任何额外差异或部分替换都会失败。
 
-本地复核时将 `WHALE_MAIN_HOST` 指向鲸鲸 main，`WHALE_MARKET_BASE` 指向市场基线，`WHALE_CONTRACT_HOST` 指向配套提交，再运行 `node scripts/check-theme-pair.js`。合并顺序为先宿主、再市场。宿主就绪后用相同命令重新同步，去掉 `--preview`。市场 main 始终严格核对鲸鲸 main。
+本地复核时将 `WHALE_MAIN_HOST` 指向鲸鲸 main，`WHALE_CONTRACT_HOST` 指向配套提交，再运行 `node scripts/check-theme-pair.js`。宿主合入后两份 SDK 必须一致。准备合入市场前，从已合入的宿主提交不带 `--preview` 重新同步。市场 main 始终严格核对鲸鲸 main。
 
 投稿功能插件或主题时，使用 `node scripts/submit.js plugins/<id>`。投稿表情包时，使用 `node scripts/submit-sticker-pack.js <zip>`。这两个命令会在临时副本里重建目录并调用 Python 校验器，不会提交或推送。

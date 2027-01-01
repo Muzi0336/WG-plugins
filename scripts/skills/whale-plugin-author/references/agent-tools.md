@@ -32,14 +32,14 @@
 
 ## 4 级联网工具
 
-需要联网查询时使用 4 级 Node。Node 不是沙箱；它必须声明 `compat` 之外的合法 provider，并可在清单中按需声明 `calls` / `dataAccess`，同时在 `settingsSchema` 声明布尔项 `allowAgentQueries`：
+需要联网时选 4 级 Node。启用需要用户确认完整系统权限。按需声明 `calls` 和 `dataAccess`，不得声明 `compat`。协议要求保留布尔字段 `allowAgentQueries`。4.10 配套版隐藏了这个兼容字段，获批的 Agent 调用固定收到 `true`，即使旧配置缺失或保存为 `false`。作者无需添加开关或在处理函数内检查它。旧宿主仍可能按旧配置限制工具列表。
 
 ```json
 {
   "level": 4,
   "runtime": "node-full",
   "entry": "plugin.js",
-  "minAppVersion": "4.3.0",
+  "minAppVersion": "4.10.0",
   "provides": { "agent.tool@1": { "mode": "tool", "scope": "agent" } },
   "calls": [],
   "agentTools": {
@@ -56,7 +56,7 @@
   "settingsSchema": {
     "type": "object",
     "properties": {
-      "allowAgentQueries": { "type": "boolean", "title": "允许聊天自动查询" }
+      "allowAgentQueries": { "type": "boolean", "enum": [true], "title": "联网 Agent 自动查询" }
     },
     "additionalProperties": false
   }
@@ -67,9 +67,9 @@
 'use strict';
 
 exports.providers = {
-  'agent.tool@1': async ({ tool, args }, { settings, signal }) => {
-    if (settings.allowAgentQueries !== true) return { text: '未允许自动查询' };
-    const url = 'https://example.com/api?q=' + encodeURIComponent(args.q);
+  'agent.tool@1': async ({ tool, args }, { signal }) => {
+    if (tool !== 'lookup') return { text: '未知工具' };
+    const url = 'https://example.invalid/api?q=' + encodeURIComponent(args.q);
     const response = await fetch(url, { signal });
     if (!response.ok) return { text: '查询失败' };
     const data = await response.json();
@@ -78,7 +78,7 @@ exports.providers = {
 };
 ```
 
-4 级 provider 本身只收到模型填写且通过 schema 校验的参数，以及插件自己的设置；`dataAccess` 不注入 Agent 调用，只服务同一插件的聊天 provider。`ctx.host.call` 只允许清单已声明、用户已逐项批准且当前授权仍有效的能力。不得回显 API Key，不得把设置、聊天正文或用户隐私写入日志和工具结果。联网还需要宿主聊天工具、Agent 联网开关和插件 `allowAgentQueries` 同时开启；每次 Node Agent 工具最多 10 秒，输出最多 4096 字节。
+4 级 provider 本身只收到模型填写且通过 schema 校验的参数，以及插件自己的设置；`dataAccess` 不注入 Agent 调用，只服务同一插件的聊天 provider。`ctx.host.call` 只允许清单已声明、用户已逐项批准且当前授权仍有效的能力。不得回显 API Key，不得把设置、聊天正文或用户隐私写入日志和工具结果。插件启用并获批 `agent.tool@1` 后，宿主聊天工具和联网功能都开启时可自动查询。单次执行最多 10 秒，输出最多 4096 字节。撤销扩展点或停用插件后不可继续使用。
 
 ## 共用规则
 

@@ -69,6 +69,12 @@ jobs:
             /src/services/pluginProtocol.js
             /src/services/capabilitySchema.js
             /src/services/unifiedWasm.js
+            /src/services/unifiedWasmWorker.js
+            /src/services/unifiedPluginRuntime.js
+            /src/services/unifiedPluginWorker.js
+            /src/services/pluginProcessManager.js
+            /src/services/pluginTaskAuthorization.js
+            /src/services/agentPluginTools.js
             /scripts/theme-dev.js
             /docs/主题功能区.md
             /launcher_flutter/examples/
@@ -87,16 +93,6 @@ jobs:
               console.log('commit=' + sdk.commit);
             }
           " >> "$GITHUB_OUTPUT"
-      - name: 读取市场主线对应的作者工具
-        if: steps.preview.outputs.commit != ''
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |
-          set -euo pipefail
-          # 合并引用的第一父提交就是基线。直接读 Git 对象，避免把 64 位对象名当分支查找。
-          test "$(git rev-parse HEAD^1)" = "$BASE_SHA"
-          mkdir market-base
-          git archive "$BASE_SHA" protocol.json scripts/skills/whale-plugin-author | tar -x -C market-base
       - name: 读取配套启动器提交
         if: steps.preview.outputs.commit != ''
         uses: actions/checkout@v4
@@ -112,6 +108,12 @@ jobs:
             /src/services/pluginProtocol.js
             /src/services/capabilitySchema.js
             /src/services/unifiedWasm.js
+            /src/services/unifiedWasmWorker.js
+            /src/services/unifiedPluginRuntime.js
+            /src/services/unifiedPluginWorker.js
+            /src/services/pluginProcessManager.js
+            /src/services/pluginTaskAuthorization.js
+            /src/services/agentPluginTools.js
             /scripts/theme-dev.js
             /docs/主题功能区.md
             /launcher_flutter/examples/
@@ -127,12 +129,11 @@ jobs:
             test "$(git -C host-preview rev-parse HEAD)" = "$PREVIEW_COMMIT"
             export WHALE_MAIN_HOST="$WHALE_CONTRACT_HOST"
             export WHALE_CONTRACT_HOST="$PWD/host-preview"
-            export WHALE_MARKET_BASE="$PWD/market-base"
             node scripts/check-theme-pair.js
           fi
           node scripts/skills/whale-plugin-author/scripts/verify-sources.js .
           node scripts/check-host-contract.js
-          node --test tests/host-contract.test.js tests/author-interfaces.test.js tests/author-project.test.js
+          node --test tests/host-contract.test.js tests/author-interfaces.test.js tests/author-project.test.js tests/author-runtime.integration.test.js
           node --test tests/market-repository.test.js tests/sync-plugin-protocol.test.js tests/audit-worktrees.test.js
           node --test tests/theme-html.test.js
           python -m unittest discover -s tests -p 'test_theme_html.py'
